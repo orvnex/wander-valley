@@ -273,6 +273,12 @@
   .mpYou{margin-left:auto;font-size:11.5px;font-weight:900;letter-spacing:.06em;background:#22c55e;border-radius:999px;padding:3px 10px}
   #mpToast{position:fixed;z-index:47;top:calc(env(safe-area-inset-top,0px) + 76px);left:50%;transform:translateX(-50%) translateY(-16px);background:rgba(10,42,26,.92);border:2px solid rgba(255,255,255,.6);color:#fff;font-size:15.5px;font-weight:900;padding:11px 22px;border-radius:999px;box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
   #mpToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* ping pill: dost ke saath ho tabhi dikhe, upar dayein icon ke neeche */
+  #mpPing{position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 74px);right:12px;background:rgba(8,26,16,.72);color:#b9ffd2;border:1.5px solid rgba(255,255,255,.45);border-radius:999px;padding:4px 12px;font:700 11.5px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;pointer-events:none;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6);display:none}
+  #mpPing.show{display:block}
+  #mpPing.mid{color:#ffe1a8}
+  #mpPing.bad{color:#ffb4ab}
+  body.prestart #mpPing{display:none!important}
   #mpCard{touch-action:pan-y;-webkit-overflow-scrolling:touch}
   /* landscape (phone ghumaya hua): form do column me, bina scroll
      poora dikhe — naam+ROOM ek taraf, code+JOIN dusri taraf */
@@ -356,6 +362,7 @@
 </div>
 <div id="mpToast"></div>
 <div id="perfPill">⚡ -- FPS • -- ms</div>
+<div id="mpPing"></div>
 <div class="hud" id="rotateHint">📱 Landscape me ghumao</div>
 <div class="hud" id="minimapWrap"><canvas id="minimap" width="360" height="360" title="Bada map kholo"></canvas><div id="speedPill"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 34a19 19 0 1 1 34 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M24 33 L33 19" stroke="#ffb03a" stroke-width="4.4" stroke-linecap="round"/><circle cx="24" cy="33" r="3.6" fill="#fff"/></svg><span id="speedVal">0 km/h</span></div><span id="zoneLabel">📍 Jungle Cabin</span></div>
 <div id="bigMap"><canvas id="bigMapCanvas" width="1228" height="901"></canvas><div id="bigMapBtns"><button id="bigMapClear"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44 C24 44 8 29.5 8 18.5 A16 16 0 1 1 40 18.5 C40 29.5 24 44 24 44 Z" fill="#ff2e7e" stroke="#fff" stroke-width="3"/><circle cx="24" cy="18.5" r="6" fill="#fff"/></svg>MARK HATAO</button><button id="bigMapClose"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12 L36 36M36 12 L12 36" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>BAND KARO</button></div></div>
@@ -22200,9 +22207,18 @@ var _buildDone=0,_buildTotal=50;
    hai — koi bhi net ho (mobile data, WiFi, laptop), message relay
    se hokar pahunchta hai, isliye join hamesha hota hai. Ek dost
    ROOM banata hai, 5-akshar code milta hai; baaki dost code daal
-   kar jud jaate hain. 2 se 8 dost ek hi map me, position 10
-   baar/sec, beech ki harkat interpolation se smooth. Solo khelne
-   par kuch connect nahi hota, graphics/FPS bilkul wahi. */
+   kar jud jaate hain. 2 se 8 dost ek hi map me.
+   PING FIX: relay server door (Europe/US) hai, isliye sirf relay
+   par ping hamesha high rehta tha aur TCP par ek packet atke to
+   dost ruk-ruk ke chalta tha. Ab room milte hi dono phone ke
+   beech SEEDHA connection (WebRTC DataChannel, UDP, bina ruke
+   wala) banta hai — relay sirf pehchan (signaling) aur backup
+   ke liye hai. Direct na bane (kuch mobile net rok dete hain)
+   to relay par hi chalega, pehle jaisa. Direct par position
+   30 baar/sec, relay par 20, khade ho to sirf heartbeat —
+   net par bojh kam, isliye jitter bhi kam. Beech ki harkat
+   adaptive interpolation se smooth. Solo khelne par kuch
+   connect nahi hota, graphics/FPS bilkul wahi. */
 (function(){
 "use strict";
 var CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -22211,7 +22227,7 @@ var COLORS=[
   {hex:0x37c978,css:'#37c978'},{hex:0xffb03a,css:'#ffb03a'},
   {hex:0xe5537a,css:'#e5537a'},{hex:0x8b5cf6,css:'#8b5cf6'},
   {hex:0x14b8a6,css:'#14b8a6'},{hex:0xf2f2f2,css:'#f2f2f2'}];
-var MAX_PLAYERS=8,SEND_MS=50,INTERP_MS=210; /* 20 baar/sec position: ruk-ruk ke nahi, behte hue chalegi */
+var MAX_PLAYERS=8,SEND_MS=50,SEND_DC_MS=33,INTERP_MS=130; /* relay 20/sec, direct 30/sec; interpolation delay net dekh kar khud ghata-badhta hai */
 /* free public MQTT relay; pehla na mile to dusra, phir teesra.
    Host pehle mile hue relay par room banata hai aur join karne
    wala har relay par dost ka room dhundhta hai — isliye dono
@@ -22226,7 +22242,10 @@ var hostId='',base='';
 var remotes={};                    /* id -> {name,color,buf,avatar,seatedVeh,phase,cur,lastSeen} */
 var roster={};                     /* id -> {name,color,host} (main bhi) */
 var mq=null,brokerIdx=0,reconnects=0,reconnectTimer=null,searchTimer=null;
-var sendTimer=null,announceTimer=null,snapTimer=null,pingTimer=null,watchTimer=null;
+var sendTimer=null,announceTimer=null,snapTimer=null,pingTimer=null,watchTimer=null,pingMeasureTimer=null;
+var peers={};      /* id -> direct (WebRTC) connection ki haalat */
+var subbed={};     /* is relay connection par subscribe kiye hue topic */
+var sendSeq=0,lastSendAt=0,lastSentKey='',relayPingMs=0,pingSeq=0,pingPillTxt='';
 var leaveTimers={};
 var lastWalkPos=null,lastWalkT=0,walkSpeed=0,lastMode=0,lastVehIdx=-1,lastVehTf=null;
 var teleported=false,snapApplied=false,pendingSnap=null,pendingHostState=null;
@@ -22449,13 +22468,32 @@ function publishSnap(){
   var vehs=vehicleSnapshot();if(!vehs)return;
   mq.publish(topic('snap'),JSON.stringify({vehs:vehs}));
 }
+/* Sirf wahi topic suno jo chahiye. Pehle base+'/#' tha: apni bheji
+   position relay se wapas apne paas bhi aati thi — dugna net
+   kharcha aur phone par faltu kaam, yahi ek bada lag ka kaaran
+   tha. Ab har dost ki position alag se subscribe hoti hai. */
+function subTopic(t){
+  if(!mq||subbed[t])return;
+  subbed[t]=1;mq.subscribe(t);
+}
+function subscribeRoom(){
+  subbed={};
+  subTopic(topic('who/+'));
+  subTopic(topic('bye'));
+  subTopic(topic('park'));
+  if(!isHost)subTopic(topic('snap')); /* host ko apna snapshot wapas nahi chahiye */
+  subTopic(topic('sig/'+myId));
+  Object.keys(roster).forEach(function(id){
+    if(id!==myId)subTopic(topic('p/'+id));
+  });
+}
 function connectOne(idx,onReady,onFail){
   brokerIdx=idx;
   mq=new Mqtt(BROKERS[idx],
     'wv-'+myId+'-'+Math.floor(Math.random()*1000000),
     topic('who/'+myId),onMqMessage,onMqClose);
   mq.connect(function(){
-    mq.subscribe(base+'/#');
+    subscribeRoom();
     onReady();
   },function(){
     mq=null;onFail();
@@ -22491,6 +22529,7 @@ function scheduleReconnect(){
       reconnects=0;
       announce();
       if(isHost)publishSnap();
+      Object.keys(remotes).forEach(maybeStartPeer);
       toast('✅ Connection wapas aa gaya');
     },function(){scheduleReconnect();});
   },wait);
@@ -22528,11 +22567,12 @@ function regenCode(){
   if(!mq)return;
   mq.publish(topic('who/'+myId),'');
   mq.publish(topic('bye'),JSON.stringify({id:myId,host:false}));
-  mq.unsubscribe(base+'/#');
+  Object.keys(subbed).forEach(function(t){mq.unsubscribe(t);});
+  subbed={};
   roomCode=genCode();base='wv1/'+roomCode;
   roster={};roster[myId]={name:myName,color:0,host:true};
   Object.keys(remotes).slice().forEach(removeRemote);
-  mq.subscribe(base+'/#');
+  subscribeRoom();
   announce();publishSnap();refreshUI();
   setStatus('✅ Room taiyaar! Code dost ko bhejo, woh join karega to yahin dikhega.');
   toast('🏠 Naya code: '+roomCode);
@@ -22596,6 +22636,7 @@ function finishJoin(){
   phase='inroom';inRoom=true;
   hostLastSeen=performance.now();
   busy(false);refreshUI();startLoops();announce();
+  Object.keys(remotes).forEach(maybeStartPeer);
   if(pendingSnap){
     applyVehicleSnapshot(pendingSnap);
     snapApplied=true;pendingSnap=null;
@@ -22628,6 +22669,19 @@ function onMqMessage(t,payload){
     }
     if(inRoom)onRemoteState(d);
   }
+  else if(kind==='sig'&&id){
+    try{d=JSON.parse(payload);}catch(e){return;}
+    if(d.t==='selfping'){
+      /* apna hi ping relay se wapas aaya: relay tak ka asal ping */
+      if(d.f===myId&&typeof d.ts==='number'){
+        var rtt=performance.now()-d.ts;
+        relayPingMs=relayPingMs?relayPingMs*0.6+rtt*0.4:rtt;
+        updatePingPill();
+      }
+      return;
+    }
+    if(id===myId)onSig(d);
+  }
   else if(kind==='park'){
     try{d=JSON.parse(payload);}catch(e){return;}
     if(d.id===myId)return;
@@ -22655,6 +22709,7 @@ function onMqMessage(t,payload){
 }
 function onWho(id,d){
   cancelLeave(id);
+  subTopic(topic('p/'+id)); /* is dost ki position suno (apni nahi) */
   var name=cleanName(d.name);
   var color=(d.color|0)%COLORS.length;if(color<0)color=0;
   var isNew=!roster[id];
@@ -22678,6 +22733,7 @@ function onWho(id,d){
   if(!inRoom)return;
   if(isNew){
     addRemote(id,name,color);
+    maybeStartPeer(id);
     toast('👋 '+name+' aa gaya!');
     if(isHost){
       publishSnap();
@@ -22801,38 +22857,73 @@ function myStatePacket(){
   }
   return pkt;
 }
-function sendState(){
+function sendState(force){
   if(!inRoom)return;
   var pkt=myStatePacket();if(!pkt)return;
+  var now=performance.now();
+  var ids=Object.keys(remotes);
+  var allDirect=ids.length>0&&ids.every(function(id){return dcOpen(id);});
+  /* khade ho / kuch badla nahi to baar-baar mat bhejo: mobile net
+     par faltu packet hi jitter aur ping badhate hain. Steering
+     ghumao ya mode badlo to turant jayega. */
+  var key=[pkt.m,pkt.v,Math.round(pkt.p[0]*2),Math.round(pkt.p[1]*2),
+    Math.round(pkt.p[2]*2),Math.round(pkt.ry*20),
+    Math.round((pkt.st||0)*10)].join(',');
+  var interval;
+  if(pkt.m!==lastMode||pkt.v!==lastVehIdx)interval=0;
+  else if(!ids.length)interval=450;      /* akela room me: join karne wale ke liye halki haazri */
+  else if(key===lastSentKey&&Math.abs(pkt.sp)<0.4)interval=500; /* khade: heartbeat */
+  else if(allDirect)interval=SEND_DC_MS; /* direct: 30/sec, bilkul smooth */
+  else interval=SEND_MS;                 /* relay: 20/sec */
+  if(!force&&now-lastSendAt<interval)return;
   /* gaadi se utre to aakhri jagah pakki bhej do (park) */
   if(lastMode===1&&pkt.m!==1&&pkt.m!==3&&lastVehIdx>=0&&lastVehTf){
-    var park={k:'park',v:lastVehIdx,vp:lastVehTf.vp,vh:lastVehTf.vh};
-    deliver(park);
+    deliver({k:'park',v:lastVehIdx,vp:lastVehTf.vp,vh:lastVehTf.vh});
   }
   lastMode=pkt.m;lastVehIdx=pkt.v;
+  lastSendAt=now;lastSentKey=key;
+  pkt.q=++sendSeq; /* kram number: purana packet baad me aaye to fenk do */
   deliver(pkt);
 }
 function deliver(msg){
-  if(!mq)return;
   if(msg.k==='park'){
-    mq.publish(topic('park'),
+    if(mq)mq.publish(topic('park'),
       JSON.stringify({id:myId,v:msg.v,vp:msg.vp,vh:msg.vh}));
-  }else{
-    mq.publish(topic('p/'+myId),JSON.stringify(msg));
+    return;
+  }
+  var payload=JSON.stringify(msg);
+  var ids=Object.keys(remotes);
+  var needRelay=!ids.length; /* akela ho to bhi relay par haazri (joiner ke liye) */
+  ids.forEach(function(id){
+    if(dcOpen(id)){
+      var dc=peers[id].dc;
+      /* line me purane packet jam jayein to unhe bhej kar kya fayda:
+         taaza jagah hi kaam ki hai, purani chhod do — lag nahi jamta */
+      if(dc.bufferedAmount<65536){
+        try{dc.send(payload);}catch(e){needRelay=true;}
+      }
+    }else needRelay=true;
+  });
+  if(needRelay&&mq){
+    /* relay ki line jam ho to purani position mat thoonso:
+       agla packet taaza jagah le jayega, dost atke ga nahi */
+    if(!mq.ws||mq.ws.bufferedAmount<131072)
+      mq.publish(topic('p/'+myId),payload);
   }
 }
 function startLoops(){
   stopLoops();
-  sendTimer=setInterval(sendState,SEND_MS);
+  sendTimer=setInterval(function(){sendState(false);},SEND_DC_MS);
   announceTimer=setInterval(announce,2500);
-  if(isHost)snapTimer=setInterval(publishSnap,5000);
+  if(isHost)snapTimer=setInterval(publishSnap,20000);
   pingTimer=setInterval(function(){if(mq)mq.ping();},20000);
+  pingMeasureTimer=setInterval(measurePing,2000);
   watchTimer=setInterval(watchdog,4000);
 }
 function stopLoops(){
-  [sendTimer,announceTimer,snapTimer,pingTimer,watchTimer]
+  [sendTimer,announceTimer,snapTimer,pingTimer,watchTimer,pingMeasureTimer]
     .forEach(function(t){if(t)clearInterval(t);});
-  sendTimer=announceTimer=snapTimer=pingTimer=watchTimer=null;
+  sendTimer=announceTimer=snapTimer=pingTimer=watchTimer=pingMeasureTimer=null;
 }
 function watchdog(){
   if(!inRoom)return;
@@ -22848,24 +22939,41 @@ function watchdog(){
 }
 document.addEventListener('visibilitychange',function(){
   if(inRoom&&!document.hidden){
-    announce();sendState();
+    announce();sendState(true);
     if(isHost)publishSnap();
   }
 });
 
 /* ---------- dost ki position aayi ---------- */
 function sane(n,lim){return typeof n==='number'&&isFinite(n)?Math.max(-lim,Math.min(lim,n)):0;}
-function onRemoteState(msg){
+function onRemoteState(msg,viaDC){
   var r=remotes[msg.id];if(!r||!msg.p)return;
+  /* wahi packet direct aur relay dono se aaye, ya purana packet
+     baad me pahunche: kram number se pehchan kar fenk do —
+     dost peeche ki taraf jhatka nahi marega */
+  if(typeof msg.q==='number'){
+    if(r.lastSeq!=null){
+      var diff=msg.q-r.lastSeq;
+      if(diff<=0&&diff>-100000)return;
+    }
+    r.lastSeq=msg.q;
+  }
   var now=performance.now();
   r.lastSeen=now;
-  /* packet kitne antar par aa rahe hain: net atke to render-delay
-     thoda badha do (jhatka buffer me ghul jayega), net saaf ho to
-     delay kam (dost bilkul taaza jagah par dikhe) */
+  r.viaDC=!!viaDC;
+  /* Packet kitne antar par aa rahe hain, usi hisaab se render-delay:
+     direct saaf connection par delay sirf ~85ms (dost bilkul taaza
+     jagah par, ping kam mehsoos hoga), net atke to delay badh kar
+     jhatka buffer me ghul jayega. Khade hone par heartbeat ke lambe
+     antar ko jitter nahi samajhte. */
   if(r.lastPktT){
     var gap=now-r.lastPktT;
-    r.jitter=r.jitter*0.85+Math.abs(gap-SEND_MS)*0.15;
-    r.delay=Math.max(150,Math.min(340,INTERP_MS+r.jitter*1.1));
+    if(gap<280){
+      r.gapEma=r.gapEma?r.gapEma*0.85+gap*0.15:gap;
+      r.jitter=r.jitter*0.85+Math.abs(gap-r.gapEma)*0.15;
+      var target=Math.max(85,Math.min(320,r.gapEma*1.7+r.jitter*1.6));
+      r.delay=(r.delay||INTERP_MS)*0.92+target*0.08;
+    }
   }
   r.lastPktT=now;
   r.buf.push({t:now,
@@ -22875,12 +22983,244 @@ function onRemoteState(msg){
     since:(typeof msg.since==='number'&&isFinite(msg.since))?msg.since:0,
     vp:msg.vp?[sane(msg.vp[0],2200),sane(msg.vp[1],400),sane(msg.vp[2],2200)]:null,
     vh:sane(msg.vh,7),vrx:sane(msg.vrx,1.6),vrz:sane(msg.vrz,1.6)});
-  if(r.buf.length>20)r.buf.splice(0,r.buf.length-20);
+  while(r.buf.length>2&&r.buf[1].t<now-900)r.buf.shift();
+  if(r.buf.length>24)r.buf.splice(0,r.buf.length-24);
 }
 function onPark(msg){
   var g=game();if(!g||!msg.vp)return;
   if(msg.v===myVehicleIdx())return; /* main chala raha hu, meri gaadi na hile */
   placeVehicle(msg.v,sane(msg.vp[0],2200),sane(msg.vp[1],400),sane(msg.vp[2],2200),sane(msg.vh,7),0,0);
+}
+
+/* ---------- SEEDHA connection (WebRTC) — ping ka asal ilaaj ----------
+   Relay server door hai, isliye relay se ping hamesha high tha.
+   Room milne ke baad dono phone aapas me seedha judte hain
+   (relay sirf pehchan/signaling ke liye): position UDP par bina
+   ruke jaati hai, ek packet khoye to agla uske peeche nahi
+   rukta — dost atakta nahi. Kuch mobile net seedha connection
+   rok dete hain; tab relay backup pehle jaisa chalta rahega,
+   aur beech-beech me direct ki koshish hoti rahegi. */
+var ICE_SERVERS=[
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
+  {urls:'stun:stun.cloudflare.com:3478'}];
+function dcOpen(id){
+  var pr=peers[id];
+  return !!(pr&&pr.open&&pr.dc&&pr.dc.readyState==='open');
+}
+function sendSig(to,msg){
+  if(!mq)return;
+  msg.f=myId;
+  mq.publish(topic('sig/'+to),JSON.stringify(msg));
+}
+function closePeer(id){
+  var pr=peers[id];if(!pr)return;
+  clearTimeout(pr.retryT);
+  if(pr.dc){
+    try{pr.dc.onopen=pr.dc.onclose=pr.dc.onmessage=pr.dc.onerror=null;
+        pr.dc.close();}catch(e){}
+  }
+  if(pr.pc){
+    try{pr.pc.onicecandidate=pr.pc.onconnectionstatechange=
+        pr.pc.ondatachannel=null;pr.pc.close();}catch(e){}
+  }
+  delete peers[id];
+}
+function peerFailed(id){
+  var pr=peers[id];if(!pr)return;
+  var tries=pr.tries||0;
+  closePeer(id);
+  updatePingPill();
+  if(!inRoom||!remotes[id])return;
+  if(myId>id)return; /* dusra dobara shuru karega, main offer sununga */
+  var wait=Math.min(60000,4000*Math.pow(2,Math.min(tries,4)));
+  peers[id]={pc:null,dc:null,open:false,tries:tries,pendingIce:[],
+    pingMs:0,retryT:setTimeout(function(){
+      if(inRoom&&remotes[id])initiatePeer(id);
+    },wait)};
+}
+function createPeer(id){
+  var old=peers[id];
+  var keepIce=old?old.pendingIce:[],keepTries=old?old.tries:0;
+  if(old)closePeer(id);
+  var pr={pc:null,dc:null,open:false,tries:keepTries,
+          pendingIce:keepIce,pingMs:0,retryT:null};
+  peers[id]=pr;
+  try{
+    pr.pc=new RTCPeerConnection({iceServers:ICE_SERVERS,
+                                 iceCandidatePoolSize:2});
+  }catch(e){return null;}
+  pr.pc.onicecandidate=function(ev){
+    if(ev.candidate)
+      sendSig(id,{t:'ice',c:ev.candidate.toJSON?
+                  ev.candidate.toJSON():ev.candidate});
+  };
+  pr.pc.onconnectionstatechange=function(){
+    if(peers[id]!==pr||!pr.pc)return;
+    var st=pr.pc.connectionState;
+    if(st==='failed'||st==='closed')peerFailed(id);
+    else if(st==='disconnected'){
+      /* ek pal ka net jhatka khud jud sakta hai, thoda ruko */
+      setTimeout(function(){
+        if(peers[id]===pr&&pr.pc&&
+           pr.pc.connectionState==='disconnected')peerFailed(id);
+      },4000);
+    }
+  };
+  pr.pc.ondatachannel=function(ev){wireDc(id,ev.channel);};
+  return pr;
+}
+function wireDc(id,dc){
+  var pr=peers[id];if(!pr)return;
+  pr.dc=dc;
+  dc.onopen=function(){
+    if(peers[id]!==pr)return;
+    var first=!Object.keys(peers).some(function(k){
+      return k!==id&&dcOpen(k);});
+    pr.open=true;pr.tries=0;
+    clearTimeout(pr.retryT);
+    if(first)toast('⚡ Dost se direct connection — ping kam, smooth chalega!');
+    sendState(true);
+    measurePing();
+    updatePingPill();
+  };
+  dc.onclose=function(){
+    if(peers[id]!==pr)return;
+    var was=pr.open;pr.open=false;
+    updatePingPill();
+    if(was)peerFailed(id);
+  };
+  dc.onerror=function(){};
+  dc.onmessage=function(ev){onDcMessage(id,ev.data);};
+}
+function maybeStartPeer(id){
+  if(!inRoom||id===myId||!window.RTCPeerConnection)return;
+  var pr=peers[id];
+  if(pr&&(pr.open||pr.pc||pr.retryT))return;
+  if(myId>id)return; /* chhoti id wala shuru karega: takraav nahi */
+  initiatePeer(id);
+}
+function initiatePeer(id){
+  var pr=createPeer(id);if(!pr)return;
+  pr.tries++;
+  var dc;
+  try{
+    dc=pr.pc.createDataChannel('state',
+      {ordered:false,maxRetransmits:0}); /* UDP jaisa: rukna nahi */
+  }catch(e){peerFailed(id);return;}
+  wireDc(id,dc);
+  pr.pc.createOffer().then(function(off){
+    return pr.pc.setLocalDescription(off);
+  }).then(function(){
+    sendSig(id,{t:'offer',sdp:pr.pc.localDescription.sdp});
+  }).catch(function(){peerFailed(id);});
+  clearTimeout(pr.retryT);
+  pr.retryT=setTimeout(function(){
+    if(peers[id]===pr&&!pr.open)peerFailed(id);
+  },12000); /* jawab na aaye to nayi koshish, tab tak relay chalega */
+}
+function flushIce(id){
+  var pr=peers[id];if(!pr||!pr.pc)return;
+  var list=pr.pendingIce;pr.pendingIce=[];
+  list.forEach(function(c){
+    try{pr.pc.addIceCandidate(c).catch(function(){});}catch(e){}
+  });
+}
+function onSig(d){
+  var from=d.f;
+  if(!from||from===myId||!inRoom||!window.RTCPeerConnection)return;
+  if(d.t==='offer'&&d.sdp){
+    var pr=peers[from];
+    if(pr&&pr.open)return;               /* pehle se direct hai */
+    if(pr&&pr.pc&&myId<from)return;      /* mera offer chal raha hai */
+    pr=createPeer(from);if(!pr)return;
+    pr.pc.setRemoteDescription({type:'offer',sdp:d.sdp})
+      .then(function(){flushIce(from);return pr.pc.createAnswer();})
+      .then(function(ans){return pr.pc.setLocalDescription(ans);})
+      .then(function(){
+        sendSig(from,{t:'answer',sdp:pr.pc.localDescription.sdp});
+      })
+      .catch(function(){peerFailed(from);});
+  }else if(d.t==='answer'&&d.sdp){
+    var pr2=peers[from];
+    if(!pr2||!pr2.pc)return;
+    pr2.pc.setRemoteDescription({type:'answer',sdp:d.sdp})
+      .then(function(){flushIce(from);})
+      .catch(function(){});
+  }else if(d.t==='ice'&&d.c){
+    var pr3=peers[from];
+    if(!pr3){
+      /* offer se pehle raasta aa gaya: sambhal kar rakho */
+      peers[from]={pc:null,dc:null,open:false,tries:0,
+                   pendingIce:[d.c],pingMs:0,retryT:null};
+      return;
+    }
+    if(!pr3.pc||!pr3.pc.remoteDescription){pr3.pendingIce.push(d.c);return;}
+    try{pr3.pc.addIceCandidate(d.c).catch(function(){});}catch(e){}
+  }
+}
+function onDcMessage(id,data){
+  var d;
+  try{d=JSON.parse(data);}catch(e){return;}
+  if(d.k==='ping'){
+    var pr=peers[id];
+    if(pr&&pr.dc&&pr.dc.readyState==='open'){
+      try{pr.dc.send(JSON.stringify({k:'pong',t:d.t}));}catch(e){}
+    }
+    return;
+  }
+  if(d.k==='pong'){
+    var pr2=peers[id];
+    if(pr2&&typeof d.t==='number'){
+      var rtt=performance.now()-d.t;
+      pr2.pingMs=pr2.pingMs?pr2.pingMs*0.6+rtt*0.4:rtt;
+      updatePingPill();
+    }
+    return;
+  }
+  d.id=id;
+  if(inRoom)onRemoteState(d,true);
+}
+/* ---------- ping naapo aur dikhao ---------- */
+function measurePing(){
+  if(!inRoom)return;
+  var ids=Object.keys(remotes);
+  if(!ids.length){updatePingPill();return;}
+  var needRelay=false;
+  ids.forEach(function(id){
+    if(dcOpen(id)){
+      try{peers[id].dc.send(JSON.stringify(
+        {k:'ping',t:performance.now()}));}catch(e){}
+    }else needRelay=true;
+  });
+  if(needRelay&&mq)
+    sendSig(myId,{t:'selfping',n:++pingSeq,ts:performance.now()});
+  updatePingPill();
+}
+function updatePingPill(){
+  var el=$('mpPing');if(!el)return;
+  var ids=Object.keys(remotes);
+  if(!inRoom||!ids.length){
+    el.classList.remove('show');pingPillTxt='';return;
+  }
+  var allDirect=ids.every(function(id){return dcOpen(id);});
+  var txt,cls='';
+  if(allDirect){
+    var worst=Math.max.apply(null,ids.map(function(id){
+      return peers[id].pingMs||0;}));
+    txt=worst?'⚡ Direct • '+Math.round(worst)+' ms':'⚡ Direct jud gaya';
+    cls=worst>150?'bad':(worst>80?'mid':'');
+  }else if(relayPingMs){
+    txt='📶 Ping ~'+Math.round(relayPingMs)+' ms';
+    cls=relayPingMs>220?'bad':(relayPingMs>130?'mid':'');
+  }else{
+    txt='📶 Jud raha hai…';cls='mid';
+  }
+  if(txt!==pingPillTxt){
+    pingPillTxt=txt;el.textContent=txt;
+    el.className='show'+(cls?' '+cls:'');
+  }else if(!el.classList.contains('show')){
+    el.className='show'+(cls?' '+cls:'');
+  }
 }
 
 /* ---------- dost ka character ---------- */
@@ -23000,10 +23340,14 @@ function addRemote(id,name,color){
   if(remotes[id])return;
   remotes[id]={name:name,color:color,buf:[],avatar:null,seatedVeh:-1,
     phase:Math.random()*6,cur:null,lastSeen:performance.now(),
-    lastPktT:0,jitter:0,delay:INTERP_MS};
+    lastPktT:0,jitter:0,gapEma:0,delay:INTERP_MS,lastSeq:null,viaDC:false};
 }
 function removeRemote(id){
-  var r=remotes[id];if(!r)return;
+  closePeer(id);
+  if(mq&&subbed[topic('p/'+id)]){
+    mq.unsubscribe(topic('p/'+id));delete subbed[topic('p/'+id)];
+  }
+  var r=remotes[id];if(!r){updatePingPill();return;}
   if(r.avatar){
     if(r.avatar.root.parent)r.avatar.root.parent.remove(r.avatar.root);
     if(r.avatar.glb)r.avatar.root.traverse(function(o){
@@ -23016,6 +23360,7 @@ function removeRemote(id){
   }
   delete remotes[id];
   updateDots(true);
+  updatePingPill();
 }
 
 /* ---------- smooth harkat (interpolation) ---------- */
@@ -23042,10 +23387,10 @@ function sampleBuf(r,now){
       seat:a.seat,drv:a.drv,since:a.since,
       vp:a.vp?a.vp.slice():null,vh:a.vh,vrx:a.vrx,vrz:a.vrz};
     if(prev&&rt>a.t){
-      var dt=(a.t-prev.t)/1000,ex=Math.min(rt-a.t,350)/1000;
+      var dt=(a.t-prev.t)/1000,ex=Math.min(rt-a.t,450)/1000;
       if(dt>0.01){
-        var decay=1-Math.exp(-ex*4); /* aage badhna ghulta hua */
-        var k=decay/4;               /* integral of decaying velocity */
+        var decay=1-Math.exp(-ex*3.2); /* aage badhna ghulta hua */
+        var k=decay/3.2;               /* integral of decaying velocity */
         for(var j=0;j<3;j++){
           out.p[j]+=(a.p[j]-prev.p[j])/dt*k;
           if(out.vp&&prev.vp)out.vp[j]+=(a.vp[j]-prev.vp[j])/dt*k;
@@ -23238,18 +23583,19 @@ function renderRemotes(now){
           av.armL.rotation.z=0.08;av.armR.rotation.z=-0.08;
         }
       }
-      /* animation sirf paas ho tab: door ke dost par CPU kharcha nahi */
-      if(av.glb&&av.mixer){
-        var cam=g.camera.position;
-        var near2=true;
-        if(r.seatedVeh!==myVeh||myVeh<0){
-          var wx=inVeh&&smp.vp?smp.vp[0]:smp.p[0];
-          var wz=inVeh&&smp.vp?smp.vp[2]:smp.p[2];
-          var ddx=wx-cam.x,ddz=wz-cam.z;
-          near2=(ddx*ddx+ddz*ddz)<25600; /* 160m */
-        }
-        if(near2)av.mixer.update(dt);
+      /* door ke dost par CPU/GPU kharcha nahi: 340m se door avatar
+         dikhta hi nahi (map par gola phir bhi rahega), animation
+         sirf 160m ke andar. Sath baitha dost hamesha dikhega. */
+      var cam=g.camera.position;
+      var dist2=0;
+      if(r.seatedVeh!==myVeh||myVeh<0){
+        var wx=inVeh&&smp.vp?smp.vp[0]:smp.p[0];
+        var wz=inVeh&&smp.vp?smp.vp[2]:smp.p[2];
+        var ddx=wx-cam.x,ddz=wz-cam.z;
+        dist2=ddx*ddx+ddz*ddz;
       }
+      av.root.visible=dist2<115600; /* 340m */
+      if(av.glb&&av.mixer&&dist2<25600)av.mixer.update(dt); /* 160m */
     });
   }
   /* driver gayab ho jaye to passenger khud driver ban jaye,
@@ -23289,6 +23635,8 @@ function cleanup(sayBye){
   }
   clearTimeout(searchTimer);clearTimeout(reconnectTimer);
   Object.keys(leaveTimers).forEach(cancelLeave);
+  Object.keys(peers).slice().forEach(closePeer);
+  relayPingMs=0;subbed={};
   stopLoops();
   Object.keys(remotes).slice().forEach(removeRemote);
   roster={};
@@ -23299,7 +23647,7 @@ function cleanup(sayBye){
   if(gg){if(gg.setVehRemote)gg.setVehRemote(-1);
     if(gg.state().passenger)gg.promoteDriver();}
   lastMode=0;lastVehIdx=-1;hostLastSeen=0;reconnects=0;
-  busy(false);refreshUI();updateDots();
+  busy(false);refreshUI();updateDots();updatePingPill();
 }
 $('mpCreate').addEventListener('click',createRoom);
 $('mpJoin').addEventListener('click',joinRoom);
@@ -23326,8 +23674,16 @@ window.addEventListener('beforeunload',function(){
   if(inRoom)cleanup(true);
 });
 refreshUI();
-window.__mp={state:function(){return{inRoom:inRoom,isHost:isHost,code:roomCode,
-  phase:phase,players:Object.keys(roster).length};}};
+window.__mp={state:function(){
+  var ids=Object.keys(remotes);
+  var direct=ids.length>0&&ids.every(function(id){return dcOpen(id);});
+  return{inRoom:inRoom,isHost:isHost,code:roomCode,phase:phase,
+    players:Object.keys(roster).length,direct:direct,
+    ping:direct?Math.round(Math.max.apply(null,ids.map(function(id){
+      return peers[id].pingMs||0;}))):Math.round(relayPingMs),
+    peers:ids.map(function(id){var pr=peers[id];
+      return pr?(pr.pc?pr.pc.connectionState+'/'+pr.pc.iceConnectionState+'/'+pr.pc.signalingState+(pr.pc.remoteDescription?'/rd':'/no-rd'):'wait'):'none';})};
+}};
 })();
 </script>
 </body>
