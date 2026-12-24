@@ -385,6 +385,10 @@
       </div>
     </div>
     <div>
+      <div class="toolsSec">ROAD GRAPH</div>
+      <div id="toolsRoad">—</div>
+    </div>
+    <div>
       <div class="toolsSec">REMOTE — JAGAH PAR JAO</div>
       <div class="toolsBtnRow" id="toolsPlaces"></div>
     </div>
@@ -1822,7 +1826,7 @@ var ROUTES=[
  {t:'d',pts:[[888,802],[902,884],[880,958]]},                                                         /* jheel gaon -> DAKSHIN BEACH */
  {t:'a',pts:UKROAD},
  {t:'a',pts:[[818,-730,22.6],[772,-718,20.6],[730,-708,19.2]]},                                                        /* pahadi sadak -> SHIV MANDIR (alag ilaaka) */
- {t:'a',w:4.8,pts:[[730,-708,19.2],[756,-752,18.4],[720,-822,16.0],[652,-838,13.2],[596,-796,10.4],[606,-738,8.6],[632,-700,6.8],[662,-664,4.6],[690,-628,2.95]]}, /* SHIV MANDIR flyover: mandir ke PEECHE (uttar-paschim) se ghumkar, bazaar/saamne se bilkul hatkar, neeche wale flyover ke jod (690,-628) se judti hai — sadak band nahi hoti */
+ {t:'a',w:4.8,pts:[[818,-730,22.6],[790,-750,24.5],[758,-786,24.5],[718,-820,21.0],[668,-842,16.5],[620,-820,13.0],[596,-796,11.5],[606,-738,10.8],[620,-700,10.6],[630,-662,10.5]]}, /* SHIV MANDIR flyover: pahadi sadak ke jod (818,-730) se hi alag hokar mandir ke PEECHE (uttar-paschim, phir paschim kinare) se ghumti hai — mandir ke saamne/bazaar ke paas deck bilkul nahi aata, upar wale elevated highway ke jod (630,-662) se judti hai — sadak band nahi hoti */
  {t:'a',pts:[[-266,0],[-330,6],[-392,10],[-468,19],[-545,28],[-592,30],[-625,8],[-660,30],[-760,34],[-845,34]]}, /* paschim sadak -> naya pul -> COLLEGE gate -> plaza -> main block saamne */
  {t:'a',pts:[[-620,44],[-638,104],[-645,126],[-652,150]]},                                            /* college plaza -> talaab parking (canteen jod beech me) */
  {t:'a',pts:[[-775,34],[-758,10],[-758,-32],[-775,-56]]},                                             /* main sadak -> bagicha fountain ke bagal se ghumkar -> MAIN BLOCK darwaza (pehle seedhi sadak fountain se takrati thi) */
@@ -1848,9 +1852,9 @@ var ROUTES=[
     w:4.8 = chaudi sadak. Teesra number = pul ki design unchai.
     X wali jagah (438,-439): City->Island wala rasta UPAR se (flyover 23m),
     Uttarakhand->Mainland wala NEECHE se (6.8m) — dono alag-alag, takraate nahi. ===== */
- {t:'a',w:4.8,pts:[[160,-720],[205,-720,2.55],[300,-722,5.4],[430,-712,7.2],[555,-690,7.2],[630,-662,5.2],[690,-628,2.95],[745,-605,4.0],[820,-592,5.2]]}, /* NAYI CITY -> upar wala pul -> UTTARAKHAND */
+ {t:'a',w:4.8,pts:[[160,-720],[205,-720,2.55],[300,-722,5.4],[430,-712,7.2],[555,-690,7.2],[630,-662,10.5],[690,-628,2.95],[745,-605,4.0],[820,-592,5.2]]}, /* NAYI CITY -> upar wala pul -> UTTARAKHAND */
  {t:'a',w:4.8,pts:[[160,-640],[205,-632,2.55],[248,-610,6.4],[320,-580,12.0],[438,-439,23.0],[560,-350,14.5],[680,-292,5.2],[745,-270,1.8],[785,-252,3.4],[824,-248]]}, /* NAYI CITY -> FLYOVER (X ke upar se) -> ISLAND/Badal Nagar taraf */
- {t:'a',w:4.8,pts:[[820,-592,5.2],[760,-572,4.0],[712,-552,2.7],[600,-500,6.2],[438,-439,6.8],[320,-395,6.2],[215,-368,2.6],[172,-348,0.35],[150,-318,0.8],[128,-272,0.8],[118,-218,0.6],[105,-168]]}, /* UTTARAKHAND -> neeche wala pul (X ke neeche se) -> MAINLAND uttar-purab/Town taraf */
+ {t:'a',w:4.8,pts:[[820,-592,5.2],[760,-572,4.0],[712,-552,6.8],[600,-500,6.2],[438,-439,6.8],[320,-395,6.2],[215,-368,2.6],[172,-348,0.35],[150,-318,0.8],[128,-272,0.8],[118,-218,0.6],[105,-168]]}, /* UTTARAKHAND -> neeche wala pul (X ke neeche se) -> MAINLAND uttar-purab/Town taraf */
  {t:'a',w:4.8,pts:[[-160,-640],[-205,-632,2.55],[-320,-540,6.8],[-398,-400,7.2],[-408,-260,6.4],[-382,-165,3.4],[-340,-122,0.5],[-305,-105],[-262,-90]]}, /* NAYI CITY -> ghumavdar pul -> MAINLAND paschim (College pul wali sadak) */
  {t:'a',w:3.6,pts:[[-848,168],[-838,245],[-812,318,3.0],[-738,317,6.0],[-732,409,10.0],[-650,368,14.5],[-640,453,19.0],[-581,452,22.0],[-526,484,21.2],[-471,516,22.0],[-410,515,18.0],[-400,597,13.5],[-324,567,9.0],[-300,616,5.0],[-262,638,2.6],[-200,639,2.2],[-140,640,2.0],[-80,634]]}, /* COLLEGE DWEEP -> pahadi switchback chadhai -> GEHRI KHAAI par latka SUSPENSION PUL -> switchback utrai -> MARUSTHAL/Nakhlistan */
  {t:'a',w:4.8,pts:[[-185,200],[-199,218],[-210,232],[-225,262,0.6],[-232,320,3.8],[-215,395,6.6],[-168,432,6.8],[-92,452,4.2],[-62,458,2.85],[-38,522,2.6],[24,562]]}, /* MAINLAND dakshin-paschim (Cherry Valley taraf) -> pul -> MARUSTHAL uttar/Factory taraf */
@@ -1881,7 +1885,7 @@ var ROUTES=[
  {t:'a',w:5.2,pts:[[-650,-700],[-661,-615],[-694,-535],[-747,-467],[-815,-414],[-849,-400],[-895,-381],[-980,-370],[-1065,-381],[-1111,-400],[-1145,-414],[-1213,-467],[-1266,-535],[-1299,-615],[-1310,-700],[-1299,-785],[-1266,-865],[-1213,-933],[-1145,-986],[-1065,-1019],[-980,-1030],[-895,-1019],[-815,-986],[-747,-933],[-694,-865],[-661,-785],[-650,-700]]}, /* MEGA RING ROAD */
  {t:'a',w:4.2,pts:[[-1213,-933,12],[-1285,-895,17],[-1365,-925,24],[-1392,-1005,33],[-1335,-1088,43],[-1258,-1080,51],[-1248,-1002,57],[-1298,-972,61],[-1330,-1030,66.5]]}, /* pahaad switchback -> viewpoint */
  {t:'a',w:4.8,pts:[[-650,-700,2.7],[-520,-730,11.0],[-380,-775,23.0],[-280,-760,12.5],[-205,-770,4.0],[-160,-790,2.5]]}, /* MEGA CITY -> FLYOVER pul (City-College pul ke upar se) -> NAYI CITY */
- {t:'a',w:4.8,pts:[[-820,-400,2.8],[-775,-345,7.0],[-730,-300,10.5],[-620,-205,14.0],[-495,-105,17.5],[-440,-5,19.0],[-452,88,12.0],[-500,116,6.0],[-544,122,2.3],[-612,156],[-652,162]]}, /* MEGA CITY dakshin street -> FLYOVER: college gate ke SAAMNE NAHI, gate se ~100m purab ghumakar samundar ke upar se -> talab wali sadak par utarta hai. Gate chowk poora khula. */
+ {t:'a',w:4.8,pts:[[-820,-400,2.8],[-775,-345,9.6],[-730,-300,10.5],[-620,-205,14.0],[-495,-105,17.5],[-440,-5,19.0],[-452,88,12.0],[-500,116,6.0],[-544,122,2.3],[-612,156],[-652,162]]}, /* MEGA CITY dakshin street -> FLYOVER: college gate ke SAAMNE NAHI, gate se ~100m purab ghumakar samundar ke upar se -> talab wali sadak par utarta hai. Gate chowk poora khula. */
  {t:'a',w:4.8,pts:[[-650,-700,2.7],[-616,-618,7.5],[-597,-532,11.0],[-596,-448,11.6],[-610,-370,11.8],[-664,-320,11.2],[-730,-300,10.5]]}, /* INTERCHANGE RAMP: stadium ke PURAB se ghumkar (pehle stadium ki seat ke beech se kat-ti thi) — Maha Nagar->Nav Nagar flyover (uttar) ko Maha Nagar->College flyover (dakshin) se jodta hai, dono flyover ke beech ramp se seedha transfer */
  /* ===== SURAJ GHAATI: Barf Dweep ke dakshin-purab naya bada island.
     Pul Dakshin Beach se, utarte hi kacchi (mitti) sadak — photo jaisi
@@ -1902,7 +1906,7 @@ var ROUTES=[
  /* ===== PAHADI SADKEIN BAND NAHI: har shikhar/viewpoint sadak dusri
     side se utarkar kisi na kisi sadak se judti hai (user order) ===== */
  {t:'a',w:4.2,pts:[[900,-790,44],[870,-832,41],[826,-830,36.5],[812,-800,34.5],[840,-784,35.2]]}, /* Shikhar Nagar -> dakshin-paschim utrai -> switchback */
- {t:'a',w:4.2,pts:[[-1330,-1030,66.5],[-1388,-1072,59],[-1418,-1018,48],[-1422,-946,36],[-1382,-882,26],[-1328,-858,20],[-1285,-895,17]]}, /* Mega viewpoint -> paschim utrai -> switchback */
+ {t:'a',w:4.2,pts:[[-1330,-1030,66.5],[-1405,-1085,57],[-1445,-1010,48],[-1450,-940,39.8],[-1400,-875,31],[-1310,-845,23],[-1285,-895,17]]}, /* Mega viewpoint -> paschim utrai -> switchback */
  {t:'d',w:4.1,pts:[[952,-90],[1006,-140],[1058,-112],[1096,-52],[1102,28],[1088,95]]}, /* Badal Nagar -> purab utrai -> kinara viewpoint sadak */
  {t:'d',w:3.8,pts:[[255,-246],[214,-214],[158,-248],[104,-218],[60,-254],[72,-216],[54,-184],[45,-140]]}, /* Pahad Top -> paschim utrai -> viewpoint sadak */
  {t:'d',w:3.8,pts:[[795,625],[826,688],[862,748],[888,802]]}, /* Barf Nagar -> dakshin utrai -> Neel Jheel sadak */
@@ -2409,6 +2413,21 @@ function groundRawBase(x,z){
       h=h+(pads[i][3]-h)*w;
     }
   }
+  /* SHIV MANDIR ke saamne LAND-FILL (user screenshot, laal gol nishan):
+     bazaar/parking wali zameen road-mandir (19-20m) se 13m neeche
+     ghade me thi — thele/dukanein dhalaan par, gol chowk hawa me.
+     Ab poora saamne-dakshin hissa ek samtal terrace (19.75m) hai,
+     kinare 32m ke naram bandh se asal dhalaan me milte hain.
+     Mandir ke peeche (paschim) aur flyover wali uttar dhalaan
+     isse bahar hai. */
+  if(x>660&&x<810&&z>-756&&z<-618){
+    var mdx2=Math.max(698-x,0,x-770),mdz2=Math.max(-718-z,0,z+655);
+    var mdist=Math.sqrt(mdx2*mdx2+mdz2*mdz2);
+    if(mdist<32){
+      var mw=1-smooth(0,32,mdist);
+      h=h+(19.75-h)*mw;
+    }
+  }
   /* GEHRI KHAAI wala plateau: college-marusthal ke beech ki zameen.
      Kinaron par asal dweep ki zameen se naram milta hai. */
   if(x>-1010&&x<-60&&z>120&&z<880){
@@ -2735,9 +2754,12 @@ var BRIDGE_RAILS=[];
 /* trimS/trimE: pul ke siron par railing itne metre pehle rukti hai, taaki
    jod/chowk par railing dusri sadak ko na kaate aur gaadi har disha
    mud sake. Beech me railing poori rehti hai. */
-function addBridgeRail(x1,z1,h1,x2,z2,h2,hw,trimS,trimE){
+function addBridgeRail(x1,z1,h1,x2,z2,h2,hw,trimS,trimE,side){
+  /* side: 0/undefined = dono kinare (pul), -1/+1 = sirf usi kinare
+     ki railing (paani/khaai wala kinara; dusri taraf khula maidan
+     hai, wahan adrishya deewar nahi lagegi) */
   BRIDGE_RAILS.push({x1:x1,z1:z1,h1:h1,x2:x2,z2:z2,h2:h2,hw:hw,
-    trimS:trimS||0,trimE:trimE||0});
+    trimS:trimS||0,trimE:trimE||0,side:side||0});
 }
 /* gol chowk / jod wali jagah: yahan neeche wali gaadi ko koi railing
    nahi rokegi (upar flyover wali gaadi ko uski railing phir bhi milegi,
@@ -2770,15 +2792,38 @@ addBridgeRail(8,-326,0.4,0,-358,1.25,3.45,7,0);
 addBridgeRail(0,-358,1.25,0,-425,6.8,3.45,0,0);              /* Nayi City pul */
 addBridgeRail(0,-425,6.8,0,-495,6.8,3.45);
 addBridgeRail(0,-495,6.8,0,-562,2.1,3.45,0,7);
-/* pos ko railing ke andar rakho; takraya to {ang} pul ki disha deta hai */
-function applyBridgeRails(pos,margin){
+/* pos ko railing ke andar rakho; takraya to {ang} pul ki disha deta hai.
+   Spatial grid: pehle har frame saari railing (hazaaron) scan hoti thi,
+   ab sirf apne 40m khane wali — CPU bachta hai, FPS upar. */
+var _railGrid=null,_railGridN=-1;
+function buildRailGrid(){
+  _railGrid={};_railGridN=BRIDGE_RAILS.length;
+  for(var i=0;i<BRIDGE_RAILS.length;i++){
+    var r=BRIDGE_RAILS[i],pad=r.hw+3;
+    var x0=Math.floor((Math.min(r.x1,r.x2)-pad)/40),
+        x1=Math.floor((Math.max(r.x1,r.x2)+pad)/40);
+    var z0=Math.floor((Math.min(r.z1,r.z2)-pad)/40),
+        z1=Math.floor((Math.max(r.z1,r.z2)+pad)/40);
+    for(var gx=x0;gx<=x1;gx++)for(var gz=z0;gz<=z1;gz++){
+      var k=gx+','+gz;
+      (_railGrid[k]=_railGrid[k]||[]).push(i);
+    }
+  }
+}
+function applyBridgeRails(pos,margin,isVehicle){
   for(var zi=0;zi<JUNCTION_ZONES.length;zi++){
     var jz=JUNCTION_ZONES[zi];
-    if(pos.y<jz[3]&&Math.hypot(pos.x-jz[0],pos.z-jz[1])<jz[2])return null;
+    if(pos.y<jz[3]){
+      var jdx=pos.x-jz[0],jdz=pos.z-jz[1];
+      if(jdx*jdx+jdz*jdz<jz[2]*jz[2])return null;
+    }
   }
+  if(_railGridN!==BRIDGE_RAILS.length)buildRailGrid();
+  var cell=_railGrid[Math.floor(pos.x/40)+','+Math.floor(pos.z/40)];
+  if(!cell)return null;
   var hit=null;
-  for(var i=0;i<BRIDGE_RAILS.length;i++){
-    var r=BRIDGE_RAILS[i];
+  for(var ci=0;ci<cell.length;ci++){
+    var r=BRIDGE_RAILS[cell[ci]];
     var dx=r.x2-r.x1,dz=r.z2-r.z1,L2=dx*dx+dz*dz;
     var t=((pos.x-r.x1)*dx+(pos.z-r.z1)*dz)/L2;
     if(t<-0.015||t>1.015)continue;
@@ -2790,6 +2835,8 @@ function applyBridgeRails(pos,margin){
     if(Math.abs(pos.y-deckY)>2.6)continue;      /* is pul par nahi hai (neeche/upar hai) */
     var L=Math.sqrt(L2),px=dz/L,pz=-dx/L;
     var lat=(pos.x-cx)*px+(pos.z-cz)*pz;
+    if(r.side&&!isVehicle)continue; /* kinara-guardrail sirf gaadi/ghode ko rokti hai, paidal paar kar sakta hai */
+    if(r.side&&((lat>0)!==(r.side>0)))continue; /* sirf khatre wala kinara */
     var limit=r.hw-margin;
     if(Math.abs(lat)<=limit)continue;
     if(Math.abs(lat)>r.hw+2.2)continue;         /* pul se bahar hai: kheenchna nahi */
@@ -2839,6 +2886,12 @@ function waterLevelAt(x,z){
     if(Math.hypot(x-760,z-150)<16.5)return groundH(760,150)+0.52;
     if(Math.hypot(x-997,z+66)<10.4)return groundH(997,-66)+0.62;
   }
+  /* kinare ka asal paani: jahan zameen samundar-tah se 0.55m+ neeche
+     hai wahan paani hai hi — chahe woh upar wali seema-rekhaon ke
+     andar ho. Pehle Rang Nagar kinare par paani x~285 se dikhta tha
+     par ye hisaab x>296 par hi paani maanta tha, isliye car dikhne
+     wale paani me ghus jaati thi aur gate/railing late lagte the. */
+  if(groundH(x,z)<-0.55)return 0.14;
   return -999;
 }
 var colliders=[],boxColliders=[],dynamicColliders=[];
@@ -4706,9 +4759,13 @@ var junctionCenters=[];
     var t=((B.a[0]-A.a[0])*d2z-(B.a[1]-A.a[1])*d2x)/den;
     var u=((B.a[0]-A.a[0])*d1z-(B.a[1]-A.a[1])*d1x)/den;
     if(t<0.04||t>0.96||u<0.04||u>0.96)continue;
-    var ha=(A.a[2]!==undefined&&A.b[2]!==undefined)?A.a[2]+(A.b[2]-A.a[2])*t:null;
-    var hb=(B.a[2]!==undefined&&B.b[2]!==undefined)?B.a[2]+(B.b[2]-B.a[2])*u:null;
-    if(ha!==null&&hb!==null&&Math.abs(ha-hb)>3)continue; /* flyover X: jod nahi */
+    /* spec niyam: unchai farak <2m = ek satah ka chauraha (jod bane),
+       >=2m = overpass (jod nahi; 2-5.5m wala invalid crossing data me
+       upar wali sadak lift karke 5.5m+ clearance par rakha gaya hai) */
+    function ptH(p){return p[2]!==undefined?p[2]:groundH(p[0],p[1]);}
+    var ha=ptH(A.a)+(ptH(A.b)-ptH(A.a))*t;
+    var hb=ptH(B.a)+(ptH(B.b)-ptH(B.a))*u;
+    if(Math.abs(ha-hb)>=2)continue; /* flyover X: jod nahi */
     addJ(A.a[0]+d1x*t,A.a[1]+d1z*t,Math.max(A.w,B.w)+5,
       (A.t==='a'||B.t==='a')?'a':'d',true);
   }
@@ -4731,6 +4788,72 @@ function nearJunction(x,z,extra){
   }
   return null;
 }
+/* ===== ROAD GRAPH (node-edge + port/socket + layer) =====
+   Har sadak ek edge hai: node = chauraha/sira (x,y,z), port = sire ki
+   disha+chaudaai+layer. Layer: 0=zameen, 1=flyover, 2=upar wala
+   flyover (design unchai aur zameen ke farak se). Port tab matched
+   maana jaata hai jab dusri sadak 7m ke andar ho; bina match wala
+   port band sira (cul-de-sac) hai jahan gol mudne ki jagah banti hai.
+   Crossing hisaab: <2m farak=chauraha, >=5.5m=overpass,
+   beech wala=invalid (data me lift karke khatm kiya gaya). */
+window.__roadGraph=(function(){
+  function ptH(p){return p[2]!==undefined?p[2]:groundH(p[0],p[1]);}
+  function layerAt(p){
+    if(p[2]===undefined)return 0;
+    var d=p[2]-groundH(p[0],p[1]);
+    return d<2?0:(d<8?1:2);
+  }
+  var edges=0,ports=0,matched=0,layers=[0,0,0],maxGrade=0;
+  ROUTES.forEach(function(route,ri){
+    var w=route.w||3.35;
+    for(var i=0;i<route.pts.length-1;i++){
+      var a=route.pts[i],b=route.pts[i+1];edges++;
+      layers[Math.max(layerAt(a),layerAt(b))]++;
+      if(a[2]!==undefined&&b[2]!==undefined){
+        var L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if(L>=8)maxGrade=Math.max(maxGrade,Math.abs(b[2]-a[2])/L*100);
+      }
+    }
+    [route.pts[0],route.pts[route.pts.length-1]].forEach(function(p){
+      ports++;
+      var ok=false;
+      for(var rj=0;rj<ROUTES.length&&!ok;rj++){
+        if(rj===ri)continue;
+        var rp=ROUTES[rj].pts;
+        for(var si=0;si<rp.length-1;si++){
+          if(segDist(p[0],p[1],rp[si][0],rp[si][1],rp[si+1][0],rp[si+1][1])<7){ok=true;break;}
+        }
+      }
+      if(ok)matched++;
+    });
+  });
+  var segs=[];
+  ROUTES.forEach(function(route,ri){
+    for(var i=0;i<route.pts.length-1;i++)
+      segs.push({a:route.pts[i],b:route.pts[i+1],ri:ri});
+  });
+  var crossJ=0,crossO=0,crossBad=0;
+  for(var i=0;i<segs.length;i++)for(var j=i+1;j<segs.length;j++){
+    var A=segs[i],B=segs[j];if(A.ri===B.ri)continue;
+    if(Math.max(A.a[0],A.b[0])<Math.min(B.a[0],B.b[0])-2)continue;
+    if(Math.max(B.a[0],B.b[0])<Math.min(A.a[0],A.b[0])-2)continue;
+    if(Math.max(A.a[1],A.b[1])<Math.min(B.a[1],B.b[1])-2)continue;
+    if(Math.max(B.a[1],B.b[1])<Math.min(A.a[1],A.b[1])-2)continue;
+    var d1x=A.b[0]-A.a[0],d1z=A.b[1]-A.a[1];
+    var d2x=B.b[0]-B.a[0],d2z=B.b[1]-B.a[1];
+    var den=d1x*d2z-d1z*d2x;if(Math.abs(den)<0.001)continue;
+    var t=((B.a[0]-A.a[0])*d2z-(B.a[1]-A.a[1])*d2x)/den;
+    var u=((B.a[0]-A.a[0])*d1z-(B.a[1]-A.a[1])*d1x)/den;
+    if(t<0.04||t>0.96||u<0.04||u>0.96)continue;
+    var diff=Math.abs((ptH(A.a)+(ptH(A.b)-ptH(A.a))*t)-
+                      (ptH(B.a)+(ptH(B.b)-ptH(B.a))*u));
+    if(diff<2)crossJ++;else if(diff<5.5)crossBad++;else crossO++;
+  }
+  return {nodes:junctionCenters.length,edges:edges,ports:ports,
+    portsMatched:matched,deadEnds:ports-matched,layers:layers,
+    maxGrade:+maxGrade.toFixed(1),crossJunction:crossJ,
+    crossOverpass:crossO,crossInvalid:crossBad};
+})();
 function citySegArea(x,z){return (Math.abs(x)<60&&z<-352)||
   (x<-615&&z<-255&&!(x<-1170&&z<-870));}
 function colliderClear(x,z,margin,topY){
@@ -4772,11 +4895,20 @@ function resampleRoute(pts,step){
     var a=pts[i],b=pts[i+1];
     var len=Math.hypot(b[0]-a[0],b[1]-a[1]);
     var n=Math.max(1,Math.round(len/step));
+    /* spec: flyover ramp ki unchai smoothstep se badhe, linear nahi —
+       neeche/upar sharp angle nahi banta. Sirf pure flyover hisse par
+       (dono sire zameen se 1.6m+ upar), jahan bench/ribbon se
+       takraav nahi; zameen wali sadak bench ke saath linear rehti hai. */
+    var ease=(a[2]!==undefined&&b[2]!==undefined&&len>30&&
+      a[2]-groundH(a[0],a[1])>1.6&&b[2]-groundH(b[0],b[1])>1.6);
     for(var j=(i===0?0:1);j<=n;j++){
       var t=j/n;
       var sm={x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,
         d:dist+len*t,ang:Math.atan2(b[0]-a[0],b[1]-a[1])};
-      if(a[2]!==undefined&&b[2]!==undefined)sm.h=a[2]+(b[2]-a[2])*t;
+      if(a[2]!==undefined&&b[2]!==undefined){
+        var ht=ease?t*t*(3-2*t):t;
+        sm.h=a[2]+(b[2]-a[2])*ht;
+      }
       out.push(sm);
     }
     dist+=len;
@@ -4975,20 +5107,45 @@ function resampleRoute(pts,step){
       for(var si=0;si<samples.length-1;si++){
         var A=samples[si],B=samples[si+1];
         if(baseSkip(A,route)||baseSkip(B,route))continue;
-        if(citySeg(A.x,A.z))continue;
         var ang=Math.atan2(B.x-A.x,B.z-A.z);
         var px=Math.cos(ang),pz=-Math.sin(ang);
         var baseA=A.h!==undefined?A.h:groundH(A.x,A.z);
         var baseB=B.h!==undefined?B.h:groundH(B.x,B.z);
-        /* guardrail COLLISION bhi: khaai kinare wali pahadi sadak par
-           car railing se takra kar rukegi, aadhi andar nahi ghusegi
-           aur kinare se neeche nahi giregi (UK sadak samet) */
-        if(A.h!==undefined&&w<4.8){
-          var dropL=baseA-groundH(A.x-px*(w+0.62),A.z-pz*(w+0.62));
-          var dropR=baseA-groundH(A.x+px*(w+0.62),A.z+pz*(w+0.62));
-          if(Math.max(dropL,dropR)>1.5)
-            addBridgeRail(A.x,A.z,baseA,B.x,B.z,baseB,w+0.62,5,5);
+        /* ===== PAANI/KHAAI KINARA GUARDRAIL (poora map) =====
+           Har sadak (chaudi pul-sadak chhodkar, unki apni railing hai)
+           ke jis kinare paani ya khaai hai, wahan laal-safed railing
+           + asal takraav: car kinare se paani me gir hi nahi payegi
+           (Rang Nagar kinare wali sadak par car samundar me chali
+           gayi thi — wahan railing thi hi nahi, aur purani pahadi
+           guardrail ka trim 5m tha jabki tukda 2.6m ka, isliye
+           takraav kabhi lagta hi nahi tha).
+           Chauraha/jod par railing nahi (mudna khula), dusri sadak
+           wale kinare par bhi nahi. */
+        if(w<4.8&&!nearJunction(A.x,A.z,0)){
+          [-1,1].forEach(function(sd){
+            var ox=A.x+px*(w+0.62)*sd,oz=A.z+pz*(w+0.62)*sd;
+            var og=groundH(ox,oz),drop=baseA-og;
+            var wl=waterLevelAt(ox,oz);
+            var wet=wl>-100&&baseA-wl<1.35&&wl>og-0.35;
+            var fx=A.x+px*(w+4.6)*sd,fz=A.z+pz*(w+4.6)*sd;
+            var fwl=waterLevelAt(fx,fz);
+            var deepNear=fwl>-100&&baseA-fwl<1.35&&fwl-groundH(fx,fz)>0.58;
+            if(drop<=1.5&&!wet&&!deepNear)return;
+            if(roadDist(ox,oz)<w+0.25)return; /* dusri sadak ka kinara */
+            addBridgeRail(A.x,A.z,baseA,B.x,B.z,baseB,w+0.62,0,0,sd);
+            /* dikhne wali railing (UK sadak ka apna system hai) */
+            if(!(A.x>700&&A.z<-450)){
+              markBatch.box(0.14,0.16,2.75,0xd8433a,ox,baseA+0.72,oz,ang);
+              markBatch.box(0.11,0.12,2.75,0xf2e3c6,ox,baseA+0.4,oz,ang);
+              if(si%2===0){
+                var postBot=Math.max(og-0.3,baseA-1.8);
+                markBatch.box(0.16,baseA+0.85-postBot,0.16,0x5d3a1e,
+                  ox,(baseA+0.85+postBot)/2,oz,ang);
+              }
+            }
+          });
         }
+        if(citySeg(A.x,A.z))continue;
         [-1,1].forEach(function(sd){
           var off=(w+0.32)*sd;
           var ax=A.x+px*off,az=A.z+pz*off,bx=B.x+px*off,bz=B.z+pz*off;
@@ -5013,15 +5170,6 @@ function resampleRoute(pts,step){
           geo.computeVertexNormals();
           /* bhara bandh hara-mitti, katai wala kinara pathar */
           skirtBatch.pushTransformed(geo,dropA>0.2?0x7d8f57:0x8d8578);
-          /* pahadi khaai kinara: guardrail (UK sadak ka apna system hai) */
-          if(A.h!==undefined&&w<4.8&&dropA>1.5&&!(A.x>700&&A.z<-450)){
-            var rx=A.x+px*(w+0.62)*sd,rz=A.z+pz*(w+0.62)*sd;
-            if(roadDist(rx,rz)>w+0.25){
-              markBatch.box(0.14,0.16,2.75,0xd8433a,rx,baseA+0.72,rz,ang);
-              markBatch.box(0.11,0.12,2.75,0xf2e3c6,rx,baseA+0.4,rz,ang);
-              if(si%2===0)markBatch.box(0.16,0.85,0.16,0x5d3a1e,rx,baseA+0.42,rz,ang);
-            }
-          }
         });
       }
     });
@@ -9928,30 +10076,43 @@ yield; /* browser ko saans: paint + input */
     flowerPts.push({x:fx2,z:fz2,s:0.7+ukRnd()*0.8,c:flowerCols2[(ukRnd()*6)|0]});
   }
   flowerPts.forEach(function(fp){
+    /* chhote phool rock-geometry par: dikhne me wahi, triangle aadhe
+       (mandir ilaake ka FPS bojh kam, quality waisi) */
     var fh2=groundH(fp.x,fp.z);
-    b.sph(0.34*fp.s,0x37924a,fp.x,fh2+0.24,fp.z,1.25,0.65,1.25);
-    b.sph(0.2*fp.s,fp.c,fp.x+0.22,fh2+0.5*fp.s,fp.z+0.1,1,0.85,1);
-    b.sph(0.16*fp.s,fp.c,fp.x-0.26,fh2+0.44*fp.s,fp.z-0.14,1,0.85,1);
+    b.rock(0.34*fp.s,0x37924a,fp.x,fh2+0.24,fp.z,1.25,0.65,1.25);
+    b.rock(0.2*fp.s,fp.c,fp.x+0.22,fh2+0.5*fp.s,fp.z+0.1,1,0.85,1);
+    b.rock(0.16*fp.s,fp.c,fp.x-0.26,fh2+0.44*fp.s,fp.z-0.14,1,0.85,1);
   });
 
   /* ================= BADA MANDIR (alag ilaaka, paschim pahadi) ================= */
   (function badaMandir(){
     var TX=705,TZ=-705,tgy=groundH(TX,TZ),py=tgy+0.52;
+    var signMatCache={},diyaPts=[];
     function signBoard(text,x,y,z,ry,w2){
-      var cv=document.createElement('canvas');cv.width=512;cv.height=96;
-      var c=cv.getContext('2d');
-      c.fillStyle='#7a2434';c.fillRect(0,0,512,96);
-      c.fillStyle='#ffc94d';c.font='900 52px Georgia,serif';
-      c.textAlign='center';c.textBaseline='middle';c.fillText(text,256,52);
-      var tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
-      var mesh=new THREE.Mesh(new THREE.PlaneGeometry(w2||9,(w2||9)*0.19),
-        new THREE.MeshStandardMaterial({map:tex,roughness:0.85}));
+      /* ek hi naam ke board ek material share karte hain: merge hokar
+         ek draw call bachta hai (SHIV MANDIR dono taraf) */
+      var smat=signMatCache[text];
+      if(!smat){
+        var cv=document.createElement('canvas');cv.width=512;cv.height=96;
+        var c=cv.getContext('2d');
+        c.fillStyle='#7a2434';c.fillRect(0,0,512,96);
+        c.fillStyle='#ffc94d';c.font='900 52px Georgia,serif';
+        c.textAlign='center';c.textBaseline='middle';c.fillText(text,256,52);
+        var tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+        smat=new THREE.MeshStandardMaterial({map:tex,roughness:0.85});
+        signMatCache[text]=smat;
+      }
+      var mesh=new THREE.Mesh(new THREE.PlaneGeometry(w2||9,(w2||9)*0.19),smat);
       mesh.position.set(x,y,z);mesh.rotation.y=ry;scene.add(mesh);
     }
     var park=new THREE.Mesh(scaleUV(new THREE.CircleGeometry(11,26),5,5),
       new THREE.MeshStandardMaterial({color:0xb4babe,map:TEX.concrete,roughness:0.6}));
     park.rotation.x=-Math.PI/2;park.position.set(TX+33,tgy+0.09,TZ);
     park.receiveShadow=true;scene.add(park);
+    /* gol chowk ki patthar neev/bandh: disc kinara hawa me nahi latkega,
+       neeche bhari hui terrace tak thos bandh hai */
+    HB.stone.cyl(11.15,12.3,2.4,0xb8a888,TX+33,tgy-1.05,TZ,26);
+    b.cyl(11.35,11.35,0.22,0xa8432f,TX+33,tgy+0.02,TZ,26);
     /* parking ka farsh pakka: gaadi/character disc ke upar khade honge,
        aadhe zameen me dhanse nahi. Sadak se naram ramp par chadhte hain. */
     deckRamps.push({x1:TX+22,z1:TZ,x2:TX+44,z2:TZ,w:21,h1:tgy+0.12,h2:tgy+0.12});
@@ -10124,8 +10285,7 @@ yield; /* browser ko saans: paint + input */
       collideBox(nx,nz,2.4,1.7,0,py+3.1,py);
     })();
     [-2.6,0,2.6].forEach(function(off){
-      var diya=new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8),window.__lampMat);
-      diya.position.set(sx+1.8,py+0.75,TZ+off);scene.add(diya);
+      diyaPts.push([sx+1.8,py+0.75,TZ+off,0.3]);
       b.cyl(0.42,0.3,0.4,0x8a5a33,sx+1.8,py+0.35,TZ+off,10);
     });
     var sanctumLight=new THREE.PointLight(0xffb84d,17,26,1.8);
@@ -10159,8 +10319,7 @@ yield; /* browser ko saans: paint + input */
       [-4.6,4.6].forEach(function(off){
         var dx2=TX+8+diyaI*1.9;
         b.cyl(0.3,0.22,0.42,0x8a5a33,dx2,py+0.21,TZ+off,9);
-        var flame=new THREE.Mesh(new THREE.SphereGeometry(0.19,9,7),window.__lampMat);
-        flame.position.set(dx2,py+0.58,TZ+off);scene.add(flame);
+        diyaPts.push([dx2,py+0.58,TZ+off,0.19]);
       });
     }
     b.box(11,0.85,8,0x8d8578,TX+15,py+0.42,TZ+13.5,0);
@@ -10197,6 +10356,7 @@ yield; /* browser ko saans: paint + input */
         if(Math.cos(aa2)>0.55)continue;              /* purab: parking/bazaar khula */
         var fx3=TX+Math.cos(aa2)*rr2*1.12,fz3=TZ+Math.sin(aa2)*rr2*0.92;
         if(roadDist(fx3,fz3)<10.5)continue;          /* nayi loop sadak par phool nahi */
+        if(fx3>722&&fz3>-702)continue;               /* bazaar terrace par kyari nahi */
         var fy3=groundH(fx3,fz3);
         if(fy3<py-13)continue;
         drapePatch(b,fx3,fz3,6.4,3.4,-aa2+Math.PI/2,
@@ -10206,8 +10366,9 @@ yield; /* browser ko saans: paint + input */
           var px3=fx3+ox3*Math.cos(aa2)-oz3*Math.sin(aa2);
           var pz3=fz3+ox3*Math.sin(aa2)+oz3*Math.cos(aa2);
           if(roadDist(px3,pz3)<9)continue;
-          b.sph(0.34,0x37924a,px3,groundH(px3,pz3)+0.3,pz3,1.25,0.65,1.25);
-          b.sph(0.23,flowerCols2[(ai2+fl3+ring2)%6],
+          /* chhote phool rock-geometry: wahi look, aadhe triangle */
+          b.rock(0.34,0x37924a,px3,groundH(px3,pz3)+0.3,pz3,1.25,0.65,1.25);
+          b.rock(0.23,flowerCols2[(ai2+fl3+ring2)%6],
             px3+0.18,groundH(px3,pz3)+0.58,pz3+0.1,1,0.85,1);
         }
         if(ai2%5===ring2){                           /* beech-beech me jhaadi */
@@ -10236,8 +10397,9 @@ yield; /* browser ko saans: paint + input */
     /* ===== MANDIR BAZAAR (redesign): parking ke dakshin-purab pakka
        chabutra, purab me rang-birangi dukaanen, paschim me thele,
        beech me bench/gamle/jhalar — upar ka pyara mahaul ===== */
-    drapeRectMesh(745,-683,38,24,0xe8dcc4,0.07,-0.22);
-    drapeRectMesh(745,-683,34,20,0xf2e6cc,0.1,-0.22);
+    /* bazaar farsh batch me: alag mesh/draw-call nahi, look wahi */
+    drapePatch(b,745,-683,38,24,-0.22,0xe8dcc4,0.07,8,5);
+    drapePatch(b,745,-683,34,20,-0.22,0xf2e6cc,0.1,8,5);
     var shopCols=[0xe5537a,0xff8c1a,0x2e9fd8];
     var shopNames=['PHOOL MALA','PRASAD','CHAI NASHTA'];
     shopNames.forEach(function(nm,si){
@@ -10304,6 +10466,18 @@ yield; /* browser ko saans: paint + input */
       collide(tp3[0],tp3[1],0.5,groundH(tp3[0],tp3[1])+6.5);
     });
     makeSign(744,-666,-0.3,'MANDIR BAZAAR');
+    /* saare diye ek InstancedMesh: 21 alag mesh ki jagah 1 draw call,
+       chamak wahi __lampMat wali */
+    var diyaMesh=new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1,9,7),window.__lampMat,diyaPts.length);
+    var dm4=new THREE.Matrix4();
+    diyaPts.forEach(function(dp,di){
+      dm4.makeScale(dp[3],dp[3],dp[3]);dm4.setPosition(dp[0],dp[1],dp[2]);
+      diyaMesh.setMatrixAt(di,dm4);
+    });
+    diyaMesh.instanceMatrix.needsUpdate=true;
+    if(diyaMesh.computeBoundingSphere)diyaMesh.computeBoundingSphere();
+    scene.add(diyaMesh);
     houseShadows.push({x:TX,z:TZ,s:34});
   })();
 
@@ -15420,7 +15594,7 @@ yield; /* browser ko saans: paint + input */
       deckRibbon(sb,0xffd94d,samples,[off-0.11,off+0.11],
         [0.135,0.135],false);
     });
-    var nextPillar=30;
+    var nextPillar=18; /* spec: khambha har 15-20m */
     for(var si=0;si<samples.length-1;si++){
       var A=samples[si],B=samples[si+1];
       deckRamps.push({x1:A.x,z1:A.z,x2:B.x,z2:B.z,w:HW*2+1.6,h1:A.h,h2:B.h}); /* collision deck visual se thoda chauda: gol kone par wedge gap me car nahi giregi */
@@ -15451,7 +15625,7 @@ yield; /* browser ko saans: paint + input */
          beech deewar nahi aayegi (mandir merge par car atakti thi) */
       var railGap=(A.d<=trimS-1||B.d>=total-trimE+1);
       if(!railGap){
-        var gaps=[[-730,-300,17],[690,-628,19],[-544,122,17],[278,724,17],[672,548,17],[-650,-700,20]];
+        var gaps=[[-730,-300,17],[690,-628,19],[630,-662,19],[-544,122,17],[278,724,17],[672,548,17],[-650,-700,20]];
         for(var gi3=0;gi3<gaps.length;gi3++)
           if(Math.hypot(mx-gaps[gi3][0],mz-gaps[gi3][1])<gaps[gi3][2]){railGap=true;break;}
       }
@@ -15499,8 +15673,8 @@ yield; /* browser ko saans: paint + input */
       /* khambhe jodi me deck ke kinaron ke neeche, sir deck se neeche
          hi rukta hai — road par kuch nikla nahi dikhega. Neeche wali
          sadak par bhi kabhi nahi khade hote. */
-      if(A.d>=nextPillar&&A.d<total-30){
-        nextPillar=A.d+34;
+      if(A.d>=nextPillar&&A.d<total-18){
+        nextPillar=A.d+20;
         if(my-gnd>3.2||(gnd<=0.55&&my-gnd>1.5)){ /* paani par bandh ki jagah khambhe */
           var pillarClear=true;
           [-4.55,4.55].forEach(function(off){
@@ -15528,16 +15702,18 @@ yield; /* browser ko saans: paint + input */
     });
   }
   /* 1) Nayi City -> Uttarakhand (upar wali lakeer) */
-  buildBridge([[205,-720,2.55],[300,-722,5.4],[430,-712,7.2],[555,-690,7.2],[630,-662,5.2],[690,-628,2.95]],0x2e7d6b,16,20);
-  bridgeStyle([[205,-720,2.55],[300,-722,5.4],[430,-712,7.2],[555,-690,7.2],[630,-662,5.2],[690,-628,2.95]],'girder',0x2e7d6b,5.5); /* arch pasli merge par sadak ke beech utarti thi, car atakti thi: girder, sadak poori khuli */
-  /* 1b) SHIV MANDIR flyover: mandir ke PEECHE se ghumkar neeche wale
-        flyover ke jod par — deck, railing, khambhe sab ke saath */
-  buildBridge([[730,-708,19.2],[756,-752,18.4],[720,-822,16.0],[652,-838,13.2],[596,-796,10.4],[606,-738,8.6],[632,-700,6.8],[662,-664,4.6],[690,-628,2.95]],0xe07b39,16,20);
-  bridgeStyle([[730,-708,19.2],[756,-752,18.4],[720,-822,16.0],[652,-838,13.2],[596,-796,10.4],[606,-738,8.6],[632,-700,6.8],[662,-664,4.6],[690,-628,2.95]],'girder',0xe07b39,5.5);
+  buildBridge([[205,-720,2.55],[300,-722,5.4],[430,-712,7.2],[555,-690,7.2],[630,-662,10.5],[690,-628,2.95]],0x2e7d6b,16,20);
+  bridgeStyle([[205,-720,2.55],[300,-722,5.4],[430,-712,7.2],[555,-690,7.2],[630,-662,10.5],[690,-628,2.95]],'girder',0x2e7d6b,5.5); /* arch pasli merge par sadak ke beech utarti thi, car atakti thi: girder, sadak poori khuli */
+  /* 1b) SHIV MANDIR flyover: jod (818,-730) se alag hokar mandir ke
+        PEECHE (uttar-paschim -> paschim kinara) se ghumkar neeche wale
+        flyover ke jod par — deck, railing, khambhe sab ke saath.
+        Saamne/bazaar ke upar deck nahi, mandir ka nazara saaf. */
+  buildBridge([[818,-730,22.6],[790,-750,24.5],[758,-786,24.5],[718,-820,21.0],[668,-842,16.5],[620,-820,13.0],[596,-796,11.5],[606,-738,10.8],[620,-700,10.6],[630,-662,10.5]],0xe07b39,16,20);
+  bridgeStyle([[818,-730,22.6],[790,-750,24.5],[758,-786,24.5],[718,-820,21.0],[668,-842,16.5],[620,-820,13.0],[596,-796,11.5],[606,-738,10.8],[620,-700,10.6],[630,-662,10.5]],'girder',0xe07b39,5.5);
   /* 2) Uttarakhand -> Mainland uttar-purab: X ke NEECHE wala pul (pehle banao,
         taaki flyover ke khambhe isse bach kar khade hon) */
-  buildBridge([[712,-552,2.7],[600,-500,6.2],[438,-439,6.8],[320,-395,6.2],[215,-368,2.6],[172,-348,0.35]],0x546e7a);
-  bridgeStyle([[712,-552,2.7],[600,-500,6.2],[438,-439,6.8],[320,-395,6.2],[215,-368,2.6],[172,-348,0.35]],'girder',0x546e7a,5.5);
+  buildBridge([[712,-552,6.8],[600,-500,6.2],[438,-439,6.8],[320,-395,6.2],[215,-368,2.6],[172,-348,0.35]],0x546e7a);
+  bridgeStyle([[712,-552,6.8],[600,-500,6.2],[438,-439,6.8],[320,-395,6.2],[215,-368,2.6],[172,-348,0.35]],'girder',0x546e7a,5.5);
   /* 3) Nayi City -> Island: X ke UPAR wala flyover (23m uncha) */
   buildBridge([[205,-632,2.55],[248,-610,6.4],[320,-580,12.0],[438,-439,23.0],[560,-350,14.5],[680,-292,5.2],[745,-270,1.8]],0xd8433a);
   bridgeStyle([[205,-632,2.55],[248,-610,6.4],[320,-580,12.0],[438,-439,23.0],[560,-350,14.5],[680,-292,5.2],[745,-270,1.8]],'girder',0xd8433a,5.5); /* FLYOVER: arch/taar bilkul nahi, sadak poori khuli */
@@ -15586,8 +15762,8 @@ yield; /* browser ko saans: paint + input */
      upar se guzarta tha. Ab purab me ghumakar samundar ke upar se jaata
      hai, gate ke saamne aasmaan aur sadak dono khule hain. Neeche wale
      college pul ko ~13m unchai par paar karta hai, takraata nahi. */
-  buildBridge([[-820,-400,2.8],[-775,-345,7.0],[-730,-300,10.5],[-620,-205,14.0],[-495,-105,17.5],[-440,-5,19.0],[-452,88,12.0],[-500,116,6.0],[-544,122,2.3]],0x2e7d6b);
-  bridgeStyle([[-820,-400,2.8],[-775,-345,7.0],[-730,-300,10.5],[-620,-205,14.0],[-495,-105,17.5],[-440,-5,19.0],[-452,88,12.0],[-500,116,6.0],[-544,122,2.3]],'girder',0x2e7d6b,5.5);
+  buildBridge([[-820,-400,2.8],[-775,-345,9.6],[-730,-300,10.5],[-620,-205,14.0],[-495,-105,17.5],[-440,-5,19.0],[-452,88,12.0],[-500,116,6.0],[-544,122,2.3]],0x2e7d6b);
+  bridgeStyle([[-820,-400,2.8],[-775,-345,9.6],[-730,-300,10.5],[-620,-205,14.0],[-495,-105,17.5],[-440,-5,19.0],[-452,88,12.0],[-500,116,6.0],[-544,122,2.3]],'girder',0x2e7d6b,5.5);
   /* INTERCHANGE: do flyover ramp se jude — uttar flyover ke sire
      (-650,-700 ring road) se ramp chadhkar dakshin flyover me
      (-730,-300) merge hoti hai. Dono ore ja sakte ho, deck ek hi
@@ -15732,7 +15908,12 @@ yield; /* browser ko saans: paint + input */
         var A=samples[si],B=samples[si+1];
         var ramp={x1:A.x,z1:A.z,x2:B.x,z2:B.z,w:HW*2+1.6,h1:A.h,h2:B.h};
         deckRamps.push(ramp);gridAdd(ramp);
-        addBridgeRail(A.x,A.z,A.h,B.x,B.z,B.h,HW-0.35,4,4);
+        /* trim sirf run ke siron par (pehle har 3.2m tukde par trim 4,4
+           tha — railing takraav kabhi lagta hi nahi tha, car kinare
+           se paani me gir jaati thi) */
+        addBridgeRail(A.x,A.z,A.h,B.x,B.z,B.h,HW-0.35,
+          Math.max(0,7-(A.d-samples[0].d)),
+          Math.max(0,7-(samples[samples.length-1].d-B.d)));
         var segLen=Math.hypot(B.x-A.x,B.z-A.z);
         var ang=Math.atan2(B.x-A.x,B.z-A.z);
         var pitch=-Math.atan2(B.h-A.h,segLen);
@@ -19752,6 +19933,11 @@ function exitJeep(){
   player.position.set(vehGroup.position.x+rx*2.9*bestSide,0,
     vehGroup.position.z+rz*2.9*bestSide);
   player.position.y=standH(player.position.x,player.position.z,vehGroup.position.y+1);
+  /* gehre paani me utre to seabed par khada nahi hoga: satah par
+     tairta hua utrega, sar paani ke upar (camera bhi upar rahega) */
+  var exitW=waterLevelAt(player.position.x,player.position.z);
+  if(exitW>-100&&exitW-player.position.y>1.02)
+    player.position.y=exitW-1.52;
   player.scale.setScalar(1);
   facing=jeepHeading;player.rotation.y=facing;
   camDist=9.5;camPitch=0.34;
@@ -20742,6 +20928,16 @@ window.addEventListener('pagehide',pauseGameAudio);
     ['🍞 Roti Gufa (10 Keyword)',-117,-65],['🌸 Gazebo',49,50],
     ['🏙 Town',255,-70],['🎓 College',-700,30],['🏝 Island Ghoda',690,112]
   ];
+  var roadEl=document.getElementById('toolsRoad');
+  if(roadEl&&window.__roadGraph){
+    var rg=window.__roadGraph;
+    roadEl.textContent='Nodes '+rg.nodes+' · Edges '+rg.edges+
+      ' · Ports '+rg.portsMatched+'/'+rg.ports+' matched ('+rg.deadEnds+' band sire)'+
+      ' · Layer 0/1/2: '+rg.layers.join('/')+
+      ' · Max ramp '+rg.maxGrade+'%'+
+      ' · Crossings: '+rg.crossJunction+' chauraha, '+rg.crossOverpass+
+      ' overpass, '+rg.crossInvalid+' invalid';
+  }
   var placesEl=document.getElementById('toolsPlaces');
   places.forEach(function(p){
     var b=document.createElement('button');
@@ -21345,7 +21541,7 @@ function mmY(z){return (z-MM.z0)*MM.s;}
   bridgePoly([[60,232],[60,440]]);
   bridgePoly([[0,-358],[0,-562]]);
   bridgePoly([[205,-720],[430,-712],[555,-690],[690,-628]]);          /* City-Uttarakhand */
-  bridgePoly([[730,-708],[756,-752],[720,-822],[652,-838],[596,-796],[584,-724],[600,-664],[640,-622],[690,-628]]); /* Shiv Mandir flyover peeche se */
+  bridgePoly([[818,-730],[790,-750],[758,-786],[718,-820],[668,-842],[620,-820],[596,-796],[606,-738],[620,-700],[630,-662]]); /* Shiv Mandir flyover peeche se */
   bridgePoly([[712,-552],[600,-500],[438,-439],[320,-395],[172,-348]]); /* UK-Mainland (X neeche) */
   bridgePoly([[205,-632],[320,-580],[438,-439],[560,-350],[745,-270]]); /* City-Island flyover (X upar) */
   bridgePoly([[-205,-632],[-320,-540],[-398,-400],[-408,-260],[-340,-122]]); /* City-Mainland paschim */
@@ -22479,7 +22675,7 @@ function tick(){
         hh.group.position.x=nxH;hh.group.position.z=nzH;
       }else hh.speed*=0.4;
       resolveColliders(hh.group.position,0.85,hh.group.position.y,hh.collider);
-      applyBridgeRails(hh.group.position,0.85);
+      applyBridgeRails(hh.group.position,0.85,true);
       clampWorld(hh.group.position);
       /* chhalang */
       jumpBuffer-=dt;
@@ -22615,9 +22811,27 @@ function tick(){
         vehGroup.position.y);
       var vehRefY=(prevDeckY>-900&&Math.abs(prevDeckY-vehGroup.position.y)<1.1)?
         Math.max(vehGroup.position.y,prevDeckY+0.2):vehGroup.position.y;
+      /* PAANI-GATE naap: gaadi ke kendra + naak + poonchh, teeno jagah
+         paani ki gehrai (pul-deck par ho to gehrai zero — paani neeche
+         hai). Isi naap se neeche wala pakka niyam lagta hai. */
+      var vehFx=Math.sin(jeepHeading),vehFz=Math.cos(jeepHeading);
+      function vehWaterDepth(px,pz){
+        var dep=0;
+        for(var oi=-1;oi<=1;oi++){
+          var qx=px+vehFx*vehProbeOff*oi,qz=pz+vehFz*vehProbeOff*oi;
+          var qw=waterLevelAt(qx,qz);
+          if(qw<=-100)continue;
+          if(deckH(qx,qz,vehRefY)>=qw)continue; /* pul/ford deck par */
+          var qd=qw-standH(qx,qz,vehRefY);
+          if(qd>dep)dep=qd;
+        }
+        return dep;
+      }
       var stepsJ=Math.max(1,Math.min(6,
         Math.ceil(Math.abs(jeepSpeed)*dt/0.55))),sdtJ=dt/stepsJ;
       for(var sj=0;sj<stepsJ;sj++){
+        var jPreX=vehGroup.position.x,jPreZ=vehGroup.position.z;
+        var jPreDepth=vehWaterDepth(jPreX,jPreZ);
         var jnx=vehGroup.position.x+Math.sin(jeepHeading)*jeepSpeed*sdtJ;
         var jnz=vehGroup.position.z+Math.cos(jeepHeading)*jeepSpeed*sdtJ;
         var jMoveLen=Math.abs(jeepSpeed)*sdtJ;
@@ -22641,25 +22855,22 @@ function tick(){
           if(Math.abs(jeepSpeed)>3)thud(Math.abs(jeepSpeed));
           jeepSpeed*=0.25; /* pul ke kinare se takra kar rukegi, dhansengi nahi */
         }else if((function(){
-            /* gaadi paani me ja sakti hai aur chalegi bhi; sirf jab
-               paani CHHAT ke upar jaane lage tab aage ghusna rukega
-               (engine band ho jayega), bahar nikalna kabhi nahi rukta.
-               Rukna naram hai: raftaar pehle hi ghis chuki hoti hai,
-               invisible deewar wala jhatka nahi lagta. */
-            var wNew=waterLevelAt(jnx,jnz);
-            if(wNew<=-100)return false;
-            if(deckH(jnx,jnz,vehRefY)>=wNew)return false; /* pul deck par hai: paani neeche hai */
-            var newDepth=wNew-jgNew;
-            if(newDepth<=0.58)return false; /* pahiya tak: chalegi, usse gehra nahi ghusegi */
-            var wCur=waterLevelAt(vehGroup.position.x,vehGroup.position.z);
-            var curDepth=wCur<=-100?0:wCur-standH(vehGroup.position.x,
-              vehGroup.position.z,vehRefY);
-            /* bonnet se upar paani me aur andar nahi ghusegi (engine band
-               hone se pehle rukegi); kinare ki ore (depth kam) hamesha khula.
-               Pehle chhat tak jaane diya jaata tha, phir poori car paani me. */
-            return newDepth>curDepth+0.03;
+            /* PAKKA PAANI-NIYAM (user video: car samundar me chali gayi):
+               0.58m (pahiya/bonnet) se gehre paani me gaadi GHUSEGI HI
+               NAHI — seema paar karna hi band hai, chahe dhalaan kitni
+               bhi naram ho. Pehle niyam tha "gehrai pichhle step se
+               0.03m zyada badhe tab roko" — naram kinare par har step
+               0.03 se kam badhta tha aur car ratchet ki tarah gehre
+               paani me ghusti chali jaati thi.
+               Agar gaadi pehle se gehre me hai (pul se giri/spawn),
+               to sirf kinare ki ore (gehrai kam) chalegi, aur gehra
+               ya kinare ke saath-saath nahi. Bahar nikalna khula hai. */
+            var newDepth=vehWaterDepth(jnx,jnz);
+            if(newDepth<=0.58)return false;
+            if(jPreDepth>0.58&&newDepth<jPreDepth-0.005)return false;
+            return true;
           })()){
-          jeepSpeed*=0.35; /* paani gaadi ke upar: aage nahi jayegi */
+          jeepSpeed*=0.35; /* gehra paani: aage nahi jayegi, kinare par rukegi */
         }else{
           vehGroup.position.x=jnx;vehGroup.position.z=jnz;
         }
@@ -22684,12 +22895,12 @@ function tick(){
            pehle margin 1.0 tha, aadhi car railing ke ANDAR ghusi dikhti
            thi. Aage-peeche ke hisse bhi check hote hain (mod par naak/
            poonchh railing me nahi ghusegi). */
-        var railHit=applyBridgeRails(vehGroup.position,1.5);
+        var railHit=applyBridgeRails(vehGroup.position,1.5,true);
         [vehProbeOff,-vehProbeOff].forEach(function(off2){
           var probe={x:vehGroup.position.x+jfx0*off2,
             y:vehGroup.position.y,z:vehGroup.position.z+jfz0*off2};
           var px0=probe.x,pz0=probe.z;
-          var hit2=applyBridgeRails(probe,1.5);
+          var hit2=applyBridgeRails(probe,1.5,true);
           if(hit2){
             vehGroup.position.x+=probe.x-px0;
             vehGroup.position.z+=probe.z-pz0;
@@ -22704,6 +22915,13 @@ function tick(){
           jeepSpeed*=Math.max(0,1-0.55*sdtJ); /* railing ghisne ki halki rukawat */
         }
         clampWorld(vehGroup.position);
+        /* collider/railing ke dhakke se bhi car gehre paani me nahi
+           jayegi: dhakka paani ki ore gaya to purani jagah wapas */
+        if(jPreDepth<=0.58&&
+           vehWaterDepth(vehGroup.position.x,vehGroup.position.z)>0.75){
+          vehGroup.position.x=jPreX;vehGroup.position.z=jPreZ;
+          jeepSpeed*=0.35;
+        }
       }
       /* terrain height + pitch/roll sampled from the ground */
       var jfx=Math.sin(jeepHeading),jfz=Math.cos(jeepHeading);
@@ -22796,7 +23014,17 @@ function tick(){
       var rnz=vehGroup.position.z+Math.cos(jeepHeading)*jeepSpeed*dt;
       var rollRefY=Math.max(vehGroup.position.y,
         deckH(vehGroup.position.x,vehGroup.position.z,vehGroup.position.y));
-      if(standH(rnx,rnz,rollRefY)-vehGroup.position.y<0.8){
+      /* ludhakti car bhi gehre paani me nahi jayegi (wahi pakka niyam) */
+      var rollWNew=waterLevelAt(rnx,rnz);
+      var rollDepthNew=(rollWNew>-100&&deckH(rnx,rnz,rollRefY)<rollWNew)?
+        rollWNew-standH(rnx,rnz,rollRefY):0;
+      var rollWCur=waterLevelAt(vehGroup.position.x,vehGroup.position.z);
+      var rollDepthCur=(rollWCur>-100&&
+        deckH(vehGroup.position.x,vehGroup.position.z,rollRefY)<rollWCur)?
+        rollWCur-standH(vehGroup.position.x,vehGroup.position.z,rollRefY):0;
+      if(rollDepthNew>0.58&&!(rollDepthCur>0.58&&rollDepthNew<rollDepthCur-0.005))
+        jeepSpeed=0;
+      else if(standH(rnx,rnz,rollRefY)-vehGroup.position.y<0.8){
         vehGroup.position.x=rnx;vehGroup.position.z=rnz;
         vehGroup.position.y=standH(rnx,rnz,rollRefY);
         var rollW=waterLevelAt(rnx,rnz);
@@ -22878,7 +23106,10 @@ function tick(){
         if(player.position.y<=floatY){player.position.y=floatY;vy=0;}
       }else{
         vy=0;
-        player.position.y+=(floatY+Math.sin(elapsed*2.4)*0.07-player.position.y)*(1-Math.exp(-7*dt));
+        /* satah se bahut neeche ho to buoyancy tez upar layegi:
+           character paani ke andar khada/dooba nahi dikhega */
+        var riseRate=player.position.y<floatY-0.45?15:7;
+        player.position.y+=(floatY+Math.sin(elapsed*2.4)*0.07-player.position.y)*(1-Math.exp(-riseRate*dt));
       }
       onGround=false;coyote=0;
     }else{
