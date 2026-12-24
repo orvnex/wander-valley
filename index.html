@@ -468,7 +468,7 @@ scene.fog=new THREE.FogExp2(0xa8d4e8,0.00048); /* halki dhund: door pahaad/islan
     tex.mapping=THREE.EquirectangularReflectionMapping;
     tex.colorSpace=THREE.SRGBColorSpace;
     scene.environment=tex;
-    if('environmentIntensity' in scene)scene.environmentIntensity=0.55;
+    if('environmentIntensity' in scene)scene.environmentIntensity=0.34; /* PBR plastic fix: env chamak halki, satah matte */
   }catch(e){}
 })();
 var camera=new THREE.PerspectiveCamera(58,window.innerWidth/window.innerHeight,0.1,isSoftwareGL?680:3400);
@@ -797,11 +797,16 @@ function paintify(m,strength){
       '{ vec2 pp=pPlane(vPaintW,vPaintN);'+
       ' float blotch=pNoise(pp*0.30)*1.35;'+ /* ek noise: paint waisa, har pixel sasta */
       ' float pv=mix(0.947,0.905,uPaintQ)+blotch*0.07;'+
-      ' if(uPaintQ>0.5){'+ /* lite tier: brush/dab/speck band, paint ka rang waisa hi */
+      /* HLOD shader tier: brush/dab/speck bareeki sirf paas dikhti hai.
+         120m ke baad woh sub-pixel shimmer ban jaati thi — ab doori par
+         naram fade-out: door ki satah saaf, har pixel sasta, paas ka
+         paint bilkul waisa hi. */
+      ' float pFade=1.0-smoothstep(120.0,205.0,distance(cameraPosition,vPaintW));'+
+      ' if(uPaintQ>0.5&&pFade>0.01){'+
       '  float brush=pNoise(vec2(pp.x*0.5,pp.y*2.7)+3.1);'+
       '  float dab=pNoise(pp*2.3+11.7);'+
       '  float sp=pHash(floor(pp*13.0));'+
-      '  pv+=brush*0.045+dab*0.04+step(0.95,sp)*0.13-step(sp,0.05)*0.1; }'+
+      '  pv+=(brush*0.045+dab*0.04+step(0.95,sp)*0.13-step(sp,0.05)*0.1)*pFade; }'+
       ' vec3 ptint=mix(vec3(0.93,0.99,1.06),vec3(1.07,1.01,0.92),clamp(blotch*0.72,0.0,1.0));'+
       ' diffuseColor.rgb*=mix(vec3(1.0),ptint*pv,uPaint);'+
       ' vec3 pq=floor(diffuseColor.rgb*11.0+0.5)/11.0;'+
@@ -1163,26 +1168,30 @@ var NM={},RM={};
       fWood=noiseField(128,7,3),fGrain=noiseField(128,18,3),
       fLeaf=noiseField(128,26,2),fWater=noiseField(256,11,3),
       fSand=noiseField(128,34,2),fBark=noiseField(128,6,3);
+  /* PBR PLASTIC FIX: roughness-map roughness se guna hota hai — pehle
+     asphalt 0.3 tak gir jaata tha, sadak/deewar geeli plastic jaisi
+     chamakti thi. Ab har satah matte seema ke upar rehti hai: sirf
+     halki nami wali chamak, plastic wali nahi. */
   NM.ground=normalTexFrom(fGround,256,1.5,1,1);
-  RM.ground=roughTexFrom(fGround,256,0.72,1,1,1);       /* geeli mitti halki chamak */
+  RM.ground=roughTexFrom(fGround,256,0.86,1,1,1);       /* mitti matte */
   NM.rock=normalTexFrom(fRock,128,3.2,2,2);
-  RM.rock=roughTexFrom(fRock,128,0.55,0.95,2,2);
+  RM.rock=roughTexFrom(fRock,128,0.78,0.97,2,2);
   NM.asphalt=normalTexFrom(fAsphalt,256,1.7,2,2);
-  RM.asphalt=roughTexFrom(fAsphalt,256,0.3,0.82,2,2);   /* geele hisse chamakte hain */
+  RM.asphalt=roughTexFrom(fAsphalt,256,0.58,0.95,2,2);  /* halki nami, plastic nahi */
   NM.dirt=normalTexFrom(fDirt,128,1.8,2,2);
-  RM.dirt=roughTexFrom(fDirt,128,0.85,1,2,2);           /* kachhi sadak sookhi */
+  RM.dirt=roughTexFrom(fDirt,128,0.9,1,2,2);            /* kachhi sadak sookhi */
   NM.wood=normalTexFrom(fWood,128,1.3,1,1);
-  RM.wood=roughTexFrom(fWood,128,0.8,1,1,1);            /* lakdi matte */
+  RM.wood=roughTexFrom(fWood,128,0.88,1,1,1);           /* lakdi matte */
   NM.grain=normalTexFrom(fGrain,128,1.6,2,2);
-  RM.grain=roughTexFrom(fGrain,128,0.62,0.95,2,2);
+  RM.grain=roughTexFrom(fGrain,128,0.8,0.97,2,2);
   NM.leaf=normalTexFrom(fLeaf,128,2.0,2,2);
   NM.pine=normalTexFrom(fLeaf,128,2.0,3,2);
   NM.water=normalTexFrom(fWater,256,2.4,1,1);
   RM.waterNoise=roughTexFrom(fWater,256,0,1,1,1);
   NM.sand=normalTexFrom(fSand,128,0.9,6,6);
-  RM.sand=roughTexFrom(fSand,128,0.8,1,6,6);
+  RM.sand=roughTexFrom(fSand,128,0.88,1,6,6);
   NM.bark=normalTexFrom(fBark,128,2.6,1,2);
-  RM.bark=roughTexFrom(fBark,128,0.85,1,1,2);
+  RM.bark=roughTexFrom(fBark,128,0.9,1,1,2);
   TEX.asphalt.userData={nm:NM.asphalt,rm:RM.asphalt,ns:0.6};
   TEX.dirt.userData={nm:NM.dirt,rm:RM.dirt,ns:0.55};
   TEX.wood.userData={nm:NM.wood,rm:RM.wood,ns:0.45};
@@ -1210,9 +1219,15 @@ function texMat(c,tex,r,metal,vc){
      environment reflection — deewar/sadak/chhat asal satah jaise chamakte
      hain, draw call utne hi (material cache wahi) */
   var ud=(tex&&tex.userData)||{};
+  /* PBR PLASTIC FIX: gair-dhaatu satah (deewar/sadak/lakdi) matte
+     rahegi — roughness kam-se-kam 0.85, env reflection halka (0.3),
+     normal bump naram. Dhaatu (tin/chhat) ki chamak waisi hi. */
+  var rough=(r===undefined?0.9:r);
+  if((metal||0)<0.15)rough=Math.max(rough,0.85);
+  var ns=(ud.ns||0.4)*0.62;
   m=paintify(new THREE.MeshStandardMaterial({color:(c===0xffffff?c:kusabueHex(c)),map:tex||null,
-    roughness:(r===undefined?0.88:r),metalness:metal||0,envMapIntensity:0.55,
-    normalMap:ud.nm||null,normalScale:new THREE.Vector2(ud.ns||0.4,ud.ns||0.4),
+    roughness:rough,metalness:metal||0,envMapIntensity:0.3,
+    normalMap:ud.nm||null,normalScale:new THREE.Vector2(ns,ns),
     roughnessMap:ud.rm||null,vertexColors:!!vc}),0.88);
   _texMatCache[key]=m;
   return m;
@@ -1243,17 +1258,17 @@ var _carGlass=null,_chrome=null,_trimBlack=null,_tyreMat=null,_rimMat=null,
 function carMats(){
   if(_carGlass)return;
   _carGlass=new THREE.MeshPhysicalMaterial({color:0x0f2432,transparent:true,opacity:0.8,
-    roughness:0.05,metalness:0.1,clearcoat:1,clearcoatRoughness:0.04,
-    envMapIntensity:2.2,depthWrite:false,side:THREE.DoubleSide});
-  _chrome=new THREE.MeshStandardMaterial({color:0xd7dde2,roughness:0.16,metalness:0.95,envMapIntensity:2.0});
-  _trimBlack=new THREE.MeshStandardMaterial({color:0x1d2329,roughness:0.62,metalness:0.25,envMapIntensity:0.9});
+    roughness:0.09,metalness:0.1,clearcoat:0.7,clearcoatRoughness:0.14,
+    envMapIntensity:1.35,depthWrite:false,side:THREE.DoubleSide});
+  _chrome=new THREE.MeshStandardMaterial({color:0xd7dde2,roughness:0.26,metalness:0.92,envMapIntensity:1.35});
+  _trimBlack=new THREE.MeshStandardMaterial({color:0x1d2329,roughness:0.74,metalness:0.08,envMapIntensity:0.5});
   _tyreMat=new THREE.MeshStandardMaterial({color:0x17191c,roughness:0.94,metalness:0,envMapIntensity:0.45});
-  _rimMat=new THREE.MeshStandardMaterial({color:0xb9c1c9,roughness:0.28,metalness:0.9,envMapIntensity:1.8});
+  _rimMat=new THREE.MeshStandardMaterial({color:0xb9c1c9,roughness:0.38,metalness:0.88,envMapIntensity:1.25});
   _lensMat=new THREE.MeshStandardMaterial({color:0xfff3cf,emissive:0xffdf9e,emissiveIntensity:0.85,roughness:0.18,metalness:0.1});
   _tailMat=new THREE.MeshStandardMaterial({color:0xb01e24,emissive:0x8f1016,emissiveIntensity:0.9,roughness:0.25});
   _amberMat=new THREE.MeshStandardMaterial({color:0xe07b1e,emissive:0x9a4d08,emissiveIntensity:0.7,roughness:0.3});
-  _seatLeather=new THREE.MeshStandardMaterial({color:0x6e4a2f,roughness:0.82,metalness:0,envMapIntensity:0.6});
-  _dashMat=new THREE.MeshStandardMaterial({color:0x232a31,roughness:0.7,metalness:0.15,envMapIntensity:0.7});
+  _seatLeather=new THREE.MeshStandardMaterial({color:0x6e4a2f,roughness:0.9,metalness:0,envMapIntensity:0.35});
+  _dashMat=new THREE.MeshStandardMaterial({color:0x232a31,roughness:0.82,metalness:0.05,envMapIntensity:0.4});
 }
 function rbox(w,h,d,r,material,x,y,z,parent){
   var geo=THREE.RoundedBoxGeometry?
@@ -2884,7 +2899,7 @@ Batch.prototype.boxP=function(w,h,d,c,x,y,z,ang,pitch){
   gg.applyMatrix4(m);
   this.pushTransformed(gg,c);
 };
-/* Chunked build: triangles ilaake (260m cell) ke hisaab se alag mesh me.
+/* Chunked build: triangles ilaake (240m cell) ke hisaab se alag mesh me.
    Pehle poore map ke ghar EK mesh the — camera kahin bhi ho, sab ke sab
    render aur shadow pass me jaate the. Ab screen/shadow se bahar ke cell
    frustum-cull ho jaate hain; dikhne me bilkul wahi geometry hai.
@@ -2893,7 +2908,7 @@ Batch.prototype.boxP=function(w,h,d,c,x,y,z,ang,pitch){
 Batch.prototype._emit=function(material){
   var triCount=(this.n/3)|0;
   if(!triCount){this.n=0;return null;}
-  var buf=this.buf,CELL=720; /* chhota cell: frustum/shadow culling tez, triangles kam (calls mamuli badhte hain, net lag kam) */
+  var buf=this.buf,CELL=240; /* SPATIAL PARTITIONING (reel technique): 720m cell ka chunk 82k triangle ka hota tha aur 677m door se bhi poora draw hota tha. 240m cell = wahi geometry, par sirf paas/screen wala hissa draw — triangle kharcha bahut kam, dikhne me bilkul wahi */
   /* KHINCHI DEEWAR SAAF (poora map): ek kona galat jagah reh jaye to
      gharon/paani ke aar-paar lambi bhoori deewar ban jaati thi.
      Nishaan: 48m+ lamba kinara, 1.8-12m unchi khadi patti, aur
@@ -3121,30 +3136,121 @@ function regLOD(mesh,items,maxDist){
 function regLODDyn(obj,maxDist){ /* hilne wali cheez (gaadi/naav): kendra har baar taaza */
   lodChunks.push({m:obj,cx:obj.position.x,cz:obj.position.z,r:0,d:maxDist,dyn:obj});
 }
+/* ===== WORLD STREAMING + SPATIAL PARTITIONING + HLOD (reel technique) =====
+   Pehle updateLOD har baar poore map ke hazaaron chunk ek-ek karke
+   jaanchta tha aur naya ilaaka ek hi frame me saara ON ho jaata tha —
+   wahi jhatka (hitch) lag lagta tha. Ab:
+   1) SPATIAL PARTITIONING: chunk 260m ke grid cell me bandhe hain;
+      sirf camera ke aas-paas ke cell jaanche jaate hain. Door tak
+      dikhne wale (terrain, impostor ped, badi imarat) alag chhoti
+      "far" list me hain, hilne wale (gaadi/naav) alag list me.
+   2) WORLD STREAMING: naya chunk ON karna budget me hota hai —
+      har frame sabse paas ke 30 chunk pehle, baaki agle frame.
+      GPU upload ek saath nahi phatta, frame atakta nahi. Band
+      karna muft hai, woh turant hota hai.
+   3) HLOD + hysteresis: chunk apni doori par band hota hai, par
+      band hone ki doori ON hone se thodi zyada hai — kinare par
+      khade hone se cheez jhapakti (flicker/pop) nahi.
+   Dikhne me bilkul wahi duniya, wahi HD quality — sirf kaam
+   hisso me bant gaya hai, isliye smooth. */
 var _lodFrame=0,_lodX=1e9,_lodZ=1e9;
+var _streamGrid={},_streamFar=[],_streamDyn=[],_streamQueue=[],
+    _streamOn=new Set(),
+    _streamIndexed=0,_streamInit=false,_streamVisN=0,_streamStamp=0;
+var STREAM_CELL=260,STREAM_FAR_LIM=540,STREAM_BUDGET=30;
+function _streamIndex(){
+  for(var i=_streamIndexed;i<lodChunks.length;i++){
+    var L=lodChunks[i];L._vis=L.m.visible;L._q=false;L._seen=0;
+    if(L._vis){_streamVisN++;_streamOn.add(L);}
+    if(L.dyn){_streamDyn.push(L);continue;}
+    if(L.inv||L.r+L.d>STREAM_FAR_LIM){_streamFar.push(L);continue;}
+    var k=Math.floor(L.cx/STREAM_CELL)+','+Math.floor(L.cz/STREAM_CELL);
+    (_streamGrid[k]||(_streamGrid[k]=[])).push(L);
+  }
+  _streamIndexed=lodChunks.length;
+}
+function _streamSet(L,on){
+  if(L._vis===on)return;
+  L._vis=on;L.m.visible=on;_streamVisN+=on?1:-1;
+  if(on)_streamOn.add(L);else _streamOn.delete(L);
+}
+function _streamWant(L,cx,cz,lodS,immediate){
+  var dx=cx-L.cx,dz=cz-L.cz,dd2=dx*dx+dz*dz,want;
+  if(L.inv){ /* impostor: sirf door dikhe, paas asal 3D ped */
+    var limIn=Math.max(0,L.d*lodS-L.r);
+    var limOut=1750*(0.62+0.38*lodS)+L.r;
+    want=dd2>limIn*limIn&&dd2<limOut*limOut;
+    if(!want&&L._vis){ /* hysteresis: kinare par jhapak nahi */
+      var li2=Math.max(0,limIn-14),lo2=limOut*1.05+12;
+      want=dd2>li2*li2&&dd2<lo2*lo2;
+    }
+  }else{
+    var lim=L.r+L.d*lodS;
+    want=dd2<lim*lim;
+    if(!want&&L._vis){var lh=lim*1.07+10;want=dd2<lh*lh;}
+  }
+  if(want&&!L._vis){
+    if(immediate)_streamSet(L,true);
+    else if(!L._q){L._q=true;L._qd=dd2;_streamQueue.push(L);}
+    else L._qd=dd2;
+  }else if(!want){
+    if(L._q){L._q=false;}
+    _streamSet(L,false);
+  }
+}
+/* streaming budget: har frame sabse paas ke chunk pehle ON */
+function streamPump(){
+  if(!_streamQueue.length)return;
+  _streamQueue=_streamQueue.filter(function(L){return L._q;});
+  _streamQueue.sort(function(a,b){return a._qd-b._qd;});
+  var n=Math.min(STREAM_BUDGET,_streamQueue.length);
+  for(var i=0;i<n;i++){var L=_streamQueue[i];L._q=false;_streamSet(L,true);}
+  _streamQueue.splice(0,n);
+}
 function updateLOD(){
   var cx=camera.position.x,cz=camera.position.z;
   _lodFrame++;
   if(_lodFrame%4!==0&&(cx-_lodX)*(cx-_lodX)+(cz-_lodZ)*(cz-_lodZ)<36)return;
   _lodX=cx;_lodZ=cz;
-  /* AUTO QUALITY: halke tier par door ki cheezein jaldi band = draw call
-     kam, paas ki quality bilkul waisi. Drone me nazara chauda hai isliye
-     doori thodi zyada rakhi hai, map khaali na lage. */
+  _streamIndex();
+  /* Drone me nazara chauda hai isliye doori thodi zyada rakhi hai,
+     map khaali na lage. */
   var lodS=qLodScale;
   if(typeof droneOn!=='undefined'&&droneOn)lodS=Math.min(1,lodS*1.35);
-  for(var i=0;i<lodChunks.length;i++){
-    var L=lodChunks[i];
-    if(L.dyn){L.cx=L.dyn.position.x;L.cz=L.dyn.position.z;}
-    var dx=cx-L.cx,dz=cz-L.cz;
-    if(L.inv){ /* impostor: sirf door dikhe, paas asal 3D ped */
-      var limIn=Math.max(0,L.d*lodS-L.r);
-      var limOut=1750*(0.62+0.38*lodS)+L.r,dd2=dx*dx+dz*dz;
-      L.m.visible=dd2>limIn*limIn&&dd2<limOut*limOut;
-    }else{
-      var lim=L.r+L.d*lodS;
-      L.m.visible=(dx*dx+dz*dz)<lim*lim;
+  var immediate=!_streamInit;_streamInit=true;
+  _streamStamp++;
+  var i,L;
+  for(i=0;i<_streamFar.length;i++){
+    L=_streamFar[i];L._seen=_streamStamp;_streamWant(L,cx,cz,lodS,immediate);
+  }
+  for(i=0;i<_streamDyn.length;i++){
+    L=_streamDyn[i];L._seen=_streamStamp;
+    L.cx=L.dyn.position.x;L.cz=L.dyn.position.z;
+    _streamWant(L,cx,cz,lodS,immediate);
+  }
+  var gx0=Math.floor((cx-STREAM_FAR_LIM)/STREAM_CELL),
+      gx1=Math.floor((cx+STREAM_FAR_LIM)/STREAM_CELL),
+      gz0=Math.floor((cz-STREAM_FAR_LIM)/STREAM_CELL),
+      gz1=Math.floor((cz+STREAM_FAR_LIM)/STREAM_CELL);
+  for(var gx=gx0;gx<=gx1;gx++)for(var gz=gz0;gz<=gz1;gz++){
+    var cell=_streamGrid[gx+','+gz];
+    if(!cell)continue;
+    for(i=0;i<cell.length;i++){
+      L=cell[i];L._seen=_streamStamp;_streamWant(L,cx,cz,lodS,immediate);
     }
   }
+  /* jo chunk is baar jaancha hi nahi gaya woh query se bahar hai =
+     camera se door hai: agar ON pada hai (teleport/map jump) to band.
+     Sirf ON/queue wale dekhne padte hain, poori list nahi. */
+  _streamOn.forEach(function(L2){
+    if(L2._seen!==_streamStamp)_streamSet(L2,false);
+  });
+  for(i=_streamQueue.length-1;i>=0;i--){
+    if(_streamQueue[i]._seen!==_streamStamp)_streamQueue[i]._q=false;
+  }
+  window.__streamStats={chunks:lodChunks.length,visible:_streamVisN,
+    queued:_streamQueue.length,far:_streamFar.length,
+    cells:Object.keys(_streamGrid).length};
 }
 
 
@@ -4047,7 +4153,7 @@ yield; /* browser ko saans: paint + input */
       map:TEX.ground,vertexColors:true,gradientMap:_toonRamp}),0.92);
     var posAttr=fullGeo.attributes.position,norAttr=fullGeo.attributes.normal;
     var colAttr=new THREE.BufferAttribute(colArr,3),uvAttr=new THREE.BufferAttribute(uvArr,2);
-    var TILE=64; /* 64 cell ka tile: terrain draw call ~40% kam, dikhne me wahi zameen */
+    var TILE=32; /* SPATIAL PARTITIONING: 32 cell ka tile (200m) — peeche/kinare ki zameen ke triangle frustum-cull ho jaate hain, dikhne me ek hi zameen */
     for(var tj=0;tj<nz-1;tj+=TILE)for(var ti=0;ti<nx-1;ti+=TILE){
       var i1=Math.min(nx-1,ti+TILE),j1=Math.min(nz-1,tj+TILE);
       var tIndex=new Uint32Array((i1-ti)*(j1-tj)*6),k=0;
@@ -5084,9 +5190,9 @@ var seaUniforms={uTime:{value:0},
      clearcoat har pixel par dusri lighting gin-ta tha — anime paani par
      farak dikhta nahi, lag seedha kam hota hai. */
   waterMat=new THREE.MeshStandardMaterial({color:0x25b9dc,map:TEX.water,
-    normalMap:NM.water,normalScale:new THREE.Vector2(0.85,0.85),
-    roughness:0.1,metalness:0,transparent:true,opacity:0.96,
-    envMapIntensity:1.5});
+    normalMap:NM.water,normalScale:new THREE.Vector2(0.55,0.55),
+    roughness:0.18,metalness:0,transparent:true,opacity:0.96,
+    envMapIntensity:1.1}); /* plastic-sheet chamak nahi, asal paani ki naram chamak */
   /* ===== WATER SHADER (talaab/jheel/nadi): chalti lehrain, caustic chamak,
      kinare par safed jhaag ki lace, tirchhe nazar par aasmaan reflection.
      Ek hi shader saare paani par, samay seaUniforms se har frame taaza. */
@@ -6564,9 +6670,9 @@ window.__mists=[];
   rGeo.setAttribute('uv',new THREE.Float32BufferAttribute(rUv,2));
   rGeo.setIndex(rIdx);rGeo.computeVertexNormals();
   var river=new THREE.Mesh(rGeo,new THREE.MeshPhysicalMaterial({
-    color:0x3fa8dc,map:window.__fallTex,transparent:true,opacity:0.95,roughness:0.07,
-    normalMap:NM.water,normalScale:new THREE.Vector2(0.4,0.4),
-    envMapIntensity:1.2,clearcoat:0.35,clearcoatRoughness:0.15,side:THREE.DoubleSide}));
+    color:0x3fa8dc,map:window.__fallTex,transparent:true,opacity:0.95,roughness:0.14,
+    normalMap:NM.water,normalScale:new THREE.Vector2(0.32,0.32),
+    envMapIntensity:0.9,clearcoat:0.18,clearcoatRoughness:0.22,side:THREE.DoubleSide}));
   scene.add(river);
   /* jharnon ke neeche jhaag + dhundh */
   var mistCv=document.createElement('canvas');mistCv.width=mistCv.height=64;
@@ -18325,10 +18431,10 @@ var graphicStyleName='kusabue';
 var currentStyle=GRAPHIC_STYLES.kusabue;
 var modes=[
  {icon:'☀️',top:0x08a6de,mid:0x5fdaf0,bottom:0xfff1cf,fog:0xcdf2e8,sun:0xfff3d6,sunI:2.55,hemiI:1.3,sunPos:[55,135,38],exp:1.06,stars:0,flies:0,lamp:0.5,win:0.1,porch:8,fire:16,lantern:0.5,
-  fogD:0.00016,envI:0.5,glow:0.05,mist:0.02,bloom:0.12,sat:1.24,sunGlow:0.14,rays:0.7,band:0.12,pastel:0.3,
+  fogD:0.00016,envI:0.34,glow:0.05,mist:0.02,bloom:0.12,sat:1.24,sunGlow:0.14,rays:0.7,band:0.12,pastel:0.3,
   shallow:0x8fe8e2,deep:0x1f8fb8,waterC:0x25b9dc,cloud:0xffffff,ground:0x2e9e5b,bandCol:0xd8fbff},
  {icon:'🌅',top:0x8a7fd6,mid:0xf2a7c3,bottom:0xffd9a8,fog:0xf6c6b8,sun:0xffa06a,sunI:2.1,hemiI:0.52,sunPos:[-110,36,42],exp:1.08,stars:0.25,flies:0.55,lamp:1.5,win:1.4,porch:20,fire:26,lantern:5,
-  fogD:0.00048,envI:0.5,glow:0.55,mist:0.16,bloom:0.4,sat:1.03,sunGlow:0.42,rays:1.2,band:0.34,pastel:1,
+  fogD:0.00048,envI:0.34,glow:0.55,mist:0.16,bloom:0.4,sat:1.03,sunGlow:0.42,rays:1.2,band:0.34,pastel:1,
   shallow:0xa8c8cc,deep:0x2a5e7e,waterC:0x5a9ab8,cloud:0xffd9c2,ground:0x6a6a44,bandCol:0xffc2cc},
  {icon:'🌙',top:0x1b2f5e,mid:0x3d5a8a,bottom:0x5a7fae,fog:0x2a4468,sun:0xa9c6ff,sunI:0.7,hemiI:0.34,sunPos:[-45,95,-60],exp:1.02,stars:0.95,flies:0.95,lamp:2.6,win:2.45,porch:26,fire:34,lantern:9,
   fogD:0.00072,envI:0.16,glow:0.85,mist:0.2,bloom:0.75,sat:0.92,sunGlow:0.15,rays:0,band:0.05,pastel:0.35,
@@ -21051,9 +21157,10 @@ function tick(){
 
     updateLightPool(dt);
     if(frameNo%12===1||Math.hypot(camera.position.x-(updateLOD._x||0),
-      camera.position.z-(updateLOD._z||0))>45){
+      camera.position.z-(updateLOD._z||0))>28){
       updateLOD();updateLOD._x=camera.position.x;updateLOD._z=camera.position.z;
     }
+    streamPump(); /* WORLD STREAMING: har frame budget me naye chunk ON, jhatka nahi */
     renderer.info.reset(); /* saare pass (shadow+bloom+grade) ki asal ginti */
     if(useComposer)composer.render(); /* enhancer grade hamesha; bloom sirf HD tier */
     else renderer.render(scene,camera);       /* slow phone: seedha render */
@@ -21068,6 +21175,7 @@ function tick(){
       window.__perf={triangles:perfTris,calls:perfCalls,quality:qLabel(),
         tier:qTier,pr:Math.round(renderer.getPixelRatio()*100)/100,
         impostorTrees:window.__impostorCount||0,
+        stream:window.__streamStats||null,
         frameMs:Math.round(perfAvgMs*10)/10,
         fps:perfFps||Math.round(1000/Math.max(1,perfAvgMs)),
         merge:window.__mergeStats||null};
@@ -21111,7 +21219,7 @@ prepDecks();buildColGrid();
 /* ===== STATIC MERGE: hazaaron chhote static mesh (ghar ke hisse, khambhe,
    bench, sign, chhat...) pehle har ek alag draw call the — spawn par
    1276, town par 1725 draw call/frame, yehi asal lag tha. Ab wahi
-   geometry 110m ke ilaake + ek-jaise material ke hisaab se ek mesh me
+   geometry 200m ke ilaake + ek-jaise material ke hisaab se ek mesh me
    jud jaati hai, rang vertex-color me bake hokar. Dikhne me bilkul
    wahi (wahi triangle, wahi texture, wahi rang), draw call ~1/4.
    Hilne wali, chamakne wali (emissive), paar-darshi aur badi cheezein
@@ -21185,7 +21293,7 @@ function* mergeStaticWorld(){
           var rad=g.boundingSphere.radius*Math.max(Math.abs(sc.x),Math.abs(sc.y),Math.abs(sc.z));
           var tris=Math.floor((g.index?g.index.count:g.attributes.position.count)/3); /* odd vertex aage ke triangle na khiskaye */
           if(rad<=560&&tris<=150000){ /* batch cell mesh bhi merge: ek ilaake+material = ek call */
-            var cx=Math.floor(wp.x/340),cz=Math.floor(wp.z/340); /* 340m cell: culling asal me kaam karta hai — peeche/door ke triangle draw hi nahi hote, HD look waisa hi, FPS upar */
+            var cx=Math.floor(wp.x/200),cz=Math.floor(wp.z/200); /* SPATIAL PARTITIONING: 200m cell — chunk ka ghaira chhota, isliye door/peeche ka ilaaka sach me cull hota hai, HD look waisa hi, FPS upar */
             var key=cx+','+cz+'|'+m.type+'|'+(m.map?m.map.uuid:'-')+'|'+
               (m.normalMap?m.normalMap.uuid:'-')+'|'+
               (m.roughnessMap?m.roughnessMap.uuid:'-')+'|'+
@@ -21215,7 +21323,7 @@ function* mergeStaticWorld(){
     var grp=groups[key];
     if(grp.meshes.length>=2){finalOrder.push(key);return;}
     var sig=key.slice(key.indexOf('|')+1);
-    var ck=Math.floor(grp.pts[0][0]/760)+','+Math.floor(grp.pts[0][1]/760)+'|'+sig; /* 760m coarse: akela mesh bhi cull ho sake */
+    var ck=Math.floor(grp.pts[0][0]/440)+','+Math.floor(grp.pts[0][1]/440)+'|'+sig; /* 440m coarse: akela mesh bhi cull ho sake, ghaira bada na bane */
     if(!coarse[ck]){coarse[ck]={mat:grp.mat,meshes:[],pts:[],tris:0,
       cast:grp.cast,recv:grp.recv};coarseOrder.push(ck);}
     coarse[ck].meshes.push(grp.meshes[0]);
@@ -21237,7 +21345,7 @@ function* mergeStaticWorld(){
       var sm=fullGrp.meshes[smi];
       var smTris=Math.floor((sm.geometry.index?sm.geometry.index.count:
         sm.geometry.attributes.position.count)/3);
-      if(curMeshes.length&&curTris+smTris>60000){ /* 60k hisse: culling bareek, triangle kharcha kam */
+      if(curMeshes.length&&curTris+smTris>30000){ /* 30k hisse: ek chunk kabhi 59k triangle ka nahi banta, culling bareek */
         subGroups.push({mat:fullGrp.mat,meshes:curMeshes,tris:curTris,
           cast:fullGrp.cast,recv:fullGrp.recv});
         curMeshes=[];curTris=0;
@@ -21340,14 +21448,14 @@ function* mergeStaticWorld(){
     mMat.vertexColors=true;mMat.color.setRGB(1,1,1);
     if(grp.mat.__paintApplied)paintify(mMat,grp.mat.userData.__paintStrength); /* clone paint shader nahi lata */
     var mMesh=new THREE.Mesh(mGeo,mMat);mMesh.name='merged';
-    mMesh.castShadow=grp.cast&&grp.tris>20000; /* chhote merged hisse shadow pass me nahi: call bache */mMesh.receiveShadow=grp.recv; /* chhote prop ki parchaai 1024 map me dikhti hi nahi, shadow call bachta hai */
+    mMesh.castShadow=grp.cast&&grp.tris>2500; /* chunk ab chhote hain: 2500+ triangle wala hissa parchaai dega (ghar ki parchaai gayab nahi), shadow box 40m ka hai isliye door ke caster waise hi cull */mMesh.receiveShadow=grp.recv;
     mMesh.matrixAutoUpdate=false;mMesh.updateMatrix();
     scene.add(mMesh);
     if(window.__lodReady){
       mGeo.computeBoundingSphere();
       var _bc=mGeo.boundingSphere.center,_br=mGeo.boundingSphere.radius*0.72;
       regLOD(mMesh,[{x:_bc.x-_br,z:_bc.z-_br},{x:_bc.x+_br,z:_bc.z+_br},
-        {x:_bc.x-_br,z:_bc.z+_br},{x:_bc.x+_br,z:_bc.z-_br}],360); /* merged ilaaka 360m par band: triangle load kam, paas ka nazara waisa */
+        {x:_bc.x-_br,z:_bc.z+_br},{x:_bc.x+_br,z:_bc.z-_br}],390); /* HLOD: chunk chhota hai isliye doori 390m tak badhai — nazara pehle se door tak saaf, phir bhi kul triangle kam (ghaira 360->~140) */
     }
     for(var ri=0;ri<grp.meshes.length;ri++){
       var rm=grp.meshes[ri];
