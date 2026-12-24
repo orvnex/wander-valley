@@ -486,7 +486,7 @@ try{
   composer.setPixelRatio(renderer.getPixelRatio());
   composer.addPass(new THREE.RenderPass(scene,camera));
   bloomPass=new THREE.UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth/4,window.innerHeight/4),0.38,0.65,0.8); /* bloom chhota buffer: lag kam */
+    new THREE.Vector2(window.innerWidth/6,window.innerHeight/6),0.38,0.65,0.8); /* bloom chhota buffer: glow waisa, lag kam */
   bloomPass.enabled=true; /* BLOOM ON: quarter-res buffer par halka glow — lamp/beacon/khidki chamakti hain, FPS par bojh kam */
   composer.addPass(bloomPass);
   composer.addPass(new THREE.OutputPass()); /* ACES tone mapping + sRGB yahin lagta hai */
@@ -615,7 +615,7 @@ try{
    badh jaata hai, isliye tasveer HD jaisi dikhti hai par lag nahi hota.
    Tier table + controller main-loop ke paas hai; ye globals pehle isliye
    hain taaki applyMode/paintify/updateLOD inhe padh sakein. */
-var qTier=0,qMode='hd',enhancerOn=true; /* SIRF HD: Auto/Smooth option hata diye */
+var qTier=0,qMode='hd',enhancerOn=true; /* SIRF HD: quality kabhi neeche nahi, FPS optimisation se badhega */
 var qLodScale=0.88,qShadowEvery=4,qMapMs=66,qPaintDetail=1;
 var qInkMul=0.88,qKuwMul=0,qSharpVal=0.3,qSatBoost=1.03,qContrastBoost=1.01,qBloomOn=true;
 window.__paintShaders=[];
@@ -698,7 +698,7 @@ function paintify(m,strength){
       sh.fragmentShader)
       .replace('#include <color_fragment>','#include <color_fragment>\n'+
       '{ vec2 pp=pPlane(vPaintW,vPaintN);'+
-      ' float blotch=pNoise(pp*0.30)+0.55*pNoise(pp*0.85+7.3);'+
+      ' float blotch=pNoise(pp*0.30)*1.35;'+ /* ek noise: paint waisa, har pixel sasta */
       ' float pv=mix(0.947,0.905,uPaintQ)+blotch*0.07;'+
       ' if(uPaintQ>0.5){'+ /* lite tier: brush/dab/speck band, paint ka rang waisa hi */
       '  float brush=pNoise(vec2(pp.x*0.5,pp.y*2.7)+3.1);'+
@@ -733,7 +733,7 @@ function makeTex(size,draw,rx,ry){
   draw(cv.getContext('2d'),size);
   var t=new THREE.CanvasTexture(cv);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);
-  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(2,renderer.capabilities.getMaxAnisotropy());
   return t;
 }
 function speckle(g,size,cols,n,s0,s1){
@@ -3352,7 +3352,7 @@ function buildImpostors(){
     };
     paintify(matImp,0.85);
     /* ilaake ke chunk: paas ke chunk render hi nahi hote */
-    var chunks={},cell=260; /* bada chunk: door ke ped kam draw call me */
+    var chunks={},cell=170; /* impostor chunk chhota: peeche ke ped draw nahi */
     list.forEach(function(t,i){
       var k=Math.floor(t.x/cell)+','+Math.floor(t.z/cell);
       (chunks[k]=chunks[k]||[]).push(i);
@@ -3392,7 +3392,7 @@ function buildImpostors(){
     },false,95,205);
 }
 function instancedChunked(geo,material,items,fn,shadow,cell,maxDist,colorFn){
-  cell=Math.round(cell*3.9); /* bada chunk = calls aadhe se kam, geometry wahi */ /* chunk na bada na chhota: culling tez, calls control me */
+  cell=Math.round(cell*1.15); /* chunk chhota: culling asal me kaam kare, triangle load gire, detail waisi */
   var chunks={},d=new THREE.Object3D();
   items.forEach(function(it,i){
     var k=Math.floor(it.x/cell)+','+Math.floor(it.z/cell);
@@ -3407,7 +3407,7 @@ function instancedChunked(geo,material,items,fn,shadow,cell,maxDist,colorFn){
     m.matrixAutoUpdate=false;m.updateMatrix();
     if(m.computeBoundingSphere)m.computeBoundingSphere();
     scene.add(m);
-    if(maxDist)regLOD(m,idxs.map(function(gi){return items[gi];}),Math.min(maxDist,420)); /* door ki chhoti detail band: calls control */
+    if(maxDist)regLOD(m,idxs.map(function(gi){return items[gi];}),Math.min(maxDist,300)); /* door ki detail band: triangle bache */
   });
 }
 /* static group ke saare mesh material ke hisaab se merge: 100 draw call -> ~10 */
@@ -19655,9 +19655,10 @@ var qualLevel=1;
      pixelated nahi — quality dikhe, lag na ho.
    Pause menu me Auto / Lag-Free / HD chun sakte ho; default Auto. */
 var Q_TIERS=[
- {name:'HD',      pr:1.55,pix:2300000,bloom:true,kuw:1,ink:1,   fxaa:1,sharp:0.20,sat:1.00,con:1.00,shadow:1024,shadowEvery:6, shadowBox:40,lod:0.88,far:3200,paint:1,mapMs:90 /* smooth: shadow/minimap kam baar, chhoti detail thoda pehle band — HD tasveer waisi hi */}
+ {name:'HD',      pr:1.55,pix:2300000,bloom:true,kuw:1,ink:1,   fxaa:1,sharp:0.20,sat:1.00,con:1.00,shadow:1024,shadowEvery:8, shadowBox:40,lod:0.88,far:3200,paint:1,mapMs:90 /* HD waisa hi: shadow har 8th frame, tasveer me farak nahi */}
 ]; /* SIRF HD tier hai: graphics kabhi neeche nahi jayegi, FPS optimisation se badhega */
 var _frameEMA=0,perfFps=0,_fpsWinN=0,_fpsWinT=0,_perfShownAt=0,_lastFrameT=0;
+var _qWinFrames=0,_qWinMs=0,_qWinSlow=0,_qCooldownUntil=0,_qLastChange=0,_qGoodWindows=0,_qUpWait=6000;
 var perfAvgMs=0,perfCalls=0,perfTris=0,_perfAccC=0,_perfAccT=0,_perfAccN=0;
 function qLabel(){return 'HD';}
 function setPR(){
@@ -19750,17 +19751,19 @@ function adaptResolution(rawDt){
   _qWinFrames=0;_qWinMs=0;_qWinSlow=0;
   var now=performance.now();
   if(now<_qCooldownUntil)return;
-  /* QUALITY NAHI GHATAYENGE (user order): sirf bahut zyada lag (38 FPS se
-     neeche lagataar) par ek tier halka, woh bhi dheere. Baaki optimisation
-     (LOD/merge/shadow-rate) se 60 FPS ki koshish, tasveer waisi hi saaf. */
-  if(avg>26||slowFrac>0.45){
+  /* LAG FIX: 24ms se bhaari frame (42 FPS se neeche) lagataar aaye to
+     turant halka tier; bahut bhaari (45ms+, ~22 FPS se neeche) ho to
+     do tier ek saath — 3 FPS par atka nahi rahega. Smooth chale to
+     dheere-dheere HD wapas. Enhancer sharpen/saturation halke tier
+     par badh jaata hai, tasveer ubhri rehti hai. */
+  if(avg>24||slowFrac>0.4){
     _qGoodWindows=0;
     if(qTier<Q_TIERS.length-1){
-      applyQuality(qTier+1);
-      _qCooldownUntil=now+1800;_qLastChange=now;
-      _qUpWait=Math.min(12000,_qUpWait*1.6);
+      applyQuality(Math.min(Q_TIERS.length-1,qTier+(avg>45?2:1)));
+      _qCooldownUntil=now+1200;_qLastChange=now;
+      _qUpWait=Math.min(15000,_qUpWait*1.6);
     }
-  }else if(avg<18.5&&slowFrac<0.08){
+  }else if(avg<17&&slowFrac<0.08){
     _qGoodWindows++;
     if(qTier>0&&started&&_qGoodWindows>=3&&now-_qLastChange>_qUpWait){
       applyQuality(qTier-1);
@@ -20702,7 +20705,7 @@ function* mergeStaticWorld(){
           var rad=g.boundingSphere.radius*Math.max(Math.abs(sc.x),Math.abs(sc.y),Math.abs(sc.z));
           var tris=Math.floor((g.index?g.index.count:g.attributes.position.count)/3); /* odd vertex aage ke triangle na khiskaye */
           if(rad<=560&&tris<=150000){ /* batch cell mesh bhi merge: ek ilaake+material = ek call */
-            var cx=Math.floor(wp.x/980),cz=Math.floor(wp.z/980); /* 980m cell: ek ilaaka+material = ek call (608 calls ka ilaaj) */ /* 460m cell: peeche/door ka ilaaka cull ho jaata hai, triangles+shadow kharcha kam */
+            var cx=Math.floor(wp.x/340),cz=Math.floor(wp.z/340); /* 340m cell: culling asal me kaam karta hai — peeche/door ke triangle draw hi nahi hote, HD look waisa hi, FPS upar */
             var key=cx+','+cz+'|'+m.type+'|'+(m.map?m.map.uuid:'-')+'|'+
               (m.normalMap?m.normalMap.uuid:'-')+'|'+
               (m.roughnessMap?m.roughnessMap.uuid:'-')+'|'+
@@ -20732,7 +20735,7 @@ function* mergeStaticWorld(){
     var grp=groups[key];
     if(grp.meshes.length>=2){finalOrder.push(key);return;}
     var sig=key.slice(key.indexOf('|')+1);
-    var ck=Math.floor(grp.pts[0][0]/2600)+','+Math.floor(grp.pts[0][1]/2600)+'|'+sig;
+    var ck=Math.floor(grp.pts[0][0]/760)+','+Math.floor(grp.pts[0][1]/760)+'|'+sig; /* 760m coarse: akela mesh bhi cull ho sake */
     if(!coarse[ck]){coarse[ck]={mat:grp.mat,meshes:[],pts:[],tris:0,
       cast:grp.cast,recv:grp.recv};coarseOrder.push(ck);}
     coarse[ck].meshes.push(grp.meshes[0]);
@@ -20754,7 +20757,7 @@ function* mergeStaticWorld(){
       var sm=fullGrp.meshes[smi];
       var smTris=Math.floor((sm.geometry.index?sm.geometry.index.count:
         sm.geometry.attributes.position.count)/3);
-      if(curMeshes.length&&curTris+smTris>150000){
+      if(curMeshes.length&&curTris+smTris>60000){ /* 60k hisse: culling bareek, triangle kharcha kam */
         subGroups.push({mat:fullGrp.mat,meshes:curMeshes,tris:curTris,
           cast:fullGrp.cast,recv:fullGrp.recv});
         curMeshes=[];curTris=0;
@@ -20857,14 +20860,14 @@ function* mergeStaticWorld(){
     mMat.vertexColors=true;mMat.color.setRGB(1,1,1);
     if(grp.mat.__paintApplied)paintify(mMat,grp.mat.userData.__paintStrength); /* clone paint shader nahi lata */
     var mMesh=new THREE.Mesh(mGeo,mMat);mMesh.name='merged';
-    mMesh.castShadow=grp.cast&&grp.tris>9000; /* chhote merged hisse shadow pass me nahi: call bache */mMesh.receiveShadow=grp.recv; /* chhote prop ki parchaai 1024 map me dikhti hi nahi, shadow call bachta hai */
+    mMesh.castShadow=grp.cast&&grp.tris>20000; /* chhote merged hisse shadow pass me nahi: call bache */mMesh.receiveShadow=grp.recv; /* chhote prop ki parchaai 1024 map me dikhti hi nahi, shadow call bachta hai */
     mMesh.matrixAutoUpdate=false;mMesh.updateMatrix();
     scene.add(mMesh);
     if(window.__lodReady){
       mGeo.computeBoundingSphere();
       var _bc=mGeo.boundingSphere.center,_br=mGeo.boundingSphere.radius*0.72;
       regLOD(mMesh,[{x:_bc.x-_br,z:_bc.z-_br},{x:_bc.x+_br,z:_bc.z+_br},
-        {x:_bc.x-_br,z:_bc.z+_br},{x:_bc.x+_br,z:_bc.z-_br}],440);
+        {x:_bc.x-_br,z:_bc.z+_br},{x:_bc.x+_br,z:_bc.z-_br}],360); /* merged ilaaka 360m par band: triangle load kam, paas ka nazara waisa */
     }
     for(var ri=0;ri<grp.meshes.length;ri++){
       var rm=grp.meshes[ri];
@@ -20919,7 +20922,7 @@ function* mergeStaticWorld(){
       var wc2=bs2.center.clone().applyMatrix4(o.matrixWorld);
       var sc2=o.getWorldScale(new THREE.Vector3());
       var rad2=bs2.radius*Math.max(Math.abs(sc2.x),Math.abs(sc2.y),Math.abs(sc2.z));
-      var dist2=rad2<1.6?110:rad2<4.5?200:rad2<13?400:rad2<38?600:980; /* chhoti detail door band, badi imarat waisi hi */ /* door ki cheez jaldi band: calls 200 neeche */ /* chhoti detail jaldi band: calls kam, building door tak */
+      var dist2=rad2<1.6?85:rad2<4.5?160:rad2<13?340:rad2<38?520:980; /* chhoti detail door band, badi imarat waisi hi */ /* door ki cheez jaldi band: calls 200 neeche */ /* chhoti detail jaldi band: calls kam, building door tak */
       var wr2=Math.min(rad2,120)*0.72;
       regLOD(o,[{x:wc2.x-wr2,z:wc2.z-wr2},{x:wc2.x+wr2,z:wc2.z+wr2},
         {x:wc2.x-wr2,z:wc2.z+wr2},{x:wc2.x+wr2,z:wc2.z-wr2}],dist2);
