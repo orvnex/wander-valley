@@ -224,8 +224,11 @@
     #joy{width:124px;height:124px}#btnJump{width:74px;height:74px;min-height:74px}
   }
   /* ---------- MULTIPLAYER: dost ke saath (room code) ---------- */
-  #btnMp{position:relative}
-  #btnMp svg{width:38px;height:38px}
+  #btnMp{position:relative;width:auto;min-width:54px;padding:0 16px 0 11px;border-radius:999px;gap:7px;background:linear-gradient(180deg,rgba(37,190,95,.92),rgba(18,130,58,.92));border-color:rgba(255,255,255,.85);font-size:15px;font-weight:900;letter-spacing:.05em;box-shadow:0 8px 22px rgba(16,140,60,.5),inset 0 2px 0 rgba(255,255,255,.45)}
+  #btnMp svg{width:34px;height:34px}
+  #btnMp .mpBtnLabel{white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+  @media (orientation:portrait){#btnMp{padding:0 10px}#btnMp .mpBtnLabel{display:none}}
+  body.passenger #steerBtns,body.passenger #pedalBtns,body.passenger #btnCam{display:none!important}
   body.prestart #btnMp{display:none}
   #mpBadge{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#22c55e;border:2px solid #fff;color:#fff;font-size:13px;font-weight:900;display:none;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.4)}
   #mpBadge.show{display:flex}
@@ -299,7 +302,7 @@
 
 <div class="hud" id="topbar">
   <div id="topbtns">
-    <button class="iconbtn" id="btnMp" aria-label="Dost ke saath khelo, multiplayer" title="Dost ke saath"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="15" r="7" fill="#fff"/><path d="M4 40c0-7.2 5.8-12 13-12s13 4.8 13 12v2H4z" fill="#fff"/><circle cx="34.5" cy="17" r="5.6" fill="#ffd76a"/><path d="M33 28.4c6 .4 11 4.9 11 11.6v2h-9.5v-2c0-4.4-1.9-8.3-4.9-10.7 1.1-.6 2.2-.9 3.4-.9z" fill="#ffd76a"/></svg><span id="mpBadge">1</span></button>
+    <button class="iconbtn" id="btnMp" aria-label="Dost add karo, dost ke saath khelo" title="Dost add karo"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="15" r="7" fill="#fff"/><path d="M4 40c0-7.2 5.8-12 13-12s13 4.8 13 12v2H4z" fill="#fff"/><circle cx="34.5" cy="17" r="5.6" fill="#ffd76a"/><path d="M33 28.4c6 .4 11 4.9 11 11.6v2h-9.5v-2c0-4.4-1.9-8.3-4.9-10.7 1.1-.6 2.2-.9 3.4-.9z" fill="#ffd76a"/></svg><span class="mpBtnLabel">DOST ADD</span><span id="mpBadge">1</span></button>
     <button class="iconbtn" id="btnDrone" aria-label="Drone view on or off" aria-pressed="false" title="Drone"><svg viewBox="0 0 72 56" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><path d="M30 22 L16 13M42 22 L56 13M30 34 L16 43M42 34 L56 43"/></g><g fill="rgba(255,255,255,.28)" stroke="currentColor" stroke-width="3.6"><ellipse cx="13" cy="11" rx="12" ry="4.6"/><ellipse cx="59" cy="11" rx="12" ry="4.6"/><ellipse cx="13" cy="45" rx="12" ry="4.6"/><ellipse cx="59" cy="45" rx="12" ry="4.6"/></g><rect x="25" y="17" width="22" height="22" rx="7" fill="currentColor" stroke="#10281c" stroke-width="2.6"/><circle cx="36" cy="28" r="5" fill="#ff8a00" stroke="#10281c" stroke-width="2.4"/><circle cx="34.4" cy="26.4" r="1.6" fill="#fff"/></svg></button>
     <button class="iconbtn" id="btnTime" aria-label="Change time of day" title="Day / Sunset / Night">☀️</button>
     <button class="iconbtn" id="btnPause" aria-label="Pause menu" title="Pause / Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="10" width="8" height="28" rx="3" fill="#fff"/><rect x="27" y="10" width="8" height="28" rx="3" fill="#fff"/></svg></button>
@@ -3122,7 +3125,7 @@ var _lodFrame=0,_lodX=1e9,_lodZ=1e9;
 function updateLOD(){
   var cx=camera.position.x,cz=camera.position.z;
   _lodFrame++;
-  if(_lodFrame%3!==0&&(cx-_lodX)*(cx-_lodX)+(cz-_lodZ)*(cz-_lodZ)<16)return;
+  if(_lodFrame%4!==0&&(cx-_lodX)*(cx-_lodX)+(cz-_lodZ)*(cz-_lodZ)<36)return;
   _lodX=cx;_lodZ=cz;
   /* AUTO QUALITY: halke tier par door ki cheezein jaldi band = draw call
      kam, paas ki quality bilkul waisi. Drone me nazara chauda hai isliye
@@ -17416,6 +17419,7 @@ var jeep=new THREE.Group();scene.add(jeep);
 var jeepBody=new THREE.Group();jeep.add(jeepBody);
 var jeepWheels=[],jeepSteerL=null,jeepSteerR=null,headlight=null;
 var jeepHeading=0.5,jeepSpeed=0,steerVis=0,driving=false,vehVy=0;
+var passenger=false,passengerSeat=1,vehRemoteIdx=-1,driveSince=0; /* dost chala raha ho to main passenger: control band, sath baith kar ghumo */
 var jeepCollider={x:16,z:24,r:1.6,h:2.4,dynamic:true}; /* jeep ki asal parking jagah */
 dynamicColliders.push(jeepCollider);
 (function buildJeep(){
@@ -17864,6 +17868,9 @@ yield; /* browser ko saans: paint + input */
       model.position.y=-bbox.min.y*sc;
       modelGroup=new THREE.Group();
       modelGroup.add(model);
+      /* dost ka character bhi YAHI hoga (sirf rang alag): template
+         multiplayer script ko de do, woh clone karke rang badlega */
+      window.__heroGLB={scene:model,animations:gltf.animations,scale:sc,offsetY:model.position.y};
       /* chehre ki roshni lantern wali pool-light se hi aati hai;
          alag point-light har pixel par mehngi padti thi (lag) */
       player.add(modelGroup);
@@ -17907,9 +17914,28 @@ function nearestVehicle(){
   }
   return best;
 }
+function seatPos(veh,seat){
+  var b=veh.seat;
+  if(seat===1)return [-b[0],b[1],b[2]];            /* aage wali bagal seat */
+  if(seat===2)return [b[0],b[1]+0.06,b[2]-1.08];   /* peeche bayein */
+  if(seat===3)return [-b[0],b[1]+0.06,b[2]-1.08];  /* peeche dayein */
+  return [b[0],b[1],b[2]];                          /* driver seat */
+}
 function enterVehicle(veh){
   if(driving||!veh)return;
+  /* dost pehle se chala raha hai to dusra control nahi karega:
+     sath wali seat par baithega, gaadi dost ke haath me rahegi */
+  if(window.__mpDriverOf){
+    var drvId=window.__mpDriverOf(vehicles.indexOf(veh));
+    if(drvId){
+      var freeSeat=window.__mpFreeSeat?window.__mpFreeSeat(vehicles.indexOf(veh)):-1;
+      if(freeSeat<0){if(window.__mpToast)window.__mpToast('🚗 Gaadi bhar gayi hai!');return;}
+      enterPassenger(veh,freeSeat);return;
+    }
+  }
   setActiveVehicle(veh);
+  passenger=false;passengerSeat=0;driveSince=Date.now();
+  document.body.classList.remove('passenger');
   driving=true;jeepSpeed=0;steerVis=0;swimming=false;
   vehGroup.add(player);
   player.position.set(vehSeat[0],vehSeat[1],vehSeat[2]);
@@ -17935,9 +17961,50 @@ function enterVehicle(veh){
   updateJeepBtn();setEngine(true);
 }
 function enterJeep(){enterVehicle(nearestVehicle()||jeepVeh);}
+function enterPassenger(veh,seat){
+  if(driving||!veh)return;
+  setActiveVehicle(veh);
+  passenger=true;passengerSeat=seat;driveSince=0;
+  driving=true;swimming=false;
+  vehGroup.add(player);
+  var sp=seatPos(veh,seat);
+  player.position.set(sp[0],sp[1],sp[2]);
+  player.rotation.y=0;player.scale.setScalar(0.7);
+  velX=velZ=0;
+  camDist=15.5;camPitch=0.34;
+  camYaw=camYawS=jeepHeading+Math.PI;
+  document.getElementById('actions').style.display='none';
+  document.body.classList.add('driving');
+  document.body.classList.add('passenger');
+  clearDriveBtns();joyHome();setFpCam(false);
+  updateJeepBtn();setEngine(true);
+  if(window.__mpToast)window.__mpToast('🪑 Dost chala raha hai — tum sath baithe ho!');
+}
+/* dono ek saath driver ban jayein to haarne wala passenger ban jaata hai */
+function yieldToPassenger(seat){
+  if(!driving||passenger)return;
+  passenger=true;passengerSeat=seat;driveSince=0;
+  var sp=seatPos(activeVeh,seat);
+  player.position.set(sp[0],sp[1],sp[2]);
+  document.body.classList.add('passenger');
+  clearDriveBtns();setFpCam(false);updateJeepBtn();
+  if(window.__mpToast)window.__mpToast('🪑 Dost chala raha hai — tum sath baithe ho!');
+}
+/* driver chala jaye to passenger khud driver ban jaata hai */
+function promoteDriver(){
+  if(!driving||!passenger)return;
+  passenger=false;passengerSeat=0;driveSince=Date.now();
+  player.position.set(vehSeat[0],vehSeat[1],vehSeat[2]);
+  document.body.classList.remove('passenger');
+  clearDriveBtns();updateJeepBtn();
+  if(window.__mpToast)window.__mpToast('🚗 Ab tum chala rahe ho!');
+}
 function exitJeep(){
   if(!driving)return;
+  var wasPassenger=passenger;
+  passenger=false;document.body.classList.remove('passenger');
   driving=false; /* speed bachi rahegi: gaadi thoda ludhak kar rukegi */
+  if(wasPassenger)jeepSpeed=0; /* dost ki gaadi mere utarne se ludhakti nahi */
   if(activeVeh)activeVeh.heading=jeepHeading;
   scene.add(player);
   var rx=-Math.cos(jeepHeading),rz=Math.sin(jeepHeading);
@@ -17969,12 +18036,14 @@ function updateJeepBtn(){
   var near=driving?null:nearestVehicle();
   var state=driving?'exit':(started&&near?'enter':'hide');
   var label=driving?activeVeh.name:(near?near.name:'');
+  if(!driving&&near&&window.__mpDriverOf&&window.__mpDriverOf(vehicles.indexOf(near)))
+    label='SATH BAITHO';
   if(state===jeepBtnState&&label===updateJeepBtn._label)return;
   jeepBtnState=state;updateJeepBtn._label=label;
   var b=document.getElementById('btnJeep');
   var lbl=document.getElementById('btnJeepLabel');
   if(state==='exit'){b.setAttribute('aria-label','Car se utro');if(lbl)lbl.textContent='EXIT';b.classList.add('show');}
-  else if(state==='enter'){b.setAttribute('aria-label','Car me baitho');if(lbl)lbl.textContent='ENTER CAR';b.classList.add('show');}
+  else if(state==='enter'){b.setAttribute('aria-label',label==='SATH BAITHO'?'Dost ke sath baitho':'Car me baitho');if(lbl)lbl.textContent=(label==='SATH BAITHO'?'SATH BAITHO':'ENTER CAR');b.classList.add('show');}
   else b.classList.remove('show');
 }
 /* tap button: pointer + touch dono suno (kuch webview me pointer event
@@ -18133,6 +18202,7 @@ var cockpit=null,cockpitWheel=null,cockpitHoodMat=null,cockpitNeedle=null;
   cockpit.visible=false;
 })();
 function setFpCam(on){
+  if(passenger)on=false; /* passenger ke liye cockpit nahi, teesra nazara hi */
   fpCam=!!on;
   fpYawOff=0;fpPitchOff=0;
   bodyG.visible=!fpCam&&!modelLoaded; /* driver ka shareer camera ke saamne na aaye */
@@ -18179,7 +18249,7 @@ bindTap('btnResetVeh',function(){
   }
 });
 bindTap('btnCam',function(){
-  if(driving){setFpCam(!fpCam);return;}
+  if(driving){if(!passenger)setFpCam(!fpCam);return;}
   var nv=nearestVehicle();
   if(nv){enterVehicle(nv);if(driving)setFpCam(true);}
   else{
@@ -19998,21 +20068,28 @@ var qualLevel=1;
      pixelated nahi — quality dikhe, lag na ho.
    Pause menu me Auto / Lag-Free / HD chun sakte ho; default Auto. */
 var Q_TIERS=[
- {name:'HD',      pr:1.55,pix:2300000,bloom:true,kuw:1,ink:1,   fxaa:1,sharp:0.20,sat:1.00,con:1.00,shadow:1024,shadowEvery:8, shadowBox:40,lod:0.88,far:3200,paint:1,mapMs:90 /* HD waisa hi: shadow har 8th frame, tasveer me farak nahi */}
+ {name:'HD',      pr:1.55,pix:2300000,bloom:true,kuw:1,ink:1,   fxaa:1,sharp:0.20,sat:1.00,con:1.00,shadow:1024,shadowEvery:8, shadowBox:40,lod:0.88,far:3200,paint:1,mapMs:120 /* HD waisa hi: shadow har 8th frame, tasveer me farak nahi */}
 ]; /* SIRF HD tier hai: graphics kabhi neeche nahi jayegi, FPS optimisation se badhega */
 var _frameEMA=0,perfFps=0,_fpsWinN=0,_fpsWinT=0,_perfShownAt=0,_lastFrameT=0;
 var _qWinFrames=0,_qWinMs=0,_qWinSlow=0,_qCooldownUntil=0,_qLastChange=0,_qGoodWindows=0,_qUpWait=6000;
 var perfAvgMs=0,perfCalls=0,perfTris=0,_perfAccC=0,_perfAccT=0,_perfAccN=0;
 function qLabel(){return 'HD';}
+var _prScale=1,_prWinMs=0,_prWinN=0,_prWinMin=1e9,_prWinT=0,_prCeil=1.15,_prCeilUntil=0,_prGood=0;
 function setPR(){
   if(typeof Q_TIERS==='undefined'||!Q_TIERS){setRenderSize();return;}
   var t=Q_TIERS[qTier];
-  var maxPR=Math.min(window.devicePixelRatio||1,1.6);
+  var maxPR=Math.min(window.devicePixelRatio||1,1.85);
   if(isSoftwareGL)maxPR=Math.min(maxPR,0.82); /* sirf headless software renderer ke liye, asal phone par poora HD */
-  /* pixel budget: badi screen par bhi kul pixel seema me — garam/lag nahi */
-  var pixPR=Math.sqrt(t.pix/Math.max(1,window.innerWidth*window.innerHeight));
-  renderer.setPixelRatio(Math.max(0.6,Math.min(maxPR,t.pr,pixPR)));
+  /* pixel budget: badi screen par bhi kul pixel seema me — garam/lag nahi.
+     _prScale FPS ke hisaab se ghata-badhta hai (neeche adaptResolution):
+     taakat ho to pehle se zyada saaf (1.15x), bhaari scene me halka
+     sa kam par enhancer sharpen se tasveer ubhri/HD hi lagti hai. */
+  var pixPR=Math.sqrt(t.pix*_prScale/Math.max(1,window.innerWidth*window.innerHeight));
+  renderer.setPixelRatio(Math.max(0.85,Math.min(maxPR,t.pr*_prScale,pixPR)));
   setRenderSize();
+  if(gradePass&&gradePass.uniforms.uSharp)
+    gradePass.uniforms.uSharp.value=Math.max(0.14,Math.min(0.44,0.2+(1-_prScale)*0.42));
+  if(window.__quality)window.__quality.pr=Math.round(renderer.getPixelRatio()*100)/100;
 }
 function applyQuality(tier,force){
   tier=Math.max(0,Math.min(Q_TIERS.length-1,Math.round(tier)));
@@ -20086,8 +20163,38 @@ function adaptResolution(rawDt){
   if(_fpsWinT>=500){perfFps=Math.round(_fpsWinN*1000/_fpsWinT);_fpsWinN=0;_fpsWinT=0;}
   _frameEMA=_frameEMA===0?ms:_frameEMA*0.8+Math.min(ms,500)*0.2;
   perfAvgMs=_frameEMA;
-  if(isSoftwareGL||qMode!=='hd')return; /* HD kabhi neeche nahi: tier badalna band, sirf FPS naapo */
-  return; /* sirf HD smooth: quality giraye bina optimisation se FPS */
+  if(isSoftwareGL||qMode!=='hd')return;
+  /* ===== 100 FPS TARGET + ENHANCED QUALITY =====
+     Display ki refresh naapo (sabse chhota frame antar): 120Hz
+     phone par budget ~10ms (100 FPS), 60Hz par vsync hi seema hai
+     isliye wahan quality badhao, ghatao mat. Bhaari scene me
+     resolution naram kadam se halka, enhancer sharpen tez — FPS
+     upar, tasveer phir bhi ubhri. Halka scene aate hi resolution
+     pehle se bhi zyada (1.15x) saaf. */
+  if(typeof started!=='undefined'&&started&&!bigMapOpen){
+    _prWinMs+=ms;_prWinN++;_prWinT+=ms;
+    if(ms<_prWinMin)_prWinMin=ms;
+    if(_prWinT>=800){
+      var avgMs=_prWinMs/Math.max(1,_prWinN);
+      var budget=Math.max(10,_prWinMin*1.18);
+      var newScale=_prScale;
+      if(avgMs>budget*1.14&&_prScale>0.7){
+        newScale=Math.max(0.7,_prScale-(avgMs>budget*1.8?0.13:0.07));
+        _prCeil=newScale;_prCeilUntil=Date.now()+25000;_prGood=0;
+      }else if(avgMs<budget*0.94||avgMs<=_prWinMin*1.05){
+        /* upar sirf lagataar 3 achhi khidki ke baad, aur seekhi hui
+           seema se upar 25s tak nahi — resolution nachta nahi */
+        if(++_prGood>=3){
+          var ceil=Date.now()<_prCeilUntil?_prCeil:1.15;
+          if(_prScale<ceil)newScale=Math.min(ceil,_prScale+0.04);
+          _prGood=0;
+        }
+      }else _prGood=0;
+      _prWinMs=0;_prWinN=0;_prWinT=0;_prWinMin=1e9;
+      if(Math.abs(newScale-_prScale)>0.001){_prScale=newScale;setPR();}
+    }
+  }
+  return; /* tier hamesha HD: sirf resolution-scale + enhancer hilta hai */
   _qWinFrames++;_qWinMs+=ms;if(ms>26)_qWinSlow++;
   if(_qWinMs<380)return; /* tez pakdo: 19 FPS par der tak atke nahi */ /* ~0.55s ki khidki: ek jhatka nahi, asal lag pakdo */
   var avg=_qWinMs/_qWinFrames,slowFrac=_qWinSlow/_qWinFrames;
@@ -20130,7 +20237,7 @@ function tick(){
        baad GPU bilkul khaali, menu ekdum smooth. PLAY dabate / panel
        band karte hi poora HD wapas — graphics me zero farak. Bade
        map par map canvas phir bhi taaza rehta hai. */
-    if(!started||bigMapOpen||(_mpPanelEl&&_mpPanelEl.classList.contains('show'))){
+    if(!started||bigMapOpen){ /* dost wala panel game ke andar khule to duniya chalti rahe, sync na toote */
       if(bigMapOpen)updateMinimap();
       if(started||_menuWarm>18){_lastFrameT=0;return;}
       _menuWarm++;
@@ -20149,6 +20256,22 @@ function tick(){
       updateDrone(dt);
       focusX=dronePos.x;focusY=dronePos.y;focusZ=dronePos.z;
       moving=Math.hypot(droneVel.x,droneVel.z)>1;
+    }else if(driving&&passenger){
+      /* PASSENGER: gaadi dost chala raha hai, uski position sync se
+         aati hai. Yahan sirf pahiye ghumte, steering mudta, body
+         jhukti aur speed dikhti hai — lage asal me chal rahi hai. */
+      var pKmh=Math.round(Math.abs(jeepSpeed)*3.6);
+      if(pKmh!==speedShown){speedShown=pKmh;speedPillEl.textContent=pKmh+' km/h';}
+      var pLock=0.56/(1+Math.abs(jeepSpeed)*0.035);
+      vehWheels.forEach(function(w){w.rotation.x+=jeepSpeed*dt/0.44;});
+      vehSteerL.rotation.y=vehSteerR.rotation.y=-steerVis*pLock*0.96;
+      if(vehSteerWheel)vehSteerWheel.rotation.z=steerVis*1.5;
+      vehBody.rotation.z=-steerVis*clamp(Math.abs(jeepSpeed)/27,0,1)*0.055*(jeepSpeed<0?-1:1);
+      vehBody.position.y=Math.abs(jeepSpeed)>1?Math.sin(elapsed*31)*0.012*Math.min(1,Math.abs(jeepSpeed)/14):0;
+      vehCollider.x=vehGroup.position.x;vehCollider.z=vehGroup.position.z;
+      if(activeVeh)activeVeh.heading=jeepHeading;
+      focusX=vehGroup.position.x;focusY=vehGroup.position.y;focusZ=vehGroup.position.z;
+      moving=Math.abs(jeepSpeed)>0.6;
     }else if(driving){
       /* jeep: joystick up = accelerator, down = brake/reverse,
          left/right = steering. Same directions as walking, never inverted. */
@@ -20379,7 +20502,7 @@ function tick(){
       moving=Math.abs(jeepSpeed)>0.6;
     }else{
     /* utarne ke baad gaadi ludhakti hui dheere-dheere rukti hai */
-    if(Math.abs(jeepSpeed)>0.25&&activeVeh){
+    if(Math.abs(jeepSpeed)>0.25&&activeVeh&&vehicles.indexOf(activeVeh)!==vehRemoteIdx){
       jeepSpeed-=jeepSpeed*1.6*dt;
       var rnx=vehGroup.position.x+Math.sin(jeepHeading)*jeepSpeed*dt;
       var rnz=vehGroup.position.z+Math.cos(jeepHeading)*jeepSpeed*dt;
@@ -20927,7 +21050,7 @@ function tick(){
     }
 
     updateLightPool(dt);
-    if(frameNo%9===1||Math.hypot(camera.position.x-(updateLOD._x||0),
+    if(frameNo%12===1||Math.hypot(camera.position.x-(updateLOD._x||0),
       camera.position.z-(updateLOD._z||0))>45){
       updateLOD();updateLOD._x=camera.position.x;updateLOD._z=camera.position.z;
     }
@@ -21331,6 +21454,11 @@ window.__game={player:player,jeep:jeep,camera:camera,renderer:renderer,scene:sce
   applyBridgeRails:applyBridgeRails,buildRoadGraph:buildRoadGraph,computeWpPath:computeWpPath,
   getRoadGraph:function(){return roadGraph;},getWpPath:function(){return {path:wpPath,dist:wpPathDist};},
   vehicles:vehicles,enterVehicle:enterVehicle,nearestVehicle:nearestVehicle,
+  enterPassenger:enterPassenger,yieldToPassenger:yieldToPassenger,promoteDriver:promoteDriver,
+  seatPos:seatPos,clearInputs:function(){clearDriveBtns();},
+  heroGLB:function(){return window.__heroGLB||null;},
+  setVehRemote:function(i){vehRemoteIdx=i;},
+  setRemoteDrive:function(h,sp,st){jeepHeading=h;jeepSpeed=sp;steerVis=st;},
   zones:{town:[255,-70],beach:[245,180],gaon:[-235,-178],sunsan:[-230,180],
     islandPort:[606,-45],badalGaon:[955,-92],islandBeach:[858,266],pahadTop:[255,-244],
     colony:[28,96],jheel:[-140,6],cherry:[-150,164],haveli:[-84,-182],jharna:[-188,44],
@@ -21355,7 +21483,7 @@ window.__game={player:player,jeep:jeep,camera:camera,renderer:renderer,scene:sce
     jeepCollider.x=x;jeepCollider.z=z;jeepSpeed=0;},
   state:function(){return {driving:driving,fpCam:fpCam,vehicle:activeVeh?activeVeh.name:null,vehicleCount:vehicles.length,jeepSpeed:jeepSpeed,jeepHeading:jeepHeading,steerVis:steerVis,
     driveBtn:{left:driveBtn.left,right:driveBtn.right,gas:driveBtn.gas,brake:driveBtn.brake},
-    facing:facing,camYaw:camYawS,swimming:swimming,waterDepth:waterDepthCur,vehWater:window.__vehWater||null,joyVec:{x:joyVec.x,y:joyVec.y},
+    facing:facing,camYaw:camYawS,swimming:swimming,passenger:passenger,seat:passengerSeat,driveSince:driveSince,waterDepth:waterDepthCur,vehWater:window.__vehWater||null,joyVec:{x:joyVec.x,y:joyVec.y},
     player:[player.position.x,player.position.y,player.position.z],
     jeepPos:[jeep.position.x,jeep.position.y,jeep.position.z],
     groundAtPlayer:groundH(player.position.x,player.position.z),
@@ -21423,7 +21551,7 @@ var COLORS=[
   {hex:0x37c978,css:'#37c978'},{hex:0xffb03a,css:'#ffb03a'},
   {hex:0xe5537a,css:'#e5537a'},{hex:0x8b5cf6,css:'#8b5cf6'},
   {hex:0x14b8a6,css:'#14b8a6'},{hex:0xf2f2f2,css:'#f2f2f2'}];
-var MAX_PLAYERS=8,SEND_MS=100,INTERP_MS=260;
+var MAX_PLAYERS=8,SEND_MS=50,INTERP_MS=210; /* 20 baar/sec position: ruk-ruk ke nahi, behte hue chalegi */
 /* free public MQTT relay; pehla na mile to dusra, phir teesra.
    Host pehle mile hue relay par room banata hai aur join karne
    wala har relay par dost ka room dhundhta hai — isliye dono
@@ -21474,7 +21602,10 @@ function busy(on){
 }
 
 /* ---------- panel kholo/band karo ---------- */
-function openPanel(){panel.classList.add('show');}
+function openPanel(){
+  panel.classList.add('show');
+  var g=game();if(g&&g.clearInputs)g.clearInputs(); /* panel khulte hi gas/steering chhut jaye */
+}
 function closePanel(){panel.classList.remove('show');}
 $('btnMp').addEventListener('click',openPanel);
 $('mpStartBtn').addEventListener('click',function(e){e.stopPropagation();openPanel();});
@@ -21930,8 +22061,8 @@ function teleportNearHost(hostState){
     if(!g){if(tries++<40)setTimeout(go,500);return;}
     var st=g.state();
     if(st.driving){teleported=true;return;}
-    var hx=hostState.m===1&&hostState.vp?hostState.vp[0]:hostState.p[0];
-    var hz=hostState.m===1&&hostState.vp?hostState.vp[2]:hostState.p[2];
+    var hx=(hostState.m===1&&hostState.vp)?hostState.vp[0]:hostState.p[0];
+    var hz=(hostState.m===1&&hostState.vp)?hostState.vp[2]:hostState.p[2];
     g.goto(hx+3.2,hz+3.2); /* dost ke bagal me utro, dhundna na pade */
     teleported=true;
     toast('📍 Dost ke paas pahunch gaye!');
@@ -21975,7 +22106,9 @@ function myStatePacket(){
   var g=game();if(!g)return null;
   var st=g.state();
   var vehIdx=st.driving?myVehicleIdx():-1;
-  var mode=st.driving?1:(st.swimming?2:0);
+  /* mode: 0 paidal, 1 DRIVER (gaadi mere haath me), 2 tairna,
+     3 PASSENGER (dost chala raha hai, main sath baitha hu) */
+  var mode=st.driving?(st.passenger?3:1):(st.swimming?2:0);
   var px,py,pz,ry,sp;
   if(st.driving&&vehIdx>=0){
     var vg=g.vehicles[vehIdx].group;
@@ -21994,6 +22127,12 @@ function myStatePacket(){
     sp=walkSpeed;
   }
   var pkt={k:'s',p:[r2(px),r2(py),r2(pz)],ry:r3(ry),sp:r2(sp),m:mode,v:vehIdx};
+  if((mode===1||mode===3)&&vehIdx>=0){
+    pkt.st=r3(st.steerVis||0);          /* steering kitna muda hai */
+    pkt.seat=st.seat|0;                 /* kaunsi seat par baitha hu */
+    pkt.drv=mode===1?1:0;
+    pkt.since=st.driveSince||0;         /* kab se chala raha hu (takraav suljhane) */
+  }
   if(mode===1&&vehIdx>=0){
     var vg2=g.vehicles[vehIdx].group;
     pkt.vp=[r2(vg2.position.x),r2(vg2.position.y),r2(vg2.position.z)];
@@ -22006,7 +22145,7 @@ function sendState(){
   if(!inRoom)return;
   var pkt=myStatePacket();if(!pkt)return;
   /* gaadi se utre to aakhri jagah pakki bhej do (park) */
-  if(lastMode===1&&pkt.m!==1&&lastVehIdx>=0&&lastVehTf){
+  if(lastMode===1&&pkt.m!==1&&pkt.m!==3&&lastVehIdx>=0&&lastVehTf){
     var park={k:'park',v:lastVehIdx,vp:lastVehTf.vp,vh:lastVehTf.vh};
     deliver(park);
   }
@@ -22058,13 +22197,25 @@ document.addEventListener('visibilitychange',function(){
 function sane(n,lim){return typeof n==='number'&&isFinite(n)?Math.max(-lim,Math.min(lim,n)):0;}
 function onRemoteState(msg){
   var r=remotes[msg.id];if(!r||!msg.p)return;
-  r.lastSeen=performance.now();
-  r.buf.push({t:performance.now(),
+  var now=performance.now();
+  r.lastSeen=now;
+  /* packet kitne antar par aa rahe hain: net atke to render-delay
+     thoda badha do (jhatka buffer me ghul jayega), net saaf ho to
+     delay kam (dost bilkul taaza jagah par dikhe) */
+  if(r.lastPktT){
+    var gap=now-r.lastPktT;
+    r.jitter=r.jitter*0.85+Math.abs(gap-SEND_MS)*0.15;
+    r.delay=Math.max(150,Math.min(340,INTERP_MS+r.jitter*1.1));
+  }
+  r.lastPktT=now;
+  r.buf.push({t:now,
     p:[sane(msg.p[0],2200),sane(msg.p[1],400),sane(msg.p[2],2200)],
     ry:sane(msg.ry,7),sp:sane(msg.sp,60),m:msg.m|0,v:(typeof msg.v==='number'?msg.v:-1),
+    st:sane(msg.st,1),seat:msg.seat|0,drv:msg.drv?1:0,
+    since:(typeof msg.since==='number'&&isFinite(msg.since))?msg.since:0,
     vp:msg.vp?[sane(msg.vp[0],2200),sane(msg.vp[1],400),sane(msg.vp[2],2200)]:null,
     vh:sane(msg.vh,7),vrx:sane(msg.vrx,1.6),vrz:sane(msg.vrz,1.6)});
-  if(r.buf.length>14)r.buf.splice(0,r.buf.length-14);
+  if(r.buf.length>20)r.buf.splice(0,r.buf.length-20);
 }
 function onPark(msg){
   var g=game();if(!g||!msg.vp)return;
@@ -22087,7 +22238,7 @@ function nameSprite(name,colorCss){
   sp.scale.set(2.1,0.52,1);sp.position.y=2.22;
   return sp;
 }
-function buildAvatar(name,colorIdx){
+function buildAvatarFallback(name,colorIdx){
   var col=COLORS[colorIdx%COLORS.length];
   var jacket=new THREE.MeshStandardMaterial({color:col.hex,roughness:0.85});
   var jacketD=new THREE.MeshStandardMaterial({color:new THREE.Color(col.hex).multiplyScalar(0.68),roughness:0.9});
@@ -22127,18 +22278,84 @@ function buildAvatar(name,colorIdx){
   hood.rotation.x=-0.42;
   root.add(nameSprite(name,col.css));
   root.visible=false;
-  return {root:root,body:body,legL:legL,legR:legR,armL:armL,armR:armR};
+  return {root:root,body:body,legL:legL,legR:legR,armL:armL,armR:armR,glb:false};
+}
+/* DOST KA CHARACTER = WAHI hero jo tumhara hai (hero.glb), sirf
+   hood/jacket ka rang dost ke rang me badla hua. Chehra, baal,
+   kapde, chalna/daudna/baithna — sab same-to-same. */
+function buildAvatar(name,colorIdx){
+  var g=game();
+  var tpl=g&&g.heroGLB?g.heroGLB():null;
+  if(!tpl||!THREE.SkeletonUtils)return buildAvatarFallback(name,colorIdx);
+  try{
+    var col=COLORS[colorIdx%COLORS.length];
+    var clone=THREE.SkeletonUtils.clone(tpl.scene);
+    clone.traverse(function(o){
+      if(/knife|crossbow|throwable|cape/i.test(o.name||''))o.visible=false;
+      if(!o.isMesh)return;
+      o.castShadow=true;o.frustumCulled=false;
+      var mats=Array.isArray(o.material)?o.material:[o.material];
+      var out=mats.map(function(m){
+        if(!m||!m.color)return m;
+        var c2=m.clone(); /* apna material: mera rang na badle */
+        var hsl={};c2.color.getHSL(hsl);
+        /* hood/jacket wala rang (hara, ya mera coral) -> dost ka rang.
+           Chehra/baal/boot waisa ka waisa. */
+        if((hsl.h>0.2&&hsl.h<0.48&&hsl.s>0.22)||
+           (hsl.h<0.07&&hsl.s>0.55&&hsl.l>0.38&&hsl.l<0.68))
+          c2.color.set(col.hex);
+        return c2;
+      });
+      o.material=(Array.isArray(o.material)&&out.length>1)?out:out[0];
+    });
+    clone.scale.setScalar(tpl.scale);
+    clone.position.y=tpl.offsetY;
+    var root=new THREE.Group(),body=new THREE.Group();
+    body.add(clone);root.add(body);
+    root.add(nameSprite(name,col.css));
+    root.visible=false;
+    var mixer=new THREE.AnimationMixer(clone);
+    var want={Idle:'Idle',Walking:'Walking_A',Running:'Running_A',
+              Jump:'Jump_Idle',Sitting:'Sit_Chair_Idle'};
+    var actions={};
+    tpl.animations.forEach(function(clip){
+      for(var key in want)if(clip.name===want[key])
+        actions[key]=mixer.clipAction(clip);
+    });
+    if(actions.Idle)actions.Idle.play();
+    return {root:root,body:body,glb:true,mixer:mixer,actions:actions,animState:'Idle'};
+  }catch(e){return buildAvatarFallback(name,colorIdx);}
+}
+function setAvatarAnim(av,name,sp){
+  if(!av.glb||!av.actions[name])return;
+  if(av.actions.Walking)av.actions.Walking.timeScale=Math.max(0.7,Math.min(1.5,sp/6.5));
+  if(av.actions.Running)av.actions.Running.timeScale=Math.max(0.8,Math.min(1.35,sp/11));
+  if(av.animState===name)return;
+  var next=av.actions[name],prev=av.actions[av.animState];
+  next.reset();next.setEffectiveWeight(1);next.fadeIn(0.22);next.play();
+  if(prev)prev.fadeOut(0.22);
+  av.animState=name;
 }
 function addRemote(id,name,color){
   if(remotes[id])return;
   remotes[id]={name:name,color:color,buf:[],avatar:null,seatedVeh:-1,
-    phase:Math.random()*6,cur:null,lastSeen:performance.now()};
+    phase:Math.random()*6,cur:null,lastSeen:performance.now(),
+    lastPktT:0,jitter:0,delay:INTERP_MS};
 }
 function removeRemote(id){
   var r=remotes[id];if(!r)return;
-  if(r.avatar&&r.avatar.root.parent)r.avatar.root.parent.remove(r.avatar.root);
+  if(r.avatar){
+    if(r.avatar.root.parent)r.avatar.root.parent.remove(r.avatar.root);
+    if(r.avatar.glb)r.avatar.root.traverse(function(o){
+      /* geometry template ke saath shared hai, sirf apne material chhodo */
+      if(o.isMesh&&o.material){
+        (Array.isArray(o.material)?o.material:[o.material])
+          .forEach(function(m){if(m&&m.dispose)m.dispose();});
+      }
+    });
+  }
   delete remotes[id];
-  updateDots();
+  updateDots(true);
 }
 
 /* ---------- smooth harkat (interpolation) ---------- */
@@ -22149,25 +22366,33 @@ function angLerp(a,b,f){
 }
 function sampleBuf(r,now){
   var buf=r.buf;if(!buf.length)return null;
-  var rt=now-INTERP_MS;
-  var a=null,b=null;
+  var rt=now-(r.delay||INTERP_MS);
+  var a=null,b=null,ai=-1;
   for(var i=0;i<buf.length;i++){
-    if(buf[i].t<=rt)a=buf[i];
+    if(buf[i].t<=rt){a=buf[i];ai=i;}
     else{b=buf[i];break;}
   }
-  if(!a){a=buf[0];b=buf[1]||null;}
+  if(!a){a=buf[0];ai=0;b=buf[1]||null;}
   if(!b){
-    /* aakhri packet ke aage halka sa andaza (150ms tak), phir ruko */
+    /* aakhri packet ke aage andaza: raftaar dheere-dheere ghulti
+       hui 350ms tak — net ek pal atke to gaadi rukti nahi, behte
+       hue aage badhti hai, phir naram rukti hai. Jhatka kabhi nahi. */
     var prev=buf[buf.length-2];
-    var out={p:a.p.slice(),ry:a.ry,sp:a.sp,m:a.m,v:a.v,
+    var out={p:a.p.slice(),ry:a.ry,sp:a.sp,m:a.m,v:a.v,st:a.st,
+      seat:a.seat,drv:a.drv,since:a.since,
       vp:a.vp?a.vp.slice():null,vh:a.vh,vrx:a.vrx,vrz:a.vrz};
     if(prev&&rt>a.t){
-      var dt=(a.t-prev.t)/1000,ex=Math.min(rt-a.t,150)/1000;
+      var dt=(a.t-prev.t)/1000,ex=Math.min(rt-a.t,350)/1000;
       if(dt>0.01){
+        var decay=1-Math.exp(-ex*4); /* aage badhna ghulta hua */
+        var k=decay/4;               /* integral of decaying velocity */
         for(var j=0;j<3;j++){
-          out.p[j]+=(a.p[j]-prev.p[j])/dt*ex;
-          if(out.vp&&prev.vp)out.vp[j]+=(a.vp[j]-prev.vp[j])/dt*ex;
+          out.p[j]+=(a.p[j]-prev.p[j])/dt*k;
+          if(out.vp&&prev.vp)out.vp[j]+=(a.vp[j]-prev.vp[j])/dt*k;
         }
+        out.ry=angLerp(a.ry,a.ry+((a.ry-prev.ry+Math.PI*3)%(Math.PI*2)-Math.PI)/dt*k,1);
+        out.vh=angLerp(a.vh,a.vh+((a.vh-prev.vh+Math.PI*3)%(Math.PI*2)-Math.PI)/dt*k,1);
+        out.st=a.st+(a.st-prev.st)/dt*k*0.5;
       }
     }
     return out;
@@ -22175,82 +22400,217 @@ function sampleBuf(r,now){
   var f=(rt-a.t)/Math.max(1,b.t-a.t);
   f=Math.max(0,Math.min(1,f));
   var res={p:[0,0,0],ry:angLerp(a.ry,b.ry,f),sp:a.sp+(b.sp-a.sp)*f,
-    m:b.m,v:b.v,vp:null,vh:angLerp(a.vh,b.vh,f),
+    m:b.m,v:b.v,st:a.st+(b.st-a.st)*f,seat:b.seat,drv:b.drv,since:b.since,
+    vp:null,vh:angLerp(a.vh,b.vh,f),
     vrx:a.vrx+(b.vrx-a.vrx)*f,vrz:a.vrz+(b.vrz-a.vrz)*f};
-  for(var k=0;k<3;k++)res.p[k]=a.p[k]+(b.p[k]-a.p[k])*f;
-  if(a.vp&&b.vp){res.vp=[0,0,0];for(var q=0;q<3;q++)res.vp[q]=a.vp[q]+(b.vp[q]-a.vp[q])*f;}
-  else res.vp=b.vp||a.vp;
+  /* Catmull-Rom: pichhle-agale packet se ghumav wala raasta banta
+     hai — mod par gaadi kone kaat-ti nahi, asal jaisi ghumti hai */
+  var p0=buf[ai-1]||a,p3=buf[ai+2]||b;
+  function cr(q0,q1,q2,q3){
+    var f2=f*f,f3=f2*f;
+    return 0.5*((2*q1)+(-q0+q2)*f+(2*q0-5*q1+4*q2-q3)*f2+(-q0+3*q1-3*q2+q3)*f3);
+  }
+  for(var k2=0;k2<3;k2++)res.p[k2]=cr(p0.p[k2],a.p[k2],b.p[k2],p3.p[k2]);
+  if(a.vp&&b.vp){
+    res.vp=[0,0,0];
+    var v0=p0.vp||a.vp,v3=p3.vp||b.vp;
+    for(var q=0;q<3;q++)res.vp[q]=cr(v0[q],a.vp[q],b.vp[q],v3[q]);
+  }else res.vp=b.vp||a.vp;
   return res;
 }
-var lastFrameT=0;
+var lastFrameT=0,lastDriverSeenAt=0,remoteDrivenIdx=-1;
+function freeSeatFor(vehIdx,exceptId){
+  var taken={0:1}; /* driver seat dost ki */
+  Object.keys(remotes).forEach(function(id){
+    if(id===exceptId)return;
+    var c=remotes[id].cur;
+    if(c&&(c.m===1||c.m===3)&&c.v===vehIdx)taken[c.seat]=1;
+  });
+  for(var seat=1;seat<=3;seat++)if(!taken[seat])return seat;
+  return -1;
+}
+/* core game ko batao: is gaadi ko dost chala raha hai ya nahi */
+window.__mpDriverOf=function(vehIdx){
+  if(!inRoom)return null;
+  var found=null;
+  Object.keys(remotes).forEach(function(id){
+    var r=remotes[id],c=r.cur;
+    if(c&&c.m===1&&c.v===vehIdx&&performance.now()-r.lastSeen<4000)found=id;
+  });
+  return found;
+};
+window.__mpFreeSeat=function(vehIdx){return freeSeatFor(vehIdx,null);};
+window.__mpToast=function(msg){toast(msg);};
 function renderRemotes(now){
   requestAnimationFrame(renderRemotes);
   var dt=Math.min(0.05,(now-lastFrameT)/1000||0.016);lastFrameT=now;
   var g=game();if(!g)return;
   var ids=Object.keys(remotes);
-  if(!ids.length)return;
+  var st=g.state();
   var myVeh=myVehicleIdx();
-  ids.forEach(function(id){
-    var r=remotes[id];
-    if(!r.avatar){
-      r.avatar=buildAvatar(r.name,r.color);
-      g.scene.add(r.avatar.root);
-    }
-    var s=sampleBuf(r,now);
-    if(!s){r.avatar.root.visible=false;return;}
-    var av=r.avatar;
-    av.root.visible=true;
-    r.cur=s;
-    if(s.m===1&&s.v>=0&&g.vehicles[s.v]){
-      /* dost gaadi me hai: gaadi uski jagah par, woh seat par baitha */
-      if(s.v!==myVeh&&s.vp)placeVehicle(s.v,s.vp[0],s.vp[1],s.vp[2],s.vh,s.vrx,s.vrz);
-      if(r.seatedVeh!==s.v){
-        r.seatedVeh=s.v;
-        var veh=g.vehicles[s.v];
-        veh.group.add(av.root);
-        av.root.position.set(veh.seat[0],veh.seat[1],veh.seat[2]);
-        av.root.rotation.set(0,0,0);av.root.scale.setScalar(0.7);
-      }
-      av.body.position.y=0;av.body.rotation.x=0;
-      av.legL.rotation.x=av.legR.rotation.x=-1.3;
-      av.armL.rotation.x=av.armR.rotation.x=-0.95;
-      av.armL.rotation.z=0.25;av.armR.rotation.z=-0.25;
-    }else{
-      if(r.seatedVeh!==-1){
+  var iAmDriver=st.driving&&!st.passenger;
+  var iAmPassenger=st.driving&&st.passenger;
+  var drivenIdx=-1;
+  if(ids.length){
+    ids.forEach(function(id){
+      var r=remotes[id];
+      if(!r.avatar){
+        r.avatar=buildAvatar(r.name,r.color);
+        g.scene.add(r.avatar.root);
+      }else if(!r.avatar.glb&&g.heroGLB&&g.heroGLB()){
+        /* hero model baad me load hua: nakli character hata kar
+           asal same character laga do */
+        var oldRoot=r.avatar.root,wasSeated=r.seatedVeh;
+        if(oldRoot.parent)oldRoot.parent.remove(oldRoot);
+        r.avatar=buildAvatar(r.name,r.color);
         r.seatedVeh=-1;
-        g.scene.add(av.root);av.root.scale.setScalar(1);
+        if(wasSeated>=0&&g.vehicles[wasSeated]){
+          var veh0=g.vehicles[wasSeated];
+          veh0.group.add(r.avatar.root);
+          var sp0=g.seatPos(veh0,r.cur?r.cur.seat:0);
+          r.avatar.root.position.set(sp0[0],sp0[1],sp0[2]);
+          r.avatar.root.scale.setScalar(0.7);
+          r.seatedVeh=wasSeated;
+        }else g.scene.add(r.avatar.root);
       }
-      av.root.position.set(s.p[0],s.p[1],s.p[2]);
-      av.root.rotation.set(0,s.ry,0);
-      var sp=Math.abs(s.sp);
-      if(s.m===2){ /* tair raha hai */
-        r.phase+=dt*5;
-        av.body.rotation.x=1.05;av.body.position.y=-0.55+Math.sin(r.phase)*0.05;
-        av.armL.rotation.x=Math.sin(r.phase)*1.6-1.2;
-        av.armR.rotation.x=Math.sin(r.phase+Math.PI)*1.6-1.2;
-        av.legL.rotation.x=Math.sin(r.phase*1.4)*0.5;
-        av.legR.rotation.x=-Math.sin(r.phase*1.4)*0.5;
-      }else if(sp>0.35){ /* chal/daud raha hai */
-        r.phase+=dt*(2.2+sp*1.55);
-        var amp=Math.min(1,sp/5.5),sw=Math.sin(r.phase)*0.78*amp;
-        av.body.rotation.x=0.06*amp;
-        av.body.position.y=Math.abs(Math.cos(r.phase))*0.07*amp;
-        av.legL.rotation.x=sw;av.legR.rotation.x=-sw;
-        av.armL.rotation.x=-sw*0.8;av.armR.rotation.x=sw*0.8;
-        av.armL.rotation.z=0.08;av.armR.rotation.z=-0.08;
-      }else{ /* khada hai, halki saans */
-        av.body.rotation.x=0;av.body.position.y=Math.sin(now*0.0016+r.phase)*0.015;
-        av.legL.rotation.x*=0.8;av.legR.rotation.x*=0.8;
-        av.armL.rotation.x=Math.sin(now*0.0016+r.phase)*0.06;
-        av.armR.rotation.x=-Math.sin(now*0.0016+r.phase)*0.06;
-        av.armL.rotation.z=0.08;av.armR.rotation.z=-0.08;
+      var smp=sampleBuf(r,now);
+      if(!smp){r.avatar.root.visible=false;return;}
+      var av=r.avatar;
+      av.root.visible=true;
+      r.cur=smp;
+      var inVeh=(smp.m===1||smp.m===3)&&smp.v>=0&&g.vehicles[smp.v];
+      if(inVeh){
+        var veh=g.vehicles[smp.v];
+        if(smp.m===1){
+          /* dost DRIVER hai: gaadi uski sync-jagah par chalegi */
+          var conflict=iAmDriver&&smp.v===myVeh;
+          var iWin=false;
+          if(conflict){
+            /* dono ek saath driver ban gaye: jo pehle baitha wahi
+               chalayega, dusra khud passenger seat par chala jayega */
+            var mySince=st.driveSince||0,hisSince=smp.since||0;
+            iWin=(mySince&&hisSince)?(mySince<hisSince||(mySince===hisSince&&myId<id)):myId<id;
+            if(!iWin){
+              var fs=freeSeatFor(smp.v,id);
+              if(fs<0)fs=1;
+              g.yieldToPassenger(fs);
+              st=g.state();iAmDriver=false;iAmPassenger=true;
+              conflict=false;
+            }
+          }
+          if(!conflict){
+            drivenIdx=smp.v;
+            if(smp.vp)placeVehicle(smp.v,smp.vp[0],smp.vp[1],smp.vp[2],smp.vh,smp.vrx,smp.vrz);
+            if(iAmPassenger&&smp.v===myVeh){
+              /* main sath baitha hu: meri camera/speed/steering
+                 dost ke hisaab se — gaadi chalti mehsoos hogi */
+              g.setRemoteDrive(smp.vh,smp.sp,smp.st);
+              lastDriverSeenAt=now;
+            }else{
+              /* bahar se dekho to bhi asal lage: pahiye ghumte,
+                 aage wale pahiye + STEERING WHEEL mudta, body jhukti */
+              var lock=0.56/(1+Math.abs(smp.sp)*0.035);
+              veh.wheels.forEach(function(w){w.rotation.x+=smp.sp*dt/0.44;});
+              if(veh.steerL)veh.steerL.rotation.y=-smp.st*lock*0.96;
+              if(veh.steerR)veh.steerR.rotation.y=-smp.st*lock*0.96;
+              if(veh.steerWheel)veh.steerWheel.rotation.z=smp.st*1.5;
+              if(veh.body){
+                veh.body.rotation.z=-smp.st*Math.min(1,Math.abs(smp.sp)/27)*0.055*(smp.sp<0?-1:1);
+                veh.body.position.y=Math.abs(smp.sp)>1?Math.sin(now*0.031)*0.012*Math.min(1,Math.abs(smp.sp)/14):0;
+              }
+            }
+          }
+        }
+        /* dost seat par baitha: driver seat ya sath wali seat */
+        var seatIdx=(smp.m===1)?0:(smp.seat||1);
+        if(r.seatedVeh!==smp.v||r.seatedSeat!==seatIdx){
+          r.seatedVeh=smp.v;r.seatedSeat=seatIdx;
+          veh.group.add(av.root);
+          var sp=g.seatPos(veh,seatIdx);
+          av.root.position.set(sp[0],sp[1],sp[2]);
+          av.root.rotation.set(0,0,0);av.root.scale.setScalar(0.7);
+        }
+        av.body.position.y=0;av.body.rotation.x=0;
+        if(av.glb)setAvatarAnim(av,'Sitting',0);
+        else{
+          av.legL.rotation.x=av.legR.rotation.x=-1.3;
+          av.armL.rotation.x=av.armR.rotation.x=-0.95;
+          av.armL.rotation.z=0.25;av.armR.rotation.z=-0.25;
+        }
+      }else{
+        if(r.seatedVeh!==-1){
+          r.seatedVeh=-1;r.seatedSeat=-1;
+          g.scene.add(av.root);av.root.scale.setScalar(1);
+        }
+        av.root.position.set(smp.p[0],smp.p[1],smp.p[2]);
+        av.root.rotation.set(0,smp.ry,0);
+        var sp2=Math.abs(smp.sp);
+        if(av.glb){
+          if(smp.m===2){ /* tair raha hai: shareer leta hua, daud wala haath-pair */
+            av.body.rotation.x+=(1.12-av.body.rotation.x)*Math.min(1,dt*7);
+            av.body.position.y=0.62;
+            setAvatarAnim(av,'Running',sp2);
+          }else{
+            av.body.rotation.x+=(0-av.body.rotation.x)*Math.min(1,dt*7);
+            av.body.position.y=0;
+            setAvatarAnim(av,sp2>8.6?'Running':(sp2>0.6?'Walking':'Idle'),sp2);
+          }
+        }else if(smp.m===2){
+          r.phase+=dt*5;
+          av.body.rotation.x=1.05;av.body.position.y=-0.55+Math.sin(r.phase)*0.05;
+          av.armL.rotation.x=Math.sin(r.phase)*1.6-1.2;
+          av.armR.rotation.x=Math.sin(r.phase+Math.PI)*1.6-1.2;
+          av.legL.rotation.x=Math.sin(r.phase*1.4)*0.5;
+          av.legR.rotation.x=-Math.sin(r.phase*1.4)*0.5;
+        }else if(sp2>0.35){
+          r.phase+=dt*(2.2+sp2*1.55);
+          var amp=Math.min(1,sp2/5.5),sw=Math.sin(r.phase)*0.78*amp;
+          av.body.rotation.x=0.06*amp;
+          av.body.position.y=Math.abs(Math.cos(r.phase))*0.07*amp;
+          av.legL.rotation.x=sw;av.legR.rotation.x=-sw;
+          av.armL.rotation.x=-sw*0.8;av.armR.rotation.x=sw*0.8;
+          av.armL.rotation.z=0.08;av.armR.rotation.z=-0.08;
+        }else{
+          av.body.rotation.x=0;av.body.position.y=Math.sin(now*0.0016+r.phase)*0.015;
+          av.legL.rotation.x*=0.8;av.legR.rotation.x*=0.8;
+          av.armL.rotation.x=Math.sin(now*0.0016+r.phase)*0.06;
+          av.armR.rotation.x=-Math.sin(now*0.0016+r.phase)*0.06;
+          av.armL.rotation.z=0.08;av.armR.rotation.z=-0.08;
+        }
       }
-    }
-  });
-  updateDots();
+      /* animation sirf paas ho tab: door ke dost par CPU kharcha nahi */
+      if(av.glb&&av.mixer){
+        var cam=g.camera.position;
+        var near2=true;
+        if(r.seatedVeh!==myVeh||myVeh<0){
+          var wx=inVeh&&smp.vp?smp.vp[0]:smp.p[0];
+          var wz=inVeh&&smp.vp?smp.vp[2]:smp.p[2];
+          var ddx=wx-cam.x,ddz=wz-cam.z;
+          near2=(ddx*ddx+ddz*ddz)<25600; /* 160m */
+        }
+        if(near2)av.mixer.update(dt);
+      }
+    });
+  }
+  /* driver gayab ho jaye to passenger khud driver ban jaye,
+     gaadi beech raaste me atki na rahe */
+  if(iAmPassenger&&!lastDriverSeenAt)lastDriverSeenAt=now;
+  if(iAmPassenger&&lastDriverSeenAt&&now-lastDriverSeenAt>3000){
+    lastDriverSeenAt=0;
+    g.promoteDriver();
+  }
+  if(drivenIdx!==remoteDrivenIdx){
+    remoteDrivenIdx=drivenIdx;
+    if(g.setVehRemote)g.setVehRemote(drivenIdx);
+  }
+  updateDots(false);
 }
 requestAnimationFrame(renderRemotes);
-function updateDots(){
+var lastDotsAt=0;
+function updateDots(force){
+  var now=performance.now();
+  if(!force&&now-lastDotsAt<120)return; /* map ke gole 8 baar/sec kaafi */
+  lastDotsAt=now;
   var dots=[],key='';
   Object.keys(remotes).forEach(function(id){
     var r=remotes[id];if(!r.cur)return;
@@ -22274,6 +22634,10 @@ function cleanup(sayBye){
   roster={};
   if(mq){mq.disconnect();mq=null;}
   isHost=false;inRoom=false;phase='idle';hostId='';
+  remoteDrivenIdx=-1;lastDriverSeenAt=0;
+  var gg=game();
+  if(gg){if(gg.setVehRemote)gg.setVehRemote(-1);
+    if(gg.state().passenger)gg.promoteDriver();}
   lastMode=0;lastVehIdx=-1;hostLastSeen=0;reconnects=0;
   busy(false);refreshUI();updateDots();
 }
