@@ -99,17 +99,19 @@
   #start h1{margin:0;font-size:clamp(46px,9.5vw,104px);font-weight:900;letter-spacing:.005em;line-height:.92;text-shadow:0 4px 0 rgba(18,84,44,.85),0 10px 34px rgba(0,0,0,.55)}
   .openWorld{margin-top:10px;font-size:clamp(15px,2.6vw,26px);font-weight:900;letter-spacing:.52em;color:#ffd76a;text-shadow:0 2px 12px rgba(0,0,0,.65)}
   #start p{margin:12px 0 0;font-size:clamp(13px,2.2vw,17px);font-weight:700;opacity:.96;text-shadow:0 1px 8px rgba(0,0,0,.7)}
-  #playBtn{position:relative;flex:none;width:clamp(104px,15vw,132px);height:clamp(104px,15vw,132px);border:5px solid #fff;border-radius:50%;background:radial-gradient(circle at 35% 28%,#5fd97a,#22a34a 58%,#147a35);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 14px 40px rgba(20,140,60,.6),inset 0 3px 0 rgba(255,255,255,.5);animation:playPulse 1.8s ease-in-out infinite}
+  #playBtn{position:relative;flex:none;width:clamp(104px,15vw,132px);height:clamp(104px,15vw,132px);border:5px solid #fff;border-radius:50%;background:radial-gradient(circle at 35% 28%,#5fd97a,#22a34a 58%,#147a35);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 14px 40px rgba(20,140,60,.6),inset 0 3px 0 rgba(255,255,255,.5)}
+  #playBtn::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:7px solid rgba(80,220,120,.55);pointer-events:none;animation:playPulse 1.8s ease-in-out infinite}
   #playBtn:active{transform:scale(.94)}
-  #playBtn:disabled{filter:grayscale(.65);opacity:.75;animation:none;cursor:wait}
+  #playBtn:disabled{filter:grayscale(.65);opacity:.75;cursor:wait}
+  #playBtn:disabled::after{animation:none;opacity:0}
   .playIcon{font-size:clamp(36px,5vw,48px);line-height:1;margin-left:6px;text-shadow:0 3px 10px rgba(0,0,0,.35)}
   .playLabel{font-size:clamp(16px,2.4vw,20px);font-weight:900;letter-spacing:.22em;margin-left:.22em}
   #loadWrap{margin-top:18px;width:min(680px,88vw);transition:opacity .5s ease}
   #loadTrack{height:16px;border-radius:999px;background:rgba(24,16,8,.72);border:2px solid rgba(255,214,140,.9);overflow:hidden;box-shadow:0 0 18px rgba(255,180,80,.45),0 6px 22px rgba(0,0,0,.45)}
   #loadFill{height:100%;width:2%;border-radius:999px;background:linear-gradient(90deg,#ff9d3c,#ffd76a,#fff3c4);box-shadow:0 0 14px rgba(255,200,90,.8);transition:width .25s ease}
   #loadPct{margin-top:8px;font-size:19px;font-weight:900;letter-spacing:.03em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.8)}
-  @keyframes playPulse{0%,100%{box-shadow:0 14px 40px rgba(20,140,60,.6),0 0 0 0 rgba(80,220,120,.55),inset 0 3px 0 rgba(255,255,255,.5)}50%{box-shadow:0 14px 40px rgba(20,140,60,.6),0 0 0 20px rgba(80,220,120,0),inset 0 3px 0 rgba(255,255,255,.5)}}
-  @media (prefers-reduced-motion:reduce){#playBtn{animation:none}}
+  @keyframes playPulse{0%{transform:scale(1);opacity:.95}70%{transform:scale(1.24);opacity:0}100%{transform:scale(1.24);opacity:0}}
+  @media (prefers-reduced-motion:reduce){#playBtn::after{animation:none;opacity:0}}
   #start .hint{position:absolute;right:22px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 96px);max-width:340px;font-size:12.5px;font-weight:700;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.75);line-height:1.55;text-align:right}
   /* mini map: poora map + hum kahan hain */
   #minimapWrap{top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 12px);width:min(23vw,132px);pointer-events:none;text-align:left}
@@ -191,7 +193,7 @@
   /* pause: upar-right kaala gola (photo jaisa), andar sirf sound */
   #btnPause svg{width:34px;height:34px}
   body.prestart #btnPause{display:none}
-  #pauseMenu{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(6,18,12,.55);backdrop-filter:blur(3px)}
+  #pauseMenu{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(6,18,12,.66)} /* backdrop blur nahi: fullscreen blur phone GPU ko menu me hi phansa deta tha */
   #pauseMenu.show{display:flex}
   #styleLabel,#styleRow,#qualLabel,#qualRow,#btnEnhancer{display:none!important} /* resume screen simple: ek RESUME, baaki chhote button */
   #pauseCard{background:rgba(14,34,22,.94);border:2px solid rgba(255,255,255,.5);border-radius:26px;padding:22px 26px;max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:14px;align-items:stretch;min-width:min(320px,84vw);box-shadow:0 24px 60px rgba(0,0,0,.6);color:#fff}
@@ -230,7 +232,7 @@
   #mpStartBtn{margin-top:16px;min-height:56px;padding:12px 30px;border:2.5px solid rgba(255,255,255,.9);border-radius:999px;background:linear-gradient(180deg,#ffb03a,#ff7a00);color:#fff;font-size:17px;font-weight:900;letter-spacing:.04em;cursor:pointer;display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px rgba(255,122,0,.55),inset 0 2px 0 rgba(255,255,255,.5);text-shadow:0 1px 3px rgba(0,0,0,.35)}
   #mpStartBtn:active{transform:scale(.95)}
   #mpStartBtn svg{width:28px;height:28px;flex:none}
-  #mpPanel{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:rgba(6,18,12,.55);backdrop-filter:blur(3px);padding:14px}
+  #mpPanel{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:rgba(6,18,12,.66);padding:14px} /* backdrop blur nahi: upar wala kaaran */
   #mpPanel.show{display:flex}
   #mpCard{background:rgba(14,34,22,.96);border:2px solid rgba(255,255,255,.5);border-radius:26px;padding:20px 22px;max-height:calc(100dvh - 28px);overflow-y:auto;display:flex;flex-direction:column;gap:12px;align-items:stretch;width:min(380px,92vw);box-shadow:0 24px 60px rgba(0,0,0,.6);color:#fff}
   #mpTitle{text-align:center;font-size:23px;font-weight:900;letter-spacing:.05em}
@@ -20082,6 +20084,7 @@ function adaptResolution(rawDt){
     }
   }else _qGoodWindows=0;
 }
+var _mpPanelEl=document.getElementById('mpPanel'),_menuWarm=0;
 function tick(){
   requestAnimationFrame(tick);
   try{
@@ -20089,6 +20092,19 @@ function tick(){
     if(frameNo%qShadowEvery===1)renderer.shadowMap.needsUpdate=true; /* parchaai tier ke hisaab se: HD har 3rd, Lag-Free har 7th frame */
     var rawDt=clock.getDelta();
     if(gamePaused||document.hidden){_lastFrameT=0;return;} /* background me game ruka rahe */
+    /* MENU LAG FIX: game ke bahar (start screen / dost wala panel /
+       bada map) peeche poora HD world + bloom har frame render hota
+       tha — phone ka GPU menu me hi phansa rehta tha, button dabana,
+       code type karna sab lag karta tha, phone garam alag. Ab bahar
+       render band: shuru ke kuch warmup frame (shader compile) ke
+       baad GPU bilkul khaali, menu ekdum smooth. PLAY dabate / panel
+       band karte hi poora HD wapas — graphics me zero farak. Bade
+       map par map canvas phir bhi taaza rehta hai. */
+    if(!started||bigMapOpen||(_mpPanelEl&&_mpPanelEl.classList.contains('show'))){
+      if(bigMapOpen)updateMinimap();
+      if(started||_menuWarm>18){_lastFrameT=0;return;}
+      _menuWarm++;
+    }
     updateAmbient();
     /* FPS ghadi se nahi, asal performance.now() frame-antar se naapo */
     var _nowT=performance.now();
@@ -21342,7 +21358,7 @@ var _buildDone=0,_buildTotal=50;
   var t0=performance.now(),r;
   try{
     do{r=_buildGen.next();_buildDone++;}
-    while(!r.done&&performance.now()-t0<26);
+    while(!r.done&&performance.now()-t0<14); /* chhota slice: loading me bhi screen/tap smooth, menu lag nahi */
   }catch(e){
     var eb=document.getElementById('err');
     eb.style.display='block';eb.textContent='Error: '+e.message;
@@ -21409,7 +21425,7 @@ function genCode(){
 function game(){return window.__game||null;}
 
 /* ---------- panel kholo/band karo ---------- */
-function openPanel(){panel.classList.add('show');}
+function openPanel(){panel.classList.add('show');loadPeer(function(){});} /* PeerJS pehle se load: ROOM/JOIN dabate hi turant, wait wala lag nahi */
 function closePanel(){panel.classList.remove('show');}
 $('btnMp').addEventListener('click',openPanel);
 $('mpStartBtn').addEventListener('click',function(e){e.stopPropagation();openPanel();});
@@ -21465,20 +21481,25 @@ function loadPeer(cb){
   if(peerLoading)return;
   peerLoading=true;
   var urls=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
-            'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+            'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
   (function tryUrl(i){
     if(i>=urls.length){
       peerLoading=false;
       peerWaiters.splice(0).forEach(function(f){f(false);});
       return;
     }
-    var s=document.createElement('script');
+    var s=document.createElement('script'),done=false;
+    /* ek CDN atke to 7s me dusra try — button hamesha ke liye
+       band/lag nahi rahega */
+    var to=setTimeout(function(){if(done)return;done=true;tryUrl(i+1);},7000);
     s.src=urls[i];
     s.onload=function(){
+      if(done)return;done=true;clearTimeout(to);
       peerLoading=false;
       peerWaiters.splice(0).forEach(function(f){f(!!window.Peer);});
     };
-    s.onerror=function(){tryUrl(i+1);};
+    s.onerror=function(){if(done)return;done=true;clearTimeout(to);tryUrl(i+1);};
     document.head.appendChild(s);
   })(0);
 }
