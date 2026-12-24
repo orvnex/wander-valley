@@ -200,6 +200,9 @@
   #pauseTitle{text-align:center;font-size:24px;font-weight:900;letter-spacing:.08em;margin-bottom:2px}
   #btnResume{min-height:58px;border:none;border-radius:999px;background:linear-gradient(180deg,#37d67a,#1d9e4b);color:#fff;font-size:18px;font-weight:900;letter-spacing:.06em;cursor:pointer;box-shadow:0 10px 24px rgba(20,160,70,.5)}
   #btnResume:active{transform:scale(.96)}
+  #btnPauseMp{min-height:56px;border:2px solid rgba(255,255,255,.85);border-radius:999px;background:linear-gradient(180deg,#ffb03a,#ff7a00);color:#fff;font-size:17px;font-weight:900;letter-spacing:.04em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 24px rgba(255,122,0,.5),inset 0 2px 0 rgba(255,255,255,.5);text-shadow:0 1px 3px rgba(0,0,0,.35)}
+  #btnPauseMp:active{transform:scale(.96)}
+  #btnPauseMp svg{width:28px;height:28px;flex:none}
   #btnSound,#btnMusic,#btnResetVeh,#btnEnhancer{min-height:54px;border:2px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-size:16px;font-weight:900;cursor:pointer}
   #btnSound:active,#btnMusic:active,#btnResetVeh:active,#btnEnhancer:active{transform:scale(.96)}
   #styleLabel,#qualLabel{text-align:center;font-size:14px;font-weight:900;letter-spacing:.06em;opacity:.92}
@@ -224,10 +227,11 @@
     #joy{width:124px;height:124px}#btnJump{width:74px;height:74px;min-height:74px}
   }
   /* ---------- MULTIPLAYER: dost ke saath (room code) ---------- */
-  #btnMp{position:relative;width:auto;min-width:54px;padding:0 16px 0 11px;border-radius:999px;gap:7px;background:linear-gradient(180deg,rgba(37,190,95,.92),rgba(18,130,58,.92));border-color:rgba(255,255,255,.85);font-size:15px;font-weight:900;letter-spacing:.05em;box-shadow:0 8px 22px rgba(16,140,60,.5),inset 0 2px 0 rgba(255,255,255,.45)}
+  /* dost wala button HUD me SIRF gol icon (text nahi): baaki icon
+     button jitna hi bada, upar ki patti me jagah nahi gherta.
+     Text wala option pause menu ke andar hai (#btnPauseMp). */
+  #btnMp{position:relative;width:54px;height:54px;min-height:54px;padding:0;border-radius:50%;background:linear-gradient(180deg,rgba(37,190,95,.92),rgba(18,130,58,.92));border-color:rgba(255,255,255,.85);box-shadow:0 8px 22px rgba(16,140,60,.5),inset 0 2px 0 rgba(255,255,255,.45)}
   #btnMp svg{width:34px;height:34px}
-  #btnMp .mpBtnLabel{white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.4)}
-  @media (orientation:portrait){#btnMp{padding:0 10px}#btnMp .mpBtnLabel{display:none}}
   body.passenger #steerBtns,body.passenger #pedalBtns,body.passenger #btnCam{display:none!important}
   body.prestart #btnMp{display:none}
   #mpBadge{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#22c55e;border:2px solid #fff;color:#fff;font-size:13px;font-weight:900;display:none;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.4)}
@@ -302,7 +306,7 @@
 
 <div class="hud" id="topbar">
   <div id="topbtns">
-    <button class="iconbtn" id="btnMp" aria-label="Dost add karo, dost ke saath khelo" title="Dost add karo"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="15" r="7" fill="#fff"/><path d="M4 40c0-7.2 5.8-12 13-12s13 4.8 13 12v2H4z" fill="#fff"/><circle cx="34.5" cy="17" r="5.6" fill="#ffd76a"/><path d="M33 28.4c6 .4 11 4.9 11 11.6v2h-9.5v-2c0-4.4-1.9-8.3-4.9-10.7 1.1-.6 2.2-.9 3.4-.9z" fill="#ffd76a"/></svg><span class="mpBtnLabel">DOST ADD</span><span id="mpBadge">1</span></button>
+    <button class="iconbtn" id="btnMp" aria-label="Dost add karo, dost ke saath khelo" title="Dost add karo"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="15" r="7" fill="#fff"/><path d="M4 40c0-7.2 5.8-12 13-12s13 4.8 13 12v2H4z" fill="#fff"/><circle cx="34.5" cy="17" r="5.6" fill="#ffd76a"/><path d="M33 28.4c6 .4 11 4.9 11 11.6v2h-9.5v-2c0-4.4-1.9-8.3-4.9-10.7 1.1-.6 2.2-.9 3.4-.9z" fill="#ffd76a"/></svg><span id="mpBadge">1</span></button>
     <button class="iconbtn" id="btnDrone" aria-label="Drone view on or off" aria-pressed="false" title="Drone"><svg viewBox="0 0 72 56" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><path d="M30 22 L16 13M42 22 L56 13M30 34 L16 43M42 34 L56 43"/></g><g fill="rgba(255,255,255,.28)" stroke="currentColor" stroke-width="3.6"><ellipse cx="13" cy="11" rx="12" ry="4.6"/><ellipse cx="59" cy="11" rx="12" ry="4.6"/><ellipse cx="13" cy="45" rx="12" ry="4.6"/><ellipse cx="59" cy="45" rx="12" ry="4.6"/></g><rect x="25" y="17" width="22" height="22" rx="7" fill="currentColor" stroke="#10281c" stroke-width="2.6"/><circle cx="36" cy="28" r="5" fill="#ff8a00" stroke="#10281c" stroke-width="2.4"/><circle cx="34.4" cy="26.4" r="1.6" fill="#fff"/></svg></button>
     <button class="iconbtn" id="btnTime" aria-label="Change time of day" title="Day / Sunset / Night">☀️</button>
     <button class="iconbtn" id="btnPause" aria-label="Pause menu" title="Pause / Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="10" width="8" height="28" rx="3" fill="#fff"/><rect x="27" y="10" width="8" height="28" rx="3" fill="#fff"/></svg></button>
@@ -312,6 +316,7 @@
   <div id="pauseCard">
     <div id="pauseTitle">⏸ PAUSED</div>
     <button id="btnResume">▶ RESUME</button>
+    <button id="btnPauseMp" aria-label="Dost ke saath khelo"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="15" r="7" fill="#fff"/><path d="M4 40c0-7.2 5.8-12 13-12s13 4.8 13 12v2H4z" fill="#fff"/><circle cx="34.5" cy="17" r="5.6" fill="#ffe9b0"/><path d="M33 28.4c6 .4 11 4.9 11 11.6v2h-9.5v-2c0-4.4-1.9-8.3-4.9-10.7 1.1-.6 2.2-.9 3.4-.9z" fill="#ffe9b0"/></svg>DOST KE SAATH KHELO</button>
     <div id="styleLabel">🎌 KUSABUE ANIME</div>
     <div id="styleRow">
       <button class="stylebtn sel" id="styleKusabue" aria-pressed="true">🎌 Kusabue Anime<small>main graphics</small></button>
@@ -583,7 +588,7 @@ try{
   composer.setPixelRatio(renderer.getPixelRatio());
   composer.addPass(new THREE.RenderPass(scene,camera));
   bloomPass=new THREE.UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth/6,window.innerHeight/6),0.38,0.65,0.8); /* bloom chhota buffer: glow waisa, lag kam */
+    new THREE.Vector2(window.innerWidth/6,window.innerHeight/6),0.2,0.32,0.92); /* bloom halka, radius chhota, threshold uncha: raat me city safed-peeli dhund nahi banti, khidki/lamp saaf dikhte hain */
   bloomPass.enabled=true; /* BLOOM ON: quarter-res buffer par halka glow — lamp/beacon/khidki chamakti hain, FPS par bojh kam */
   composer.addPass(bloomPass);
   composer.addPass(new THREE.OutputPass()); /* ACES tone mapping + sRGB yahin lagta hai */
@@ -12451,7 +12456,7 @@ var CITY={cx:0,cz:-790,gy:2.4,avenues:[-160,-80,0,80,160],
       },false,220,480);
   }
   if(streetHeads.length){ /* street light ke aas-paas naram glow (raat) */
-    var glowMat=new THREE.PointsMaterial({size:7,map:glowTex,color:0xffc98a,
+    var glowMat=new THREE.PointsMaterial({size:3.2,map:glowTex,color:0xffc98a,
       transparent:true,opacity:0.1,blending:THREE.AdditiveBlending,
       depthWrite:false,sizeAttenuation:true});
     window.__cityGlowMats=[glowMat];
@@ -13812,7 +13817,7 @@ var MEGA={cx:-980,cz:-700,gy:2.6,
         d.position.set(p.x,p.y,p.z);d.rotation.set(0,p.ry,0);
         d.quaternion.setFromEuler(d.rotation);d.scale.set(1,1,1);
       },false,240,480);
-    var glowMat=new THREE.PointsMaterial({size:7,map:glowTex,color:0xffc98a,
+    var glowMat=new THREE.PointsMaterial({size:3.2,map:glowTex,color:0xffc98a,
       transparent:true,opacity:0.1,blending:THREE.AdditiveBlending,
       depthWrite:false,sizeAttenuation:true});
     if(window.__cityGlowMats)window.__cityGlowMats.push(glowMat);
@@ -17051,8 +17056,8 @@ barkBatch.buildTex(TEX.bark,0.98);
   lampGlowPts.push([-4.6,2.65,-11.15],[4.6,2.65,-11.15],[9,1.3,3],
     [219,19.35,199],[1012,groundH(1012,240)+18.4,240]);
   var winGlowPts=winPts.map(function(pt){return [pt.x,pt.y,pt.z];});
-  if(!isSoftwareGL)window.__glowMats=[glowPoints(lampGlowPts,3.4,0xffb84d),
-                     glowPoints(winGlowPts,2.1,0xffc98a)];
+  if(!isSoftwareGL)window.__glowMats=[glowPoints(lampGlowPts,2.1,0xffb84d),
+                     glowPoints(winGlowPts,1.3,0xffc98a)];
   /* vaadi/nadi par tairti dhund ki parat */
   [[128,-70,120,44,2.0],[132,95,110,40,1.8],[46,12,52,34,1.4],[-185,0,130,52,2.4],
    [-230,180,110,46,2.2],[245,212,120,40,1.7],[1150,145,120,46,2.0],[760,150,70,44,2.6]
@@ -18431,13 +18436,13 @@ var graphicStyleName='kusabue';
 var currentStyle=GRAPHIC_STYLES.kusabue;
 var modes=[
  {icon:'☀️',top:0x08a6de,mid:0x5fdaf0,bottom:0xfff1cf,fog:0xcdf2e8,sun:0xfff3d6,sunI:2.55,hemiI:1.3,sunPos:[55,135,38],exp:1.06,stars:0,flies:0,lamp:0.5,win:0.1,porch:8,fire:16,lantern:0.5,
-  fogD:0.00016,envI:0.34,glow:0.05,mist:0.02,bloom:0.12,sat:1.24,sunGlow:0.14,rays:0.7,band:0.12,pastel:0.3,
+  fogD:0.00016,envI:0.34,glow:0.04,mist:0.02,bloom:0.06,sat:1.24,sunGlow:0.14,rays:0.7,band:0.12,pastel:0.3,
   shallow:0x8fe8e2,deep:0x1f8fb8,waterC:0x25b9dc,cloud:0xffffff,ground:0x2e9e5b,bandCol:0xd8fbff},
- {icon:'🌅',top:0x8a7fd6,mid:0xf2a7c3,bottom:0xffd9a8,fog:0xf6c6b8,sun:0xffa06a,sunI:2.1,hemiI:0.52,sunPos:[-110,36,42],exp:1.08,stars:0.25,flies:0.55,lamp:1.5,win:1.4,porch:20,fire:26,lantern:5,
-  fogD:0.00048,envI:0.34,glow:0.55,mist:0.16,bloom:0.4,sat:1.03,sunGlow:0.42,rays:1.2,band:0.34,pastel:1,
+ {icon:'🌅',top:0x8a7fd6,mid:0xf2a7c3,bottom:0xffd9a8,fog:0xf6c6b8,sun:0xffa06a,sunI:2.0,hemiI:0.56,sunPos:[-110,36,42],exp:1.0,stars:0.25,flies:0.55,lamp:0.9,win:0.85,porch:12,fire:18,lantern:3,
+  fogD:0.00048,envI:0.3,glow:0.2,mist:0.1,bloom:0.16,sat:1.03,sunGlow:0.2,rays:0.8,band:0.34,pastel:1,
   shallow:0xa8c8cc,deep:0x2a5e7e,waterC:0x5a9ab8,cloud:0xffd9c2,ground:0x6a6a44,bandCol:0xffc2cc},
- {icon:'🌙',top:0x1b2f5e,mid:0x3d5a8a,bottom:0x5a7fae,fog:0x2a4468,sun:0xa9c6ff,sunI:0.7,hemiI:0.34,sunPos:[-45,95,-60],exp:1.02,stars:0.95,flies:0.95,lamp:2.6,win:2.45,porch:26,fire:34,lantern:9,
-  fogD:0.00072,envI:0.16,glow:0.85,mist:0.2,bloom:0.75,sat:0.92,sunGlow:0.15,rays:0,band:0.05,pastel:0.35,
+ {icon:'🌙',top:0x1b2f5e,mid:0x3d5a8a,bottom:0x5a7fae,fog:0x2a4468,sun:0xa9c6ff,sunI:0.9,hemiI:0.46,sunPos:[-45,95,-60],exp:0.97,stars:0.95,flies:0.95,lamp:1.15,win:1.05,porch:14,fire:20,lantern:4.5,
+  fogD:0.00072,envI:0.16,glow:0.26,mist:0.1,bloom:0.2,sat:0.95,sunGlow:0.1,rays:0,band:0.05,pastel:0.35,
   shallow:0x3a6a8c,deep:0x123a5c,waterC:0x2a5e82,cloud:0x46587a,ground:0x1a2e22,bandCol:0x5a7fae}
 ];
 /* environment lighting: aasman ka rang har surface par halka reflect hota hai
@@ -18457,7 +18462,7 @@ function makeEnv(m){
   es.add(dome);
   var sd=new THREE.Vector3(m.sunPos[0],m.sunPos[1],m.sunPos[2]).normalize();
   var disc=new THREE.Mesh(new THREE.SphereGeometry(4.5,12,10),
-    new THREE.MeshBasicMaterial({color:new THREE.Color(m.sun).multiplyScalar(7)}));
+    new THREE.MeshBasicMaterial({color:new THREE.Color(m.sun).multiplyScalar(3)}));
   disc.position.copy(sd.multiplyScalar(42));es.add(disc);
   var pm=new THREE.PMREMGenerator(renderer);
   var tex=pm.fromScene(es,0.05).texture;
@@ -18481,7 +18486,7 @@ function applyMode(m){
   sun.shadow.radius=currentStyle.shadow;
   hemi.color.copy(m._bottom).lerp(new THREE.Color(0xffffff),0.35); /* aasmaan ki roshni */
   hemi.groundColor.copy(m._ground).lerp(new THREE.Color(0x1d5a66),0.55); /* chhaon teal-neeli (hue-shift) */
-  sunBall.material.color.copy(m._sun).multiplyScalar(1.55); /* bloom ka core, aankh nahi chundhiyegi */
+  sunBall.material.color.copy(m._sun).multiplyScalar(1.15); /* bloom ka core, aankh nahi chundhiyegi */
   sunGlow.material.color.copy(m._sun);sunGlowBase=m.sunGlow;
   renderer.toneMappingExposure=m.exp*currentStyle.expMul;
   if(m.env)scene.environment=m.env;
@@ -18491,10 +18496,10 @@ function applyMode(m){
   window.__lampMat.emissiveIntensity=m.lamp;
   window.__winMat.emissiveIntensity=m.win;
   if(window.__cityWinMats)window.__cityWinMats.forEach(function(cm){
-    cm.emissiveIntensity=Math.max(0,m.win-0.5)*1.15; /* raat me tower ki khidkiyaan jalti hain, din me band */
+    cm.emissiveIntensity=Math.min(0.7,Math.max(0,m.win-0.5)*1.0); /* raat me tower ki khidkiyaan jalti hain, din me band */
   });
   if(window.__citySignMats)window.__citySignMats.forEach(function(sm){
-    sm.emissiveIntensity=0.18+Math.max(0,m.win-0.5)*0.55;  /* billboard/board raat me chamakte hain */
+    sm.emissiveIntensity=Math.min(0.55,0.15+Math.max(0,m.win-0.5)*0.5);  /* billboard/board raat me chamakte hain */
   });
   window.__porchLight.intensity=m.porch;
   fireLight.userData.base=m.fire;lanternLight.intensity=m.lantern;
@@ -18706,6 +18711,13 @@ document.getElementById('btnResume').addEventListener('click',function(){
   menuPaused=false;
   document.getElementById('pauseMenu').classList.remove('show');
   resumeGameAudio();
+});
+/* pause ke andar dost wala option: pause band, dost panel khule */
+document.getElementById('btnPauseMp').addEventListener('click',function(){
+  menuPaused=false;
+  document.getElementById('pauseMenu').classList.remove('show');
+  resumeGameAudio();
+  document.getElementById('btnMp').click();
 });
 function pauseGameAudio(){
   gamePaused=true;
@@ -20978,7 +20990,7 @@ function tick(){
       mp.position.x=mp.userData.bx+Math.sin(elapsed*0.05+mp.userData.ph)*5;
     });
     if(window.__headCone){
-      var coneTarget=window.__lampMat.emissiveIntensity>1?1:0;
+      var coneTarget=window.__lampMat.emissiveIntensity>0.8?1:0;
       var coneU=window.__headCone.material.uniforms.uStrength;
       coneU.value+=(coneTarget-coneU.value)*(1-Math.exp(-4*dt));
       window.__headCone.visible=coneU.value>0.01;
@@ -21141,7 +21153,7 @@ function tick(){
     /* jeep button, headlight beam, engine note */
     updateJeepBtn();
     updateMinimap();
-    if(headlight)headlight.intensity=window.__lampMat.emissiveIntensity>1?90:0;
+    if(headlight)headlight.intensity=window.__lampMat.emissiveIntensity>0.8?55:0;
     if(engineOsc&&driving&&!droneOn)engineOsc.frequency.value=56+Math.abs(jeepSpeed)*4.6;
     if(window.__trafficMats){ /* chauraha signal: 7s NS, 7s EW, beech peeli */
       var tm=window.__trafficMats,phaseT=elapsed%14;
