@@ -2658,11 +2658,35 @@ function prepDecks(){
 }
 /* ground height you can stand on; a deck only counts if you are already near
    its height, so walking under a platform never teleports you on top */
+/* design-unchai wali sadak (pahadi switchback) ki satah: bench blend
+   kabhi-kabhi ribbon se neeche reh jaata tha, car aadhi sadak ke andar
+   dhansi dikhti thi. Paas ke fixed road sample ki unchai hi satah hai —
+   lekin sirf tab jab tum usi sadak par ho (sir ke upar wala flyover
+   neeche wali car ko upar nahi kheenchega). */
+function roadDesignH(x,z,curY){
+  var gx=Math.floor(x/16),gz=Math.floor(z/16),best=20.25,bh=-999;
+  for(var a=gx-1;a<=gx+1;a++)for(var b=gz-1;b<=gz+1;b++){
+    var cell=roadSampleGrid[a+','+b];if(!cell)continue;
+    for(var i=0;i<cell.length;i++){
+      var sm=roadSamples[cell[i]];
+      if(!sm.fixed)continue;
+      var dx=x-sm.x,dz=z-sm.z,d2=dx*dx+dz*dz;
+      if(d2<best){best=d2;bh=sm.h;}
+    }
+  }
+  if(bh<-900)return -999;
+  if(curY!==undefined&&bh>curY+0.55)return -999; /* upar wala deck hai */
+  return bh+0.1;
+}
 function standH(x,z,curY){
   var g=groundH(x,z),d=deckH(x,z,curY);
   var h=d>g?d:g;
-  /* paani ke upar wali sadak (causeway deck 0.3) par gaadi bhi utni unchi */
-  if(h<0.3&&g>-2.4&&roadDist(x,z)<3.6)h=0.3;
+  var rd=roadDesignH(x,z,curY);
+  if(rd>h&&rd<g+2.2)h=rd; /* sadak satah par pin, zameen ke andar nahi */
+  /* paani ke upar wali sadak (causeway deck 0.3) par gaadi bhi utni unchi —
+     SIRF uthle ford par. Gehri naali/samundar me ye niyam gaadi ko paani
+     ki satah par pin kar deta tha (Mandir Bazaar screenshot wali naali). */
+  if(h<0.3&&g>-0.55&&roadDist(x,z)<3.6)h=0.3;
   return h;
 }
 /* Sir ke upar wala neecha deck (pul ramp ka kinara/slab): clearance
@@ -2721,7 +2745,7 @@ function addBridgeRail(x1,z1,h1,x2,z2,h2,hw,trimS,trimE){
 var JUNCTION_ZONES=[[-540,28,27,4.6],[-544,122,20,4.4],[-205,-800,26,4.6],
   [-160,-800,28,4.8],[-650,-700,38,4.8],[-820,-400,30,4.8],[-880,-400,24,4.8],[-780,-700,24,4.8],
   [985,244,26,4.6],[272,198,36,3.6],[278,724,26,5.2],[700,500,30,6.2],
-  [-652,162,24,4.2],[675,522,24,5.4],[-730,-300,27,13.5],[690,-628,50,5.2]]; /* merge wali jagah railing khuli: mandir flyover + neeche wala pul ek sadak banein, car beech me na atke */
+  [-652,162,24,4.2],[675,522,24,5.4],[-730,-300,27,13.5],[690,-628,24,5.2]]; /* merge wali jagah railing khuli, par sirf jod ke paas: pehle 50m khula tha, gaadi naali me gir jaati thi */
 /* pul ke siron (landing) par zone NAHI: wahan koi dusri sadak nahi
    kaatti, aur zone hone se railing band ho jaati thi — gaadi pul ke
    kinare se bahar jaakar dhans jaati thi (Nayi City pul wala haal). */
@@ -3174,7 +3198,7 @@ function drapePatch(batch,cx,cz,w,d,ry,color,yOff,segX,segZ){
     var lx=-w/2+w*i/sx,lz=-d/2+d*j/sz;
     var wx=cx+lx*cosr+lz*sinr,wz=cz-lx*sinr+lz*cosr;
     pos.push(wx,groundH(wx,wz)+(yOff===undefined?0.055:yOff),wz);
-    nor.push(0,1,0);uv.push(wx/5.2,wz/5.2);
+    nor.push(0,1,0);uv.push(wx/11.5,wz/11.5); /* bada repeat: khet par jaali-daar texture nahi */
   }
   for(var j2=0;j2<sz;j2++)for(var i2=0;i2<sx;i2++){
     var a=j2*(sx+1)+i2,b=a+1,c2=a+sx+1,d2=c2+1;
@@ -3654,8 +3678,11 @@ function bridgeStyle(pts,style,accent,hw){
   /* User order: weird cable/suspension/truss pul pure map se hatao.
      Ab har pul saaf arch ya girder hai — koi taar sadak ke upar/beech
      nahi, arch ki pasliyaan deck ke BAHAR khadi hoti hain. */
-  var archH=16.5; /* arch uncha: sadak ke upar koi taar/bar nahi aayega */
-  if(style!=='girder')style='arch'; /* cable/suspension/truss kabhi nahi */
+  var archH=16.5;
+  /* ROPE/CABLE/ARCH SAB HATA (user order): bina wajah ke taar/mehraab
+     sadak ke upar latke nahi honge. Har pul saaf girder hai — gehre
+     side beam deck ke kinare ke neeche, upar poora khula aasmaan. */
+  style='girder';
   pts=smoothBridgePts(pts); /* arch wahi golai par jahan deck hai */
   var b=new Batch(),segs=[],total=0,i;
   for(i=0;i<pts.length-1;i++){
@@ -3732,7 +3759,8 @@ function bridgeGroundJoin(pts,hw){
       var my=A[2]+(B[2]-A[2])*tm,gnd=groundH(mx,mz);
       if(gnd<-1.0||my-gnd<0.35||my-gnd>4.4)continue;
       if(roadBelowAt(mx,mz,my))continue;
-      var topW=hw+0.25,botW=hw+2.5,hl=segLen/steps/2+0.25;
+      /* bandh ki dhalaan naram (1:1.35): khadi deewar jaisa bandh nahi */
+      var topW=hw+0.25,botW=hw+2.5+(my-gnd)*1.35,hl=segLen/steps/2+0.25;
       var dirx=Math.sin(ang),dirz=Math.cos(ang);
       var corners=[
         [mx+px*topW,my-0.25,mz+pz*topW],[mx-px*topW,my-0.25,mz-pz*topW],
@@ -4382,7 +4410,7 @@ yield; /* browser ko saans: paint + input */
     for(var j=0;j<nz;j++)for(var i=0;i<nx;i++){
       var idx=j*nx+i,x=tp.x0+i*tp.cell,z=tp.z0+j*tp.cell,h=tp.grid[idx];
       posArr[idx*3]=x;posArr[idx*3+1]=h;posArr[idx*3+2]=z;
-      uvArr[idx*2]=x/4.4;uvArr[idx*2+1]=z/4.4; /* bareek repeat: dhalaan par lambi dhaariyaan nahi */
+      uvArr[idx*2]=x/7.6;uvArr[idx*2+1]=z/7.6; /* bada repeat: jaali-daar dohraav kam, rang naram */
       var hl=tp.grid[j*nx+Math.max(0,i-1)],hr=tp.grid[j*nx+Math.min(nx-1,i+1)];
       var hb=tp.grid[Math.max(0,j-1)*nx+i],hf=tp.grid[Math.min(nz-1,j+1)*nx+i];
       var slope=Math.max(Math.abs(hr-hl),Math.abs(hf-hb))/(2*tp.cell);
@@ -4436,10 +4464,13 @@ yield; /* browser ko saans: paint + input */
         var pd1=Math.hypot(x-46,z-12),pd2=Math.hypot(x-175,z+115);
         sandF=Math.max(sandF,1-smooth(13,18,Math.min(pd1,pd2)));
       }
+      if(slope>0.42)sandF*=1-smooth(0.42,0.8,slope); /* khada kinara ret nahi, chattan hai */
       tmp.lerp(cSand,sandF);
-      /* khadi dhalaan = chattan, lekin patchy natural rang (ek-sa dhaari nahi) */
-      tmp.lerp(cRock,smooth(0.46,1.05,slope)*(0.38+0.38*n)); /* hari gol dhalaan, grey wedge nahi */
-      tmp.lerp(cRockD,smooth(0.85,1.35,slope)*0.4);
+      /* khadi dhalaan = chattan, lekin patchy natural rang (ek-sa dhaari nahi).
+         Pehle kinare ki khadi deewar hari-teal dikhti thi (naali wali deewar);
+         ab woh asal pathar ke rang ki hai. */
+      tmp.lerp(cRock,smooth(0.4,0.95,slope)*(0.55+0.4*n));
+      tmp.lerp(cRockD,smooth(0.75,1.3,slope)*0.55);
       tmp.lerp(cRockD,smooth(32,48,h)*0.35);
       /* REALISTIC MOUNTAIN: khadi chattan par pathar ki paratein (strata
          band), neeche giri hui bajri (scree) aur unchai par garam rang */
@@ -4841,6 +4872,9 @@ function resampleRoute(pts,step){
     if(citySeg(sm.x,sm.z)||inGorgeCanyon(sm.x,sm.z))return true;
     var g=groundH(sm.x,sm.z);
     if(g<=-2.4&&sm.h===undefined)return true;  /* gehara paani: pul wala hissa */
+    /* sadak paani ke ANDAR kabhi nahi: jahan satah paani se neeche hai
+       wahan ribbon nahi banti (culvert/pul wahan apna deck deta hai) */
+    if(sm.h===undefined&&waterLevelAt(sm.x,sm.z)>g+0.3)return true;
     /* pahadi switchback (patli design sadak zameen par): ribbon kabhi
        gayab nahi, warna road tooti hui dikhti thi */
     if(route&&(route.w||3.5)<4.8&&g>0.4)return false;
@@ -4854,7 +4888,7 @@ function resampleRoute(pts,step){
       ribbon(dirtBatch,0xb4b8b0,samples,[-(w+0.3),-w*0.5,0,w*0.5,w+0.3],0.02,function(sm){return baseSkip(sm,route)||!!nearJunction(sm.x,sm.z,1.15);});
       ribbon(asphaltBatch,0xffffff,samples,
         [-w,-w*0.78,-w*0.52,-w*0.26,0,w*0.26,w*0.52,w*0.78,w],0.17,
-        function(sm){return baseSkip(sm,route);});
+        function(sm){return baseSkip(sm,route)||!!nearJunction(sm.x,sm.z,-1.0);}); /* chaurahe par ek hi apron satah, overlay/z-fight nahi */
       /* kinare ki safed lakeer: chauraha se pehle rukti hai */
       [-1,1].forEach(function(side){
         var eo=(w-0.43)*side;
@@ -4926,6 +4960,73 @@ function resampleRoute(pts,step){
       collide(sx,sz,0.35,groundH(sx,sz)+2.2);
     }
   });
+  /* ===== SADAK KINARA BANDH + PAHADI GUARDRAIL (poora map) =====
+     Har sadak ke dono kinare zameen se jude hon: jahan kinara zameen
+     se uncha hai wahan naram bandh-dhalaan, jahan pahad sadak se uncha
+     hai wahan pathar ki katai-deewar (retaining). Pahadi sadak ke
+     khaai wale kinare par laal-safed guardrail — gaadi kinare se
+     neeche nahi giregi, aur sadak hawa me latki nahi dikhegi.
+     Paani/deck/sheher par ye nahi banta (wahan khambhe/apron hain). */
+  (function roadEdgeJoin(){
+    var skirtBatch=new Batch();
+    ROUTES.forEach(function(route){
+      var w=route.w||3.35;
+      var samples=resampleRoute(route.pts,2.6);
+      for(var si=0;si<samples.length-1;si++){
+        var A=samples[si],B=samples[si+1];
+        if(baseSkip(A,route)||baseSkip(B,route))continue;
+        if(citySeg(A.x,A.z))continue;
+        var ang=Math.atan2(B.x-A.x,B.z-A.z);
+        var px=Math.cos(ang),pz=-Math.sin(ang);
+        var baseA=A.h!==undefined?A.h:groundH(A.x,A.z);
+        var baseB=B.h!==undefined?B.h:groundH(B.x,B.z);
+        /* guardrail COLLISION bhi: khaai kinare wali pahadi sadak par
+           car railing se takra kar rukegi, aadhi andar nahi ghusegi
+           aur kinare se neeche nahi giregi (UK sadak samet) */
+        if(A.h!==undefined&&w<4.8){
+          var dropL=baseA-groundH(A.x-px*(w+0.62),A.z-pz*(w+0.62));
+          var dropR=baseA-groundH(A.x+px*(w+0.62),A.z+pz*(w+0.62));
+          if(Math.max(dropL,dropR)>1.5)
+            addBridgeRail(A.x,A.z,baseA,B.x,B.z,baseB,w+0.62,5,5);
+        }
+        [-1,1].forEach(function(sd){
+          var off=(w+0.32)*sd;
+          var ax=A.x+px*off,az=A.z+pz*off,bx=B.x+px*off,bz=B.z+pz*off;
+          var ga=groundH(ax,az),gb=groundH(bx,bz);
+          if(ga<0.35||gb<0.35)return;              /* paani kinara: bandh nahi */
+          var dropA=baseA-ga,dropB=baseB-gb;
+          if(Math.max(Math.abs(dropA),Math.abs(dropB))<0.45)return;
+          if(baseA-ga>3.4||baseB-gb>3.4)return;    /* deck wala hissa */
+          /* bandh ka pair kinare se bahar dhalaan par: khadi deewar nahi */
+          var footA=Math.min(3.2,Math.abs(dropA)*1.25+0.4);
+          var footB=Math.min(3.2,Math.abs(dropB)*1.25+0.4);
+          var fax=ax+px*footA*sd,faz=az+pz*footA*sd;
+          var fbx=bx+px*footB*sd,fbz=bz+pz*footB*sd;
+          if(roadDist(fax,faz)<w+0.4||roadDist(fbx,fbz)<w+0.4)return; /* dusri sadak par bandh nahi */
+          var pos=[ax,baseA+0.04,az,bx,baseB+0.04,bz,
+                   fbx,groundH(fbx,fbz)-0.45,fbz,
+                   ax,baseA+0.04,az,fbx,groundH(fbx,fbz)-0.45,fbz,
+                   fax,groundH(fax,faz)-0.45,faz];
+          var geo=new THREE.BufferGeometry();
+          geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));
+          geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,1,0,1,1,0,0,1,1,0,1]),2));
+          geo.computeVertexNormals();
+          /* bhara bandh hara-mitti, katai wala kinara pathar */
+          skirtBatch.pushTransformed(geo,dropA>0.2?0x7d8f57:0x8d8578);
+          /* pahadi khaai kinara: guardrail (UK sadak ka apna system hai) */
+          if(A.h!==undefined&&w<4.8&&dropA>1.5&&!(A.x>700&&A.z<-450)){
+            var rx=A.x+px*(w+0.62)*sd,rz=A.z+pz*(w+0.62)*sd;
+            if(roadDist(rx,rz)>w+0.25){
+              markBatch.box(0.14,0.16,2.75,0xd8433a,rx,baseA+0.72,rz,ang);
+              markBatch.box(0.11,0.12,2.75,0xf2e3c6,rx,baseA+0.4,rz,ang);
+              if(si%2===0)markBatch.box(0.16,0.85,0.16,0x5d3a1e,rx,baseA+0.42,rz,ang);
+            }
+          }
+        });
+      }
+    });
+    skirtBatch.build();
+  })();
   /* SADAK-ZAMEEN JOD (poori sadak scan): jahan design unchai wali sadak
      zameen se upar hai wahan kinare se zameen tak dhalaan wala bandh —
      koi sadak hawa me udi nahi dikhegi. Pul deck (chaudi sadak),
@@ -4946,7 +5047,7 @@ function resampleRoute(pts,step){
         var prev=samples[Math.max(0,i-1)];
         var ang=Math.atan2(next.x-prev.x,next.z-prev.z);
         var px=Math.cos(ang),pz=-Math.sin(ang);
-        var topW=w+0.35,botW=w+2.7,hl=1.85;
+        var topW=w+0.35,botW=w+2.7+gap*1.35,hl=1.85; /* naram dhalaan, deewar nahi */
         var dirx=Math.sin(ang),dirz=Math.cos(ang);
         var corners=[
           [sm.x+px*topW,sm.h+0.02,sm.z+pz*topW],[sm.x-px*topW,sm.h+0.02,sm.z-pz*topW],
@@ -5880,6 +5981,118 @@ var seaUniforms={uTime:{value:0},
   [[32.6,10],[32.6,14.6]].forEach(function(q){cyl(0.14,0.14,1.1,0x5d3a1e,q[0],0.4,q[1],scene,7);});
 })();
 
+/* ===== ASAL JHARNA + NADI (poora map ek hi system) =====
+   Pehle har jharna ek patli pardarshi chaadar (plane) tha jo hawa me
+   latki lagti thi — chattan se chipki nahi, talab se judi nahi.
+   Ab jharna ghumavdar patti hai: upar honth chattan se bahar nikla,
+   beech me halka pet, neeche talab me ghula hua; dono kinaro par
+   chattan ke gaal (cheek rocks) upar se neeche tak, neeche jhaag
+   ka ghera aur dhund. Nadi bhi alag-alag disc tukdo ki jagah ek
+   judi hui patti hai, kinare zameen me ghule hue. */
+window.makeWaterfall=function(x,z,topY,botY,width,ry){
+  if(topY<botY+1.2)topY=botY+Math.max(2.2,width*0.7); /* ulta jharna kabhi nahi */
+  var H=Math.max(1.2,topY-botY);
+  var nx=Math.sin(ry),nz=Math.cos(ry);       /* saamne ki disha */
+  var ax=Math.cos(ry),az=-Math.sin(ry);      /* chaudaai ki disha */
+  var rows=16,cols=8,pos=[],uv=[],idx=[];
+  for(var r2=0;r2<=rows;r2++){
+    var t=r2/rows;                            /* 0=upar, 1=neeche */
+    var y=topY-H*t;
+    /* profile: honth par bahar, beech me seedha, neeche aage ghula */
+    var fwd=-0.55+Math.sin(Math.min(1,t*1.15)*Math.PI*0.5)*(H*0.055+0.85)
+      +Math.pow(Math.max(0,t-0.82)/0.18,2)*0.9;
+    var wdt=width*(0.8+0.34*t);
+    for(var c2=0;c2<=cols;c2++){
+      var s=c2/cols*2-1;
+      var bulge=(1-s*s)*0.32;                 /* beech me pet: chaadar nahi */
+      pos.push(x+ax*s*wdt/2+nx*(fwd+bulge),y,z+az*s*wdt/2+nz*(fwd+bulge));
+      uv.push(c2/cols,t*H/2.6);
+    }
+  }
+  for(var r3=0;r3<rows;r3++)for(var c3=0;c3<cols;c3++){
+    var a3=r3*(cols+1)+c3,b3=a3+1,d3=a3+cols+1,e3=d3+1;
+    idx.push(a3,d3,b3,b3,d3,e3);
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  var fall=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    color:0xd8f2fb,map:window.__fallTex,transparent:true,opacity:0.94,
+    roughness:0.12,metalness:0,envMapIntensity:1.1,
+    emissive:0x9fd4ee,emissiveMap:window.__fallTex,emissiveIntensity:0.55,
+    side:THREE.DoubleSide,depthWrite:false}));
+  fall.renderOrder=3;scene.add(fall);
+  /* chattan ke gaal: dono kinare upar se neeche tak bandhe hue */
+  var rockMat=texMat(0x8d8578,TEX.grain,1);
+  [-1,1].forEach(function(sd){
+    for(var k=0;k<4;k++){
+      var tt=k/3,ryy=topY-H*tt;
+      var rr=Math.max(0.9,width*0.3)*(1-tt*0.25);
+      var rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rr),rockMat);
+      var off=width*(0.8+0.34*tt)/2+rr*0.35;
+      rock.position.set(x+ax*off*sd-nx*0.4,ryy-rr*0.35,z+az*off*sd-nz*0.4);
+      rock.scale.set(1,1.25,1);rock.rotation.y=ry+sd*0.4+k;
+      rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
+    }
+  });
+  /* neeche jhaag ka ghera + dhund: paani talab se juda dikhe */
+  var foam=new THREE.Mesh(new THREE.CircleGeometry(width*0.72,20),
+    new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.8,roughness:0.4,depthWrite:false}));
+  foam.rotation.x=-Math.PI/2;
+  foam.position.set(x+nx*(H*0.055+1.1),botY+0.12,z+nz*(H*0.055+1.1));
+  foam.scale.set(1,0.72,1);foam.renderOrder=4;scene.add(foam);
+  var mist=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:0.4,depthWrite:false}));
+  mist.position.set(x+nx*1.2,botY+Math.min(2.4,H*0.22),z+nz*1.2);
+  mist.scale.set(width*1.7,Math.min(6,H*0.5),1);scene.add(mist);
+  window.__mists=window.__mists||[];window.__mists.push(mist);
+  return fall;
+};
+/* nadi ki judi patti: kinare zameen me ghule, beech me behta paani.
+   Sadak ke paas wala hissa ruk jaata hai (culvert ke neeche se). */
+window.riverRibbon=function(pts,width){
+  var samples=[];
+  for(var i=0;i<pts.length-1;i++){
+    var a=pts[i],b=pts[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    var steps=Math.max(2,Math.round(len/4));
+    for(var s=0;s<steps;s++)
+      samples.push({x:a[0]+(b[0]-a[0])*s/steps,z:a[1]+(b[1]-a[1])*s/steps});
+  }
+  samples.push({x:pts[pts.length-1][0],z:pts[pts.length-1][1]});
+  samples.forEach(function(p){p.y=groundH(p.x,p.z)+0.45;});
+  for(var pass=0;pass<3;pass++)
+    for(var j=1;j<samples.length-1;j++)
+      samples[j].y=(samples[j-1].y+samples[j].y*2+samples[j+1].y)/4;
+  var pos=[],uv=[],idx=[],n=-1,dist=0;
+  samples.forEach(function(p,i2){
+    if(roadDist(p.x,p.z)<5.6){n=-1;return;} /* sadak par paani nahi */
+    var q=samples[Math.min(samples.length-1,i2+1)],o=samples[Math.max(0,i2-1)];
+    var dx=q.x-o.x,dz=q.z-o.z,L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
+    var px=dz,pz=-dx;
+    if(i2>0)dist+=Math.hypot(p.x-samples[i2-1].x,p.z-samples[i2-1].z);
+    /* teen kataar: kinare zameen se chipke, beech uncha — tukde nahi */
+    [[-width,0.14],[0,0],[width,0.14]].forEach(function(off){
+      var vx=p.x+px*off[0],vz=p.z+pz*off[0];
+      var vy=off[0]===0?p.y:Math.min(p.y-0.06,groundH(vx,vz)+0.34);
+      pos.push(vx,vy,vz);uv.push(off[0]/width*0.5+0.5,dist/5);
+    });
+    if(n>=0){
+      var a0=n*3;
+      for(var c2=0;c2<2;c2++)
+        idx.push(a0+c2,a0+3+c2,a0+c2+1,a0+c2+1,a0+3+c2,a0+4+c2);
+    }
+    n=pos.length/9-1;
+  });
+  if(idx.length<3)return;
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  var mesh=new THREE.Mesh(geo,waterMat);
+  mesh.receiveShadow=true;mesh.renderOrder=2;
+  mesh.matrixAutoUpdate=false;mesh.updateMatrix();scene.add(mesh);
+};
+
 /* ===== CABIN VALLEY (Fawndell cozy): ghane rang-birange ped, paas behti
    winding nadi pathrile kinaro ke saath, valley me halki dhund ===== */
 window.__cabinMist=[];
@@ -6061,10 +6274,7 @@ window.__cabinMist=[];
   for(var k=0;k<26;k++)gg.fillRect(6+rnd()*50,rnd()*128,3,16+rnd()*26);
   var wtex=new THREE.CanvasTexture(cv);wtex.wrapS=wtex.wrapT=THREE.RepeatWrapping;
   window.__fallTex=wtex;
-  var fall=new THREE.Mesh(new THREE.PlaneGeometry(5.5,14.5),
-    new THREE.MeshStandardMaterial({map:wtex,transparent:true,opacity:0.92,roughness:0.1,
-      metalness:0,envMapIntensity:1.1,emissive:0xbfe6f5,emissiveMap:window.__fallTex,emissiveIntensity:0.8,side:THREE.DoubleSide}));
-  fall.position.set(-6,7.4,-94.5);fall.rotation.x=0.1;scene.add(fall);
+  window.makeWaterfall(-6,-94.5,14.6,0.2,5.5,0);
   var foam=new THREE.Mesh(new THREE.CircleGeometry(3.4,18),
     new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.75,roughness:0.4}));
   foam.rotation.x=-Math.PI/2;foam.position.set(-6,0.3,-89);scene.add(foam);
@@ -7110,7 +7320,11 @@ function deadTree(b,x,z,s){
 }
 function stall(b,x,z,ry,color){
   var rc=roadClear(x,z,7.4);x=rc[0];z=rc[1];
-  var gy=groundH(x,z);
+  var gy=groundH(x,z),gMin=gy;
+  [[-1.7,-0.9],[1.7,-0.9],[-1.7,0.9],[1.7,0.9]].forEach(function(o){
+    var p=rotPt(x,z,o[0],o[1],ry);gMin=Math.min(gMin,groundH(p[0],p[1]));
+  });
+  b.box(3.6,(gy+0.12)-(gMin-0.8),2.0,0xb8ab94,x,((gy+0.12)+(gMin-0.8))/2,z,ry); /* chabutra zameen tak */
   b.box(3.2,1.05,1.5,0x8a5a33,x,gy+0.55,z,ry);
   [[-1.5,-0.7],[1.5,-0.7],[-1.5,0.7],[1.5,0.7]].forEach(function(o){
     var p=rotPt(x,z,o[0],o[1],ry);b.cyl(0.06,0.06,2.7,0x5d3a1e,p[0],gy+1.35,p[1],6);
@@ -8093,11 +8307,14 @@ function normalHouse(o){
   var x=o.x,z=o.z,ry=o.ry||0,w=o.w||7.6,d=o.d||6.6,floors=o.floors||1;
   var h=floors*3.15;
   /* ghar ki asal ghumavdar jagah ki unchai naapo (kone + beech) */
-  var _fp=[[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2],[0,0],[0,-d/2],[0,d/2]];
   var _gMin=1e9,_gMax=-1e9;
   function _measure(){_gMin=1e9;_gMax=-1e9;
-    _fp.forEach(function(c){var p=rotPt(x,z,c[0],c[1],ry),g=groundH(p[0],p[1]);
-      if(g<_gMin)_gMin=g;if(g>_gMax)_gMax=g;});}
+    /* poori jagah ki jaali naapo: kone ke beech ki dhalaan bhi pakdi jaye,
+       warna ek kinara hawa me latka reh jaata tha */
+    for(var fx=-1;fx<=1;fx+=0.5)for(var fz=-1;fz<=1;fz+=0.5){
+      var p=rotPt(x,z,fx*(w/2+0.6),fz*(d/2+0.6),ry),g=groundH(p[0],p[1]);
+      if(g<_gMin)_gMin=g;if(g>_gMax)_gMax=g;
+    }}
   _measure();
   /* SADAK SAFAI NIYAM (audit me ghar sadak ke beech mile the): ghar
      sadak centre se itna door rahe ki deewar sadak kinare se bahar ho.
@@ -8111,7 +8328,7 @@ function normalHouse(o){
   var gy=_gMax-0.12; /* dhalaan par unchi neev */
   var wlH=waterLevelAt(x,z);
   if(_gMax<wlH+0.18)return gy; /* poora ghar paani me hota: wahan ghar hi nahi */
-  var _foundBot=Math.max(Math.min(gy-3.9,_gMin-1.4),gy-4.2); /* neev ki lambi deewar nahi */
+  var _foundBot=_gMin-1.6; /* neev hamesha sabse neechi zameen ke neeche tak: ghar hawa me kabhi nahi */
   if(gy<wlH+0.3)gy=wlH+0.55; /* kinare wala ghar paani se upar */
   var _hPick=Math.abs(Math.round(x*13.7+z*7.3));
   var wallB=HB[o.wall||'plaster'],
@@ -8140,7 +8357,12 @@ function normalHouse(o){
   }
   function cy(b,rt,rb,hh,c,lx,ly,lz,seg){var p=L(lx,lz);b.cyl(rt,rb,hh,c,p[0],gy+ly,p[1],seg||10);}
   function sp(b,r,c,lx,ly,lz,sx,sy,sz){var p=L(lx,lz);b.sph(r,c,p[0],gy+ly,p[1],sx,sy,sz);}
-  /* neev: patthar ki, dhalaan par bhi ghar tika rahe */
+  /* neev: patthar ki, do seedhi-daar hisse — dhalaan par bhi ghar tika
+     rahe, neeche wala chauda hissa retaining terrace jaisa lage */
+  (window.__houseAudit=window.__houseAudit||[]).push(
+    {x:Math.round(x),z:Math.round(z),gy:+gy.toFixed(2),
+     gMin:+_gMin.toFixed(2),gMax:+_gMax.toFixed(2),foundBot:+_foundBot.toFixed(2)});
+  bx(HB.stone,w+1.9,(gy+0.1)-_foundBot,d+1.9,0xb8ab94,0,((gy+0.1)+_foundBot)/2-gy,0);
   bx(HB.stone,w+0.7,(gy+0.65)-_foundBot,d+0.7,0xcac0ae,0,((gy+0.65)+_foundBot)/2-gy,0); /* neev dhalaan ke neeche tak: ghar hawa me nahi latkega */
   bx(HB.plain,w+0.26,0.72,d+0.26,o.plinth||0x8d8578,0,0.36,0);
   bx(wallB,w,h,d,wallC,0,0.35+h/2,0);
@@ -8844,10 +9066,7 @@ yield; /* browser ko saans: paint + input */
   var sand=new THREE.Mesh(new THREE.RingGeometry(8.8,11.6,30),texMat(0xffffff,TEX.sand,1));
   sand.rotation.x=-Math.PI/2;sand.position.set(-196,0.07,44);scene.add(sand);
   function fall(x,z,w2,h2,ry){
-    var m=new THREE.Mesh(new THREE.PlaneGeometry(w2,h2),
-      new THREE.MeshStandardMaterial({map:window.__fallTex,transparent:true,opacity:0.92,roughness:0.1,
-        envMapIntensity:1.1,emissive:0xbfe6f5,emissiveMap:window.__fallTex,emissiveIntensity:0.8,side:THREE.DoubleSide}));
-    m.position.set(x,h2/2+0.1,z);m.rotation.y=ry;scene.add(m);
+    window.makeWaterfall(x,z,h2+0.1,0.16,w2,ry);
   }
   fall(-200.5,44,6.4,13.6,Math.PI/2);
   fall(-201.5,50.5,2.6,10.5,Math.PI/2);
@@ -8897,10 +9116,7 @@ window.__koi=[];window.__petals=null;window.__crows=[];
     b.rock(r[2],0x8d8578,r[0],r[3],r[1],1,0.9,1,rnd()*3);
     collide(r[0],r[1],r[2]*0.8,r[3]+r[2]*0.8);
   });
-  var fall=new THREE.Mesh(new THREE.PlaneGeometry(2.4,4.6),
-    new THREE.MeshStandardMaterial({map:window.__fallTex,transparent:true,opacity:0.9,roughness:0.1,
-      emissive:0xbfe6f5,emissiveMap:window.__fallTex,emissiveIntensity:0.8,side:THREE.DoubleSide}));
-  fall.position.set(-160.5,2.4,180.5);fall.rotation.y=0.85;scene.add(fall);
+  window.makeWaterfall(-160.5,180.5,4.7,0.16,2.4,0.85);
   /* temple (shape grammar: chaukor base -> stambh -> parat-dar tile chhat) */
   var tx=-164,tz=148,tgy=groundH(tx,tz);
   b.box(17,1.1,14,0x9b958a,tx,tgy+0.55,tz);
@@ -8948,10 +9164,7 @@ window.__koi=[];window.__petals=null;window.__crows=[];
     b.rock(r[2],i%2?0x857f70:0x8d8578,r[0],r[3],r[1],1,1.3,1,rnd()*3);
     collide(r[0],r[1],r[2]*0.72,r[3]+r[2]);
   });
-  var bigFall=new THREE.Mesh(new THREE.PlaneGeometry(5.2,16.5),
-    new THREE.MeshStandardMaterial({map:window.__fallTex,transparent:true,opacity:0.9,roughness:0.1,
-      emissive:0xbfe6f5,emissiveMap:window.__fallTex,emissiveIntensity:0.8,side:THREE.DoubleSide}));
-  bigFall.position.set(-178.5,8.2,152);bigFall.rotation.y=Math.PI/2;scene.add(bigFall);
+  window.makeWaterfall(-178.5,152,16.4,0.16,5.2,Math.PI/2);
   var vMist=new THREE.Mesh(new THREE.PlaneGeometry(64,46),
     new THREE.MeshBasicMaterial({map:glowTex,color:0xf2e8ee,transparent:true,opacity:0.14,depthWrite:false}));
   vMist.rotation.x=-Math.PI/2;vMist.position.set(-152,1.7,166);vMist.renderOrder=4;scene.add(vMist);
@@ -9403,20 +9616,8 @@ yield; /* browser ko saans: paint + input */
   makeBoat(1122,694,-1.2,0x37a855);
   b.build();
 
-  /* --- barf nadi ka paani (chunked discs) --- */
-  var riverPts2=[];
-  for(var ri2=0;ri2<BARF_RIVER.length-1;ri2++){
-    var ra=BARF_RIVER[ri2],rb=BARF_RIVER[ri2+1];
-    var rlen=Math.hypot(rb[0]-ra[0],rb[1]-ra[1]),rsteps=Math.max(2,Math.round(rlen/4));
-    for(var rs=0;rs<rsteps;rs++)
-      riverPts2.push({x:ra[0]+(rb[0]-ra[0])*rs/rsteps,z:ra[1]+(rb[1]-ra[1])*rs/rsteps});
-  }
-  riverPts2=riverPts2.filter(function(p){return roadDist(p.x,p.z)>5.4;}); /* paani sadak par nahi, culvert ke neeche se */
-  var rwatGeo=scaleUV(new THREE.CircleGeometry(3.5,14),1.2,1.2);rwatGeo.rotateX(-Math.PI/2);
-  instancedChunked(rwatGeo,waterMat,riverPts2,function(p,d){
-    d.rotation.set(0,0,0);d.quaternion.identity();d.scale.set(1,1,1.3);
-    d.position.set(p.x,groundH(p.x,p.z)+0.45,p.z);
-  },false,170);
+  /* --- barf nadi ka paani: judi patti, disc tukde nahi --- */
+  window.riverRibbon(BARF_RIVER,3.4);
 
   /* --- jungle: ped/jhaadi/ghaas/patthar, chunked + LOD --- */
   var clear2=[[880,486,52],[795,625,58],[1015,745,42],[888,802,46],[935,845,40],
@@ -9580,12 +9781,17 @@ yield; /* browser ko saans: paint + input */
       if(Math.hypot(tx-705,tz+705)<62)continue; /* mandir ilaaka saaf */
       var ty=groundH(tx,tz);
       if(ty<2.5)continue;
-      var segL=2*Math.PI*rr/56*0.84;
+      var segL=2*Math.PI*rr/56*0.98; /* tukde mile hue, beech me jaali-gap nahi */
       /* khet zameen se chipka (drape): dhalaan par kinara hawa me nahi,
-         gaadi/character khet ke upar chalenge, andar nahi ghusenge */
-      drapePatch(b,tx,tz,segL,7.6,-ang+Math.PI/2,tcols[(ring+ai)%5],0.055,3,2);
-      drapePatch(b,tx+Math.cos(ang)*3.9,tz+Math.sin(ang)*3.9,segL,0.9,
-        -ang+Math.PI/2,0x8a7a5a,0.15,3,1); /* patthar ki neechi med */
+         gaadi/character khet ke upar chalenge, andar nahi ghusenge.
+         Rang har tukde par halka alag (hash se) — ek-si jaali nahi. */
+      var thash=Math.abs(Math.sin(tx*12.9898+tz*78.233)*43758.5453)%1;
+      var tcol=new THREE.Color(tcols[(ring+ai)%5])
+        .offsetHSL((thash-0.5)*0.02,0,(thash-0.5)*0.07).getHex();
+      drapePatch(b,tx,tz,segL,8.4,-ang+Math.PI/2,tcol,0.055,3,2);
+      if(thash>0.28) /* med har jagah ek-si lakeer nahi, kahin-kahin */
+        drapePatch(b,tx+Math.cos(ang)*4.1,tz+Math.sin(ang)*4.1,segL*0.92,0.8,
+          -ang+Math.PI/2,0x8a7a5a,0.13,3,1); /* patthar ki neechi med */
     }
   }
 
@@ -10103,24 +10309,12 @@ yield; /* browser ko saans: paint + input */
 
   b.build();
 
-  /* --- nadi ka paani + chhota jharna --- */
-  var riverPts=[];
-  for(var ri=0;ri<UK_RIVER.length-1;ri++){
-    var ra=UK_RIVER[ri],rb=UK_RIVER[ri+1];
-    var rlen=Math.hypot(rb[0]-ra[0],rb[1]-ra[1]),rsteps=Math.max(2,Math.round(rlen/4));
-    for(var rs=0;rs<rsteps;rs++)
-      riverPts.push({x:ra[0]+(rb[0]-ra[0])*rs/rsteps,z:ra[1]+(rb[1]-ra[1])*rs/rsteps});
-  }
-  riverPts=riverPts.filter(function(p){return roadDist(p.x,p.z)>5.4;}); /* paani sadak par nahi */
-  var rwatGeo=scaleUV(new THREE.CircleGeometry(3.5,14),1.2,1.2);rwatGeo.rotateX(-Math.PI/2);
-  instancedChunked(rwatGeo,waterMat,riverPts,function(p,d){
-    d.rotation.set(0,0,0);d.quaternion.identity();d.scale.set(1,1,1.3);
-    d.position.set(p.x,groundH(p.x,p.z)+0.45,p.z);
-  },false,170);
-  var fallY=groundH(1072,-662);
-  var fall=new THREE.Mesh(new THREE.PlaneGeometry(5.5,11),
-    new THREE.MeshStandardMaterial({color:0xbfe6f5,map:window.__fallTex,transparent:true,opacity:0.85,roughness:0.15,side:THREE.DoubleSide,depthWrite:false}));
-  fall.position.set(1072,fallY+4.6,-662);fall.rotation.y=0.9;fall.renderOrder=3;scene.add(fall);
+  /* --- nadi ka paani (judi patti) + chattan se chipka jharna --- */
+  window.riverRibbon(UK_RIVER,3.4);
+  /* jharna dhalaan ke upar wale hisse par (neeche kinara samtal hai,
+     wahan chaadar hawa me latki lagti thi) */
+  window.makeWaterfall(1022,-758,
+    groundH(1013,-769)+1.2,groundH(1031,-747)+0.5,5.6,0.65);
 
   /* --- devdaar jungle: chunked instanced, sadak/ghar/khet se door --- */
   var clearUK=[[862,-480,46],[900,-790,58],[982,-744,18],[922,-830,16],[705,-705,60],
@@ -14198,12 +14392,9 @@ var MEGA={cx:-980,cz:-700,gy:2.6,
       strip.position.set((a[0]+b[0])/2,(y0+y1)/2,(a[1]+b[1])/2);
       scene.add(strip);
     }
-    /* jharna: pahaad ki dhalaan se girta paani */
-    var fall=new THREE.Mesh(new THREE.PlaneGeometry(7,26),
-      new THREE.MeshStandardMaterial({color:0xcfeefb,transparent:true,opacity:0.82,
-        roughness:0.15,side:THREE.DoubleSide,emissive:0x9fd4ee,emissiveIntensity:0.25}));
-    fall.position.set(-1236,groundH(-1245,-955)+11,-948);
-    fall.rotation.y=0.7;fall.rotation.x=0.28;scene.add(fall);
+    /* jharna: pahaad ki dhalaan se girta paani, chattan se chipka */
+    window.makeWaterfall(-1236,-948,
+      groundH(-1245,-955)+16,groundH(-1228,-940)+0.5,7,0.7);
     for(var t2=0;t2<26;t2++){
       var a2=mr()*6.28,r2=30+mr()*22;
       var x=-1130+Math.cos(a2)*r2,z=-750+Math.sin(a2)*r2;
@@ -15260,7 +15451,7 @@ yield; /* browser ko saans: paint + input */
          beech deewar nahi aayegi (mandir merge par car atakti thi) */
       var railGap=(A.d<=trimS-1||B.d>=total-trimE+1);
       if(!railGap){
-        var gaps=[[-730,-300,17],[690,-628,34],[-544,122,17],[278,724,17],[672,548,17],[-650,-700,20]];
+        var gaps=[[-730,-300,17],[690,-628,19],[-544,122,17],[278,724,17],[672,548,17],[-650,-700,20]];
         for(var gi3=0;gi3<gaps.length;gi3++)
           if(Math.hypot(mx-gaps[gi3][0],mz-gaps[gi3][1])<gaps[gi3][2]){railGap=true;break;}
       }
@@ -15278,7 +15469,7 @@ yield; /* browser ko saans: paint + input */
       /* bandh (embankment): dhalaan wala kinara, mitti-ghaas ka —
          pul sadak se juda dikhe, concrete ki seedhi nahi */
       if(gnd>0.55&&my-gnd<3.2&&my-gnd>0.25&&!roadBelowAt(mx,mz,my)){ /* bandh sirf asal zameen par, paani par hari deewar nahi */
-        var topW=5.7,botW=7.6;
+        var topW=5.7,botW=5.7+1.9+(my-gnd)*1.4; /* naram bandh-dhalaan */
         var corners=[
           [mx+px*topW,my-0.3,mz+pz*topW],[mx-px*topW,my-0.3,mz-pz*topW],
           [mx-px*botW,gnd-0.6,mz-pz*botW],[mx+px*botW,gnd-0.6,mz+pz*botW]];
@@ -15337,11 +15528,11 @@ yield; /* browser ko saans: paint + input */
     });
   }
   /* 1) Nayi City -> Uttarakhand (upar wali lakeer) */
-  buildBridge([[205,-720,2.55],[300,-722,5.4],[430,-712,7.2],[555,-690,7.2],[630,-662,5.2],[690,-628,2.95]],0x2e7d6b,16,48);
+  buildBridge([[205,-720,2.55],[300,-722,5.4],[430,-712,7.2],[555,-690,7.2],[630,-662,5.2],[690,-628,2.95]],0x2e7d6b,16,20);
   bridgeStyle([[205,-720,2.55],[300,-722,5.4],[430,-712,7.2],[555,-690,7.2],[630,-662,5.2],[690,-628,2.95]],'girder',0x2e7d6b,5.5); /* arch pasli merge par sadak ke beech utarti thi, car atakti thi: girder, sadak poori khuli */
   /* 1b) SHIV MANDIR flyover: mandir ke PEECHE se ghumkar neeche wale
         flyover ke jod par — deck, railing, khambhe sab ke saath */
-  buildBridge([[730,-708,19.2],[756,-752,18.4],[720,-822,16.0],[652,-838,13.2],[596,-796,10.4],[606,-738,8.6],[632,-700,6.8],[662,-664,4.6],[690,-628,2.95]],0xe07b39,16,48);
+  buildBridge([[730,-708,19.2],[756,-752,18.4],[720,-822,16.0],[652,-838,13.2],[596,-796,10.4],[606,-738,8.6],[632,-700,6.8],[662,-664,4.6],[690,-628,2.95]],0xe07b39,16,20);
   bridgeStyle([[730,-708,19.2],[756,-752,18.4],[720,-822,16.0],[652,-838,13.2],[596,-796,10.4],[606,-738,8.6],[632,-700,6.8],[662,-664,4.6],[690,-628,2.95]],'girder',0xe07b39,5.5);
   /* 2) Uttarakhand -> Mainland uttar-purab: X ke NEECHE wala pul (pehle banao,
         taaki flyover ke khambhe isse bach kar khade hon) */
@@ -15473,6 +15664,164 @@ yield; /* browser ko saans: paint + input */
   makeSign(684,512,-2.3,'← BEACH • TOWN');
   makeSign(268,712,1.1,'BARF DWEEP →');
   makeSign(668,828,-2.0,'← MARUSTHAL');
+  /* ===== DECK-GAP COMPLETION (poora map jaanch) =====
+     Kai pul apni sadak ke beech me khatm ho jaate the: deck merge par
+     ruk gaya, aage ki design-unchai wali sadak paani/naali ke upar bina
+     deck ke thi, ribbon wahan skip ho jaati thi — gaadi seedha paani me
+     girti thi aur deck ke tukde hawa me latke dikhte the (Mandir Bazaar
+     screenshot). Ab har route scan hota hai: jahan design sadak zameen
+     se 1.55m+ unchi hai aur wahan pehle se koi deck nahi hai, wahan
+     poora deck (satah, kinara, railing, khambhe) ban jaata hai. */
+  (function deckGapCompletion(){
+    /* maujooda deck ka grid: covered jaanch tez rahe */
+    var grid={};
+    function gridAdd(r){
+      var x0=Math.floor((Math.min(r.x1,r.x2)-8)/32),x1=Math.floor((Math.max(r.x1,r.x2)+8)/32);
+      var z0=Math.floor((Math.min(r.z1,r.z2)-8)/32),z1=Math.floor((Math.max(r.z1,r.z2)+8)/32);
+      for(var gx=x0;gx<=x1;gx++)for(var gz=z0;gz<=z1;gz++){
+        var k=gx+','+gz;(grid[k]=grid[k]||[]).push(r);
+      }
+    }
+    deckRamps.forEach(gridAdd);
+    function covered(x,z,h){
+      var cell=grid[Math.floor(x/32)+','+Math.floor(z/32)];
+      if(!cell)return false;
+      for(var i=0;i<cell.length;i++){
+        var r=cell[i],vx=r.x2-r.x1,vz=r.z2-r.z1,L2=vx*vx+vz*vz;
+        var t=L2?Math.max(0,Math.min(1,((x-r.x1)*vx+(z-r.z1)*vz)/L2)):0;
+        var px=r.x1+vx*t,pz=r.z1+vz*t;
+        if(Math.hypot(x-px,z-pz)<6.8&&Math.abs((r.h1+(r.h2-r.h1)*t)-h)<1.35)
+          return true;
+      }
+      return false;
+    }
+    var built=0;
+    function buildRun(samples,w){
+      if(samples.length<2)return;
+      var HW=Math.min(5.5,Math.max(3.9,w+0.7));
+      deckRibbon(rb,0xffffff,samples,[-HW+0.7,-(HW-0.7)/2,0,(HW-0.7)/2,HW-0.7],
+        [0.1,0.1,0.1,0.1,0.1],false);
+      deckRibbon(sb,0xb8b2a4,samples,[-HW,-HW+0.7],[0.08,0.08],false);
+      deckRibbon(sb,0xb8b2a4,samples,[HW-0.7,HW],[0.08,0.08],false);
+      deckRibbon(sb,0x8d8578,samples,[-HW,HW],[-0.72,-0.72],true);
+      [-HW,HW].forEach(function(off){
+        var pos=[],nor=[],uv=[],idx=[];
+        samples.forEach(function(sm,i){
+          var prev=samples[Math.max(0,i-1)],next=samples[Math.min(samples.length-1,i+1)];
+          var dx=next.x-prev.x,dz=next.z-prev.z,L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
+          var px=dz,pz=-dx,sgn=off>0?1:-1;
+          pos.push(sm.x+px*off,sm.h+0.08,sm.z+pz*off,sm.x+px*off,sm.h-0.72,sm.z+pz*off);
+          nor.push(px*sgn,0,pz*sgn,px*sgn,0,pz*sgn);
+          uv.push(sm.d/2.4,0,sm.d/2.4,0.4);
+          if(i>0){var a2=(i-1)*2;
+            if(sgn>0)idx.push(a2,a2+2,a2+1,a2+1,a2+2,a2+3);
+            else idx.push(a2,a2+1,a2+2,a2+1,a2+3,a2+2);}
+        });
+        var geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));
+        geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nor),3));
+        geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(uv),2));
+        geo.setIndex(idx);
+        sb.pushTransformed(geo.toNonIndexed(),0x9b958a);
+      });
+      [-0.38,0.38].forEach(function(off){
+        deckRibbon(sb,0xffd94d,samples,[off-0.11,off+0.11],[0.135,0.135],false);
+      });
+      var nextPillar=samples[0].d+16;
+      for(var si=0;si<samples.length-1;si++){
+        var A=samples[si],B=samples[si+1];
+        var ramp={x1:A.x,z1:A.z,x2:B.x,z2:B.z,w:HW*2+1.6,h1:A.h,h2:B.h};
+        deckRamps.push(ramp);gridAdd(ramp);
+        addBridgeRail(A.x,A.z,A.h,B.x,B.z,B.h,HW-0.35,4,4);
+        var segLen=Math.hypot(B.x-A.x,B.z-A.z);
+        var ang=Math.atan2(B.x-A.x,B.z-A.z);
+        var pitch=-Math.atan2(B.h-A.h,segLen);
+        var px=Math.cos(ang),pz=-Math.sin(ang);
+        var mx=(A.x+B.x)/2,mz=(A.z+B.z)/2,my=(A.h+B.h)/2;
+        var subLen=segLen+0.35,gnd=groundH(mx,mz);
+        /* railing: jod ke bilkul paas khuli, baaki poori — kinare se
+           gaadi paani/naali me nahi giregi */
+        var nearMerge=Math.hypot(mx-690,mz+628)<15;
+        if(!nearMerge)[-(HW-0.35),HW-0.35].forEach(function(off){
+          boxQ(sb,0.64,1.14,subLen,0xd8d2c4,mx+px*off,my+0.64,mz+pz*off,ang,pitch);
+          boxQ(sb,0.78,0.2,subLen,0x2e7d6b,mx+px*off,my+1.3,mz+pz*off,ang,pitch);
+        });
+        /* bandh ya khambha: deck kabhi hawa me latka nahi */
+        if(gnd>0.55&&my-gnd<3.2&&my-gnd>0.25&&!roadBelowAt(mx,mz,my)){
+          var topW=HW+0.2,botW=HW+2.1+(my-gnd)*1.4;
+          var corners=[[mx+px*topW,my-0.3,mz+pz*topW],[mx-px*topW,my-0.3,mz-pz*topW],
+            [mx-px*botW,gnd-0.6,mz-pz*botW],[mx+px*botW,gnd-0.6,mz+pz*botW]];
+          var dirx=Math.sin(ang),dirz=Math.cos(ang),hl=segLen/2+0.2;
+          var pos2=[],nor2=[],uv2=[],idx2=[];
+          corners.forEach(function(cn,ci){
+            var cn2=corners[(ci+1)%4],base=pos2.length/3;
+            pos2.push(cn[0]-dirx*hl,cn[1],cn[2]-dirz*hl,cn[0]+dirx*hl,cn[1],cn[2]+dirz*hl,
+              cn2[0]+dirx*hl,cn2[1],cn2[2]+dirz*hl,cn2[0]-dirx*hl,cn2[1],cn2[2]-dirz*hl);
+            for(var q=0;q<4;q++){nor2.push(0,1,0);uv2.push(q,ci);}
+            idx2.push(base,base+1,base+2,base,base+2,base+3);
+          });
+          var geo2=new THREE.BufferGeometry();
+          geo2.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos2),3));
+          geo2.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nor2),3));
+          geo2.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(uv2),2));
+          geo2.setIndex(idx2);geo2.computeVertexNormals();
+          sb.pushTransformed(geo2.toNonIndexed(),0x7d8f57);
+        }
+        if(A.d>=nextPillar){
+          nextPillar=A.d+34;
+          if(my-gnd>3.2||(gnd<=0.55&&my-gnd>1.5)){
+            var clear=true;
+            [-(HW-0.95),HW-0.95].forEach(function(off){
+              if(roadBelowAt(mx+px*off,mz+pz*off,my))clear=false;
+            });
+            if(clear){
+              [-(HW-0.95),HW-0.95].forEach(function(off){
+                var ph=my-gnd+0.85;
+                sb.cyl(1.15,1.45,ph,0x8d8578,mx+px*off,gnd-1.6+ph/2,mz+pz*off,11);
+                collide(mx+px*off,mz+pz*off,1.5,my-0.8);
+              });
+              boxQ(sb,HW*2-0.8,0.8,1.7,0x9b958a,mx,my-1.18,mz,ang,0);
+              var platY=gnd<0.55?0.34:gnd+0.22;
+              boxQ(sb,HW*2+0.8,0.72,4.8,0xa8a094,mx,platY,mz,ang,0);
+              boxQ(sb,HW*2+1.6,0.4,5.6,0x8d8578,mx,platY-0.42,mz,ang,0);
+            }
+          }
+        }
+      }
+      built++;
+    }
+    ROUTES.forEach(function(route){
+      var hasH=route.pts.some(function(p){return p[2]!==undefined;});
+      if(!hasH)return;
+      var samples=resampleRoute(route.pts,3.2);
+      var run=null;
+      function flush(endIdx){
+        if(!run)return;
+        /* siro par 2 sample aur jodo taaki deck purani sadak/deck se
+           bina kinare ke mile */
+        var s0=Math.max(0,run.start-2),s1=Math.min(samples.length-1,endIdx+2);
+        var part=samples.slice(s0,s1+1).filter(function(sm){return sm.h!==undefined;});
+        if(part.length>=3)buildRun(part,route.w||3.35);
+        run=null;
+      }
+      samples.forEach(function(sm,i){
+        var gap=sm.h!==undefined?sm.h-groundH(sm.x,sm.z):-99;
+        var need=sm.h!==undefined&&gap>1.12&&!covered(sm.x,sm.z,sm.h);
+        if(need&&!run)run={start:i};
+        if(!need&&run)flush(i-1);
+      });
+      if(run)flush(samples.length-1);
+    });
+    /* merge jodon par gol apron: teen deck ke beech wedge-gap nahi,
+       gaadi mudte hue kinare se neeche nahi giregi */
+    [[690,-628,2.95,9.5],[-650,-700,2.7,9],[-730,-300,10.5,8.5],
+     [278,724,3.3,8.5],[672,548,3.4,8]].forEach(function(mg){
+      sb.cyl(mg[3],mg[3]+0.5,0.55,0x8d8578,mg[0],mg[2]-0.28,mg[1],30);
+      sb.cyl(mg[3]-0.4,mg[3]-0.4,0.14,0x4a4f55,mg[0],mg[2]+0.05,mg[1],30);
+      deckCircles.push({x:mg[0],z:mg[1],r:mg[3],h:mg[2]+0.1});
+    });
+    window.__deckGapsBuilt=built;
+  })();
   sb.build();rb.buildTex(TEX.asphalt,0.92);
 })();
 
@@ -22301,7 +22650,7 @@ function tick(){
             if(wNew<=-100)return false;
             if(deckH(jnx,jnz,vehRefY)>=wNew)return false; /* pul deck par hai: paani neeche hai */
             var newDepth=wNew-jgNew;
-            if(newDepth<=1.02)return false; /* pahiya/ghutna: chalegi */
+            if(newDepth<=0.58)return false; /* pahiya tak: chalegi, usse gehra nahi ghusegi */
             var wCur=waterLevelAt(vehGroup.position.x,vehGroup.position.z);
             var curDepth=wCur<=-100?0:wCur-standH(vehGroup.position.x,
               vehGroup.position.z,vehRefY);
@@ -22330,8 +22679,23 @@ function tick(){
           }
         }
         /* pul ki railing (ek hi system saare pulon ke liye): kinare se
-           neeche nahi giregi, takrane par disha seedhi hogi, paltegi nahi */
-        var railHit=applyBridgeRails(vehGroup.position,1.0);
+           neeche nahi giregi, takrane par disha seedhi hogi, paltegi nahi.
+           Margin car ki aadhi chaudaai + railing ki motai se zyada hai:
+           pehle margin 1.0 tha, aadhi car railing ke ANDAR ghusi dikhti
+           thi. Aage-peeche ke hisse bhi check hote hain (mod par naak/
+           poonchh railing me nahi ghusegi). */
+        var railHit=applyBridgeRails(vehGroup.position,1.5);
+        [vehProbeOff,-vehProbeOff].forEach(function(off2){
+          var probe={x:vehGroup.position.x+jfx0*off2,
+            y:vehGroup.position.y,z:vehGroup.position.z+jfz0*off2};
+          var px0=probe.x,pz0=probe.z;
+          var hit2=applyBridgeRails(probe,1.5);
+          if(hit2){
+            vehGroup.position.x+=probe.x-px0;
+            vehGroup.position.z+=probe.z-pz0;
+            if(!railHit)railHit=hit2;
+          }
+        });
         if(railHit&&Math.abs(jeepSpeed)>1.5){
           var railAng=railHit.ang;
           if(Math.abs(angDiff(railAng+Math.PI,jeepHeading))<
