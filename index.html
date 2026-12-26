@@ -35,6 +35,10 @@
   .moodbtn:active{transform:scale(.96)}
   .moodbtn.sel{background:#fff;color:#16324a;border-color:#fff;text-shadow:none;box-shadow:0 6px 18px rgba(255,255,255,.35)}
   .moodDot{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:inset 0 -2px 3px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.3)}
+  /* BAARISH overlays: color grade + condensation (kinaron par bhaap) + droplet trails */
+  #rainGrade{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;mix-blend-mode:soft-light;background:linear-gradient(180deg,rgba(34,86,100,.95),rgba(18,42,56,.6) 55%,rgba(72,54,34,.55))}
+  #rainVeil{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(214,230,240,.34) 80%,rgba(228,240,248,.74) 100%);backdrop-filter:blur(3.5px);-webkit-backdrop-filter:blur(3.5px);-webkit-mask-image:radial-gradient(ellipse at center,transparent 54%,#000 90%);mask-image:radial-gradient(ellipse at center,transparent 54%,#000 90%)}
+  #rainDrops{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;width:100%;height:100%}
   .iconbtn{width:54px;height:54px;min-height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(16,24,20,.66);color:#fff;font-size:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 6px 16px rgba(0,0,0,.35)}
   .iconbtn:active{transform:scale(.93)}
   .iconbtn svg{width:36px;height:36px;flex:none}
@@ -498,8 +502,10 @@
     <button class="moodbtn" data-mood="1" aria-pressed="false"><span class="moodDot" style="background:linear-gradient(180deg,#2d3f7a,#ff9c5a)"></span>Golden Hour</button>
     <button class="moodbtn" data-mood="2" aria-pressed="false"><span class="moodDot" style="background:linear-gradient(180deg,#6c9bc7,#dcebf5)"></span>Morning Mist</button>
     <button class="moodbtn" data-mood="3" aria-pressed="false"><span class="moodDot" style="background:linear-gradient(180deg,#060d20,#9ec4ff)"></span>Moonlit Night</button>
+    <button class="moodbtn" data-mood="4" aria-pressed="false" style="grid-column:1/-1"><span class="moodDot" style="background:linear-gradient(180deg,#3d4c5c,#93a7b4)"></span>🌧️ Rain</button>
   </div>
 </div>
+<div id="rainGrade"></div><div id="rainVeil"></div><canvas id="rainDrops"></canvas>
 <div id="pauseMenu" role="dialog" aria-label="Pause menu">
   <div id="pauseCard">
     <div id="pauseTitle">⏸ PAUSED</div>
@@ -564,6 +570,7 @@
         <button class="toolsBtn" data-tools-time="1">🌅 Golden</button>
         <button class="toolsBtn" data-tools-time="2">🌫 Mist</button>
         <button class="toolsBtn" data-tools-time="3">🌙 Night</button>
+        <button class="toolsBtn" data-tools-time="4">🌧️ Rain</button>
       </div>
     </div>
   </div>
@@ -2141,10 +2148,10 @@ var pads=[[0,-18,32],[46,12,26],[-42,-4,15],[-30,-48,15],[28,-44,14],[-6,-92,22]
   [862,-462,42,2.2],[900,-790,54,44],[982,-744,16,30],[705,-705,54,20], /* UTTARAKHAND DWEEP + mandir plateau */
   [-1330,-1030,34,66.5], /* Mega viewpoint summit: sadak sira samtal */
   [-380,10,46,2.0],[-760,-30,205,2.2],[-590,30,66,2.2],[-745,180,98,2.0],[-892,127,74,2.2],[-930,-150,72,2.4],[-760,265,115,2.0], /* COLLEGE DWEEP */
-  [60,218,42,2.2],[60,445,52,2.3],[30,600,58,2.6],[-140,522,72,2.6],[170,800,44,21.5],[-120,640,34,2.0],[55,875,44,2.2], /* MARUSTHAL DWEEP: kinara + bazaar + factory + kila + nakhlistan + dakshin kinara */
+  [60,218,42,2.2],[55,578,36,2.45],[395,758,38,3.3], /* SAMUNDAR PUL: beech wala chowk-dweep + Barf jod (registan gaya) */
   /* naye bade pulon ke kinare: landing samtal, pul sadak se bina jhatke mile */
   [690,-628,46,2.8],[745,-270,42,1.7],[712,-552,42,2.6],[172,-348,42,0.6],
-  [-340,-122,42,0.6],[-262,638,42,2.2],[-62,458,42,2.7],[675,522,42,3.2],
+  [-340,-122,42,0.6],[-262,638,42,2.2],[675,522,42,3.2],
   [-540,20,44,2.25],[-544,122,36,2.25], /* College gate chowk + flyover utrai samtal */
   [278,724,42,3.0],[660,840,42,3.2],
   [1245,915,54,2.2],[1400,900,122,2.7],[1520,900,132,3.0],[1490,700,56,7.5],
@@ -2225,11 +2232,8 @@ var ROUTES=[
  {t:'a',pts:[[58,142],[59,175],[60,208]]},                                                            /* colony -> dakshin kinara (naye pul tak) */
  {t:'d',w:2.6,pts:[[21,58],[8,62],[-12,70],[-32,82],[-50,98]]},                                       /* PHOOL BAGH pagdandi: mohalla sadak -> phool khet -> hawa chakki */
  {t:'d',w:2.4,pts:[[27,80],[40,66],[50,54]]},                                                         /* PHOOL BAGH purab pagdandi: gazebo tak */
- {t:'a',pts:[[60,208,1.0],[60,232,1.65],[60,300,6.4],[60,372,6.4],[60,440,2.05],[52,505],[24,562],[30,600]]},                       /* naya pul -> MARUSTHAL DWEEP -> bazaar */
- {t:'a',pts:[[30,600],[0,592],[-40,588],[-88,558],[-112,552],[-132,561],[-150,557],[-150,538]]}, /* bazaar -> khule maidan ki sadak -> nadi pul -> FACTORY ke khule gate se seedha andar yard tak */
- {t:'d',pts:[[30,600],[0,618],[-32,618],[-80,634]]},                                                         /* bazaar -> NAKHLISTAN */
- {t:'d',pts:[[30,600],[105,655],[72,702],[152,716],[98,756],[166,776],[138,780],[124,798],[152,800]]},                  /* bazaar -> RET KILA ghumavdar chadhai (paschim gate) */
- {t:'d',pts:[[30,600],[46,692],[28,792],[55,872]]},                                                  /* bazaar -> dakshin kinara (teelon ke beech se) */
+ {t:'a',w:4.8,pts:[[60,208,1.0],[60,262,3.2],[60,345,4.6],[58,445,3.4],[56,520,2.7],[55,578,2.5]]},   /* KAALI LINE ROAD (uttar-dakshin): Mohalla -> samundar causeway -> beech wala chowk */
+ {t:'a',w:4.8,pts:[[-262,638,2.6],[-190,618,2.5],[-90,596,2.5],[55,578,2.5],[190,584,2.5],[300,616,2.7],[362,690,3.1],[395,758,3.4]]}, /* KAALI LINE ROAD (purab-paschim): Khaas Pul/College taraf -> chowk -> Barf Dweep jod */
  {t:'a',pts:[[36,-180],[24,-272],[8,-326,0.4],[0,-358,1.25],[0,-430,6.8],[0,-500,6.8],[0,-562,2.45],[0,-620,2.45]]}, /* viewpoint -> naya pul (deck unchai design me bhi) -> NAYI CITY */
  /* ===== NAYE BADE PUL: saare dweep ek dusre se jude (map par kheenchhi lakeeron jaise).
     w:4.8 = chaudi sadak. Teesra number = pul ki design unchai.
@@ -2239,10 +2243,10 @@ var ROUTES=[
  {t:'a',w:4.8,pts:[[160,-640],[205,-632,2.55],[248,-610,6.4],[320,-580,12.0],[438,-439,23.0],[560,-350,14.5],[680,-292,5.2],[745,-270,1.8],[785,-252,3.4],[824,-248]]}, /* NAYI CITY -> FLYOVER (X ke upar se) -> ISLAND/Badal Nagar taraf */
  {t:'a',w:4.8,pts:[[820,-592,5.2],[760,-572,4.0],[712,-552,6.8],[600,-500,6.2],[438,-439,6.8],[320,-395,6.2],[215,-368,2.6],[172,-348,0.35],[150,-318,0.8],[128,-272,0.8],[118,-218,0.6],[105,-168]]}, /* UTTARAKHAND -> neeche wala pul (X ke neeche se) -> MAINLAND uttar-purab/Town taraf */
  {t:'a',w:4.8,pts:[[-160,-640],[-205,-632,2.55],[-320,-540,6.8],[-398,-400,7.2],[-408,-260,6.4],[-382,-165,3.4],[-340,-122,0.5],[-305,-105],[-262,-90]]}, /* NAYI CITY -> ghumavdar pul -> MAINLAND paschim (College pul wali sadak) */
- {t:'a',w:3.6,pts:[[-848,168],[-838,245],[-812,318,3.0],[-738,317,6.0],[-732,409,10.0],[-650,368,14.5],[-640,453,19.0],[-581,452,22.0],[-526,484,21.2],[-471,516,22.0],[-410,515,18.0],[-400,597,13.5],[-324,567,9.0],[-300,616,5.0],[-262,638,2.6],[-200,639,2.2],[-140,640,2.0],[-80,634]]}, /* COLLEGE DWEEP -> pahadi switchback chadhai -> GEHRI KHAAI par latka SUSPENSION PUL -> switchback utrai -> MARUSTHAL/Nakhlistan */
- {t:'a',w:4.8,pts:[[-185,200],[-199,218],[-210,232],[-225,262,0.6],[-232,320,3.8],[-215,395,6.6],[-168,432,6.8],[-92,452,4.2],[-62,458,2.85],[-38,522,2.6],[24,562]]}, /* MAINLAND dakshin-paschim (Cherry Valley taraf) -> pul -> MARUSTHAL uttar/Factory taraf */
+ {t:'a',w:3.6,pts:[[-848,168],[-838,245],[-812,318,3.0],[-738,317,6.0],[-732,409,10.0],[-650,368,14.5],[-640,453,19.0],[-581,452,22.0],[-526,484,21.2],[-471,516,22.0],[-410,515,18.0],[-400,597,13.5],[-324,567,9.0],[-300,616,5.0],[-262,638,2.6]]}, /* COLLEGE DWEEP -> switchback -> SUSPENSION PUL -> kaali line road ke paschim sire par jod */
+ {t:'a',w:4.8,pts:[[-185,200],[-199,218],[-210,232],[-225,262,0.6],[-232,320,3.8],[-215,395,6.6],[-168,432,6.8],[-92,452,4.2],[-62,458,2.85],[-20,535,2.55],[55,578,2.5]]}, /* MAINLAND dakshin-paschim -> pul -> kaali line road ke chowk par jod */
  {t:'a',w:4.8,pts:[[245,180],[272,198,0.5],[345,262,5.8],[470,352,7.2],[585,445,6.8],[655,505,3.8],[675,522,3.4],[720,488,4.2],[790,468,4.4],[850,475,3.0],[880,486,1.85]]}, /* MAINLAND Beach -> lamba tirchha pul -> BARF DWEEP uttar-paschim -> bandargah */
- {t:'a',w:4.8,pts:[[30,600],[118,622,2.8],[195,662,3.6],[252,702,3.8],[278,724,3.2],[390,762,7.0],[520,800,7.2],[622,828,4.6],[660,840,3.6],[745,872,2.2],[830,922,1.6],[880,958,1.25]]}, /* MARUSTHAL -> neeche wala pul -> BARF DWEEP dakshin-paschim -> Dakshin Beach */
+ {t:'a',w:4.8,pts:[[395,758,3.4],[520,800,7.2],[622,828,4.6],[660,840,3.6],[745,872,2.2],[830,922,1.6],[880,958,1.25]]}, /* kaali line road jod -> neeche wala pul -> BARF DWEEP -> Dakshin Beach */
  /* ===== MAP PAR KHEENCHHI NAYI LAKEEREIN: aur pul, road block nahi.
     Jahan X banta hai wahan ek neeche (6.8m) aur dusra flyover upar
     (23m) se jaata hai. ===== */
@@ -2254,7 +2258,7 @@ var ROUTES=[
  {t:'a',w:4.8,pts:[[248,228,0.7],[322,322,6.2],[455,455,6.8],[575,540,6.8],[648,552,4.2],[672,548,3.4]]}, /* BEACH -> tirchha pul (neeche wala) -> Barf bandargah jod par milta hai (dusre pul ko kaatta nahi) */
  {t:'d',pts:[[245,192],[248,228]]}, /* beach se laal pul ke sire tak patti */
  {t:'d',pts:[[672,548],[675,522]]}, /* laal pul ke sire se bandargah jod tak patti */
- {t:'a',w:4.8,pts:[[708,256,1.8],[640,390,12.0],[530,500,23.0],[400,640,12.0],[278,724,3.3]]}, /* ISLAND dakshin (Machhli) -> FLYOVER (X ke upar se) -> MARUSTHAL purab */
+ {t:'a',w:4.8,pts:[[708,256,1.8],[640,390,12.0],[530,500,23.0],[400,640,12.0],[380,700,6.0],[395,758,3.4]]}, /* ISLAND dakshin (Machhli) -> FLYOVER -> kaali line road ke Barf jod par utrai */
  /* ===== MEGA CITY: sabse badi city ka sadak jaal ===== */
  {t:'a',w:5,pts:[[-1180,-900],[-1180,-500]]},{t:'a',w:5,pts:[[-1080,-900],[-1080,-500]]},
  {t:'a',w:5,pts:[[-980,-1030],[-980,-360]]},{t:'a',w:5,pts:[[-880,-900],[-880,-400]]},
@@ -2320,7 +2324,6 @@ var ROUTES=[
  /* purab loop kacchi sadak HATA DI (user order 26 Dec): woh seedhi
     ke upar se pul bankar kaatti thi aur pahaad par tooti patti lagti
     thi. Ab seedhi akeli hai, dakshin sadak kasbe se judi hai. */
- {t:'d',w:3.8,pts:[[152,800],[104,842],[55,872]]}, /* Ret Kila -> dakshin kinara sadak */
  /* ===== VIBRANT ISLAND REDESIGN: photo jaisa jaal =====
     Island paschim kinara sadak (port -> farm -> Machhli), dakshin
     kinara (Machhli -> Beach -> Lighthouse), purab kinara viewpoint
@@ -2806,33 +2809,10 @@ function groundRawBase(x,z){
     var nl=Math.hypot(x-935,z-845);          /* Neel Jheel ka gaddha */
     if(nl<44)h=-1.9+(h+1.9)*smooth(14,29,nl)+0.5*Math.exp(-Math.pow((nl-31)/6,2));
   }else if(z>330){
-    /* ---------- MARUSTHAL DWEEP: dakshin me registan dweep ---------- */
-    var mdx=x/295,mdz=(z-700)/295,mdn=Math.sqrt(mdx*mdx+mdz*mdz);
-    var mland=smooth(1.04,0.87,coastDn(mdn,mdx,mdz,6.2));
-    h=-3.2+5.8*mland;
-    /* ret ke bade teele: ghumavdar dhaariyaan, sadak ke paas samtal */
-    var dune=Math.pow(0.5+0.5*Math.sin(x*0.042+Math.sin(z*0.028)*2.4+z*0.016),1.7)*8.5;
-    dune+=Math.pow(0.5+0.5*Math.sin(z*0.05+Math.sin(x*0.02)*1.8),2)*3.2;
-    dune*=mland*smooth(4.5,11,roadDist(x,z));
-    dune*=smooth(95,180,Math.sqrt((x-30)*(x-30)+(z-600)*(z-600)));
-    dune*=smooth(90,175,Math.sqrt((x-170)*(x-170)+(z-800)*(z-800)));  /* kila pahadi par teele nahi */   /* bazaar ke paas teele nahi */
-    dune*=smooth(95,180,Math.sqrt((x+140)*(x+140)+(z-522)*(z-522)));  /* factory ke paas nahi */
-    dune*=smooth(70,150,Math.sqrt((x+120)*(x+120)+(z-640)*(z-640)));  /* nakhlistan ke paas nahi */
-    h+=dune;
-    h+=mountainH(x,z,170,800,142,19);          /* kila wali chattani pahadi */
-    /* FACTORY ke aas-paas PAHAAD BILKUL NAHI: factory khule samtal
-       maidan par hai — chaaron taraf saaf yard/apron, purab me nadi,
-       uttar-paschim me samundar ka kinara, dakshin me khula maidan.
-       (Pehle yahan 5 pahaad factory ko ghere hue the, hata diye.) */
-    /* factory + yard + apron ka bada samtal plateau (farsh pakka):
-       gol headland — pahaad hate to kinara bhi samtal maidan bana,
-       factory/tank/chimney/apron sab ek hi unchai par, hawa me nahi */
-    var fdx=(x+158)/98,fdz=(z-520)/80;
-    var factoryF=smooth(1.0,0.78,Math.sqrt(fdx*fdx+fdz*fdz));
-    h=h+(2.6-h)*factoryF;
-    h+=mountainH(x,z,-215,835,95,13);          /* dakshin-paschim uncha teela */
-    var od=Math.hypot(x+120,z-640);            /* nakhlistan ka gaddha */
-    if(od<42)h=-1.5+(h+1.5)*smooth(13,28,od)+0.55*Math.exp(-Math.pow((od-30)/6,2));
+    /* ---------- SAMUNDAR (registan dweep hata diya — user order 26 Dec:
+       laal ghare wala map gaya). Ab yahan khula samundar hai, beech se
+       kaali line wali chaudi road pul-causeway bankar guzregi. ---------- */
+    h=-3.4+Math.sin(x*0.017+1.3)*Math.cos(z*0.015)*0.7;
   }else if(z<-430){
     /* ---------- NAYI CITY DWEEP: uttar me samtal sheher dweep ---------- */
     var qdx=x/275,qdz=(z+790)/245;
@@ -3788,9 +3768,7 @@ addBridgeRail(860,-420,6.4,860,-466,2.45,3.45,0,7);
 addBridgeRail(-392,10,1.25,-440,15.6,5.2,3.45,7,0);          /* College pul */
 addBridgeRail(-440,15.6,5.2,-492,21.7,6.4,3.45);
 addBridgeRail(-492,21.7,6.4,-545,28,1.95,3.45,0,26);          /* gate chowk par railing khuli */
-addBridgeRail(60,232,1.65,60,300,6.4,3.45,7,0);              /* Marusthal pul */
-addBridgeRail(60,300,6.4,60,372,6.4,3.45);
-addBridgeRail(60,372,6.4,60,440,2.05,3.45,0,7);
+/* purana Marusthal pul gaya — kaali line causeway ke deck+rail naye pulon me bante hain */
 addBridgeRail(8,-326,0.4,0,-358,1.25,3.45,7,0);
 addBridgeRail(0,-358,1.25,0,-425,6.8,3.45,0,0);              /* Nayi City pul */
 addBridgeRail(0,-425,6.8,0,-495,6.8,3.45);
@@ -3872,9 +3850,7 @@ function waterLevelAt(x,z){
      Math.hypot((x-880)/300,(z-715)/300)>0.905&&
      Math.hypot((x-900)/302,(z+730)/292)>0.905&&
      Math.hypot((x-1520)/350,(z-880)/330)>0.905)return 0.14;
-  if(z>300&&x>-500&&x<500&&Math.hypot(x/295,(z-700)/295)>0.905)return 0.14; /* marusthal ke chaaron taraf samundar */
-  if(Math.hypot(x+120,z-640)<21)return 0.72;          /* nakhlistan ka paani */
-  if(z>400&&x>-280&&x<0&&maruRiverDist(x,z)<4.5)return groundH(x,z)+0.58; /* factory wali nadi */
+  if(z>300&&x>-500&&x<500)return 0.14; /* registan gaya: poora hissa khula samundar */
   if(x>1488&&x<1614&&z>986&&z<1068&&surajPondT(x,z)<0.94)return 1.55; /* Suraj Pond paani */
   if(x>1698&&x<1734&&z>949&&z<975&&
      Math.pow((x-1716)/15.5,2)+Math.pow((z-962)/10.5,2)<0.9)return 36.55; /* garden pond paani */
@@ -6161,11 +6137,8 @@ yield; /* browser ko saans: paint + input */
       var n2=0.5+0.5*Math.sin(x*0.021+2.4)*Math.sin(z*0.026+0.7);
       tmp.copy(cGrassA).lerp(cGrassB,n);
       tmp.lerp(cDry,n2*0.34);
-      if(z>330&&x>-500&&x<500){ /* MARUSTHAL: ret hi ret, nakhlistan ke paas hariyali */
+      if(z>330&&x>-500&&x<500){ /* samundar tal + chowk-dweep: ret wala rang */
         tmp.copy(cSand).lerp(cDune,n2);
-        tmp.lerp(cDuneTop,smooth(4.5,11,h)*0.65);
-        var od3=Math.hypot(x+120,z-640);
-        tmp.lerp(cGrassA,(1-smooth(16,31,od3))*0.88);
       }
       if(x>500&&z<-400)tmp.lerp(cGrassB,0.5); /* Uttarakhand: hari pahadiyaan */
       var sandF=0;                                            /* kinare ki ret sirf paani ke paas */
@@ -7265,13 +7238,17 @@ function resampleRoute(pts,step){
     normalMap:NM.water,normalScale:new THREE.Vector2(0.22,0.22),
     envMapIntensity:0.85,clearcoat:0.35,clearcoatRoughness:0.12,
     polygonOffset:true,polygonOffsetFactor:-2}),spots.length);
-  var d=new THREE.Object3D();
+  var d=new THREE.Object3D();var base=[];
   spots.forEach(function(sp,i){
-    d.position.set(sp[0],groundH(sp[0],sp[1])+sp[3],sp[1]);
-    d.rotation.set(0,rnd()*3,0);d.scale.set(sp[2],1,sp[2]*(0.62+rnd()*0.3));
+    var bs=[sp[0],groundH(sp[0],sp[1])+sp[3],sp[1],rnd()*3,sp[2],sp[2]*(0.62+rnd()*0.3)];
+    base.push(bs);
+    d.position.set(bs[0],bs[1],bs[2]);
+    d.rotation.set(0,bs[3],0);d.scale.set(bs[4],1,bs[5]);
     d.updateMatrix();m.setMatrixAt(i,d.matrix);
   });
   m.receiveShadow=true;m.renderOrder=1;scene.add(m);
+  m.material.userData.noWet=true;
+  window.__puddleMesh=m;window.__puddleBase=base; /* baarish me gaddhe bade honge */
 })();
 var pathGrid={};
 pathPts.concat(roadPts).forEach(function(p){
@@ -14713,6 +14690,9 @@ yield; /* browser ko saans: paint + input */
    jiske andar bhi ghum sakte ho. Factory ke side se nadi behti hui
    nakhlistan tak jaati hai, sadak chhote pul se nadi paar karti hai. */
 (function marusthal(){
+  return; /* REGISTAN DWEEP HATA DIYA (user order 26 Dec, laal ghare wala map):
+     bazaar, factory, kila, nakhlistan, teele — sab band. Isse draw call
+     aur lag dono kam. Neeche ka purana code ab chalta nahi. */
   var b=new Batch();
   function textPlane(text,w,h,fg,bg){
     var cv=document.createElement('canvas');cv.width=512;cv.height=96;
@@ -18468,15 +18448,21 @@ yield; /* browser ko saans: paint + input */
   /* 4) Nayi City -> Mainland paschim ghumavdar pul */
   buildBridge([[-205,-632,2.55],[-320,-540,6.8],[-398,-400,7.2],[-408,-260,6.4],[-382,-165,3.4],[-340,-122,0.5]],0x1565c0);
   bridgeStyle([[-205,-632,2.55],[-320,-540,6.8],[-398,-400,7.2],[-408,-260,6.4],[-382,-165,3.4],[-340,-122,0.5]],'arch',0x1565c0,5.5);
-  /* 5) Mainland dakshin-paschim -> Marusthal uttar */
-  buildBridge([[-225,262,0.6],[-232,320,3.8],[-215,395,6.6],[-168,432,6.8],[-92,452,4.2],[-62,458,2.85]],0xe07b39);
-  bridgeStyle([[-225,262,0.6],[-232,320,3.8],[-215,395,6.6],[-168,432,6.8],[-92,452,4.2],[-62,458,2.85]],'arch',0xe07b39,5.5);
+  /* 5) Mainland dakshin-paschim -> kaali line road chowk */
+  buildBridge([[-225,262,0.6],[-232,320,3.8],[-215,395,6.6],[-168,432,6.8],[-92,452,4.2],[-62,458,2.85],[-20,535,2.55],[55,578,2.5]],0xe07b39);
+  bridgeStyle([[-225,262,0.6],[-232,320,3.8],[-215,395,6.6],[-168,432,6.8],[-92,452,4.2],[-62,458,2.85],[-20,535,2.55],[55,578,2.5]],'arch',0xe07b39,5.5);
+  /* KAALI LINE ROAD: uttar-dakshin causeway (Mohalla -> chowk) */
+  buildBridge([[60,208,1.0],[60,262,3.2],[60,345,4.6],[58,445,3.4],[56,520,2.7],[55,578,2.5]],0x2e7d6b,14,20);
+  bridgeStyle([[60,208,1.0],[60,262,3.2],[60,345,4.6],[58,445,3.4],[56,520,2.7],[55,578,2.5]],'girder',0x2e7d6b,5.5);
+  /* KAALI LINE ROAD: purab-paschim causeway (Khaas Pul -> chowk -> Barf jod) */
+  buildBridge([[-262,638,2.6],[-190,618,2.5],[-90,596,2.5],[55,578,2.5],[190,584,2.5],[300,616,2.7],[362,690,3.1],[395,758,3.4]],0x1565c0,18,18);
+  bridgeStyle([[-262,638,2.6],[-190,618,2.5],[-90,596,2.5],[55,578,2.5],[190,584,2.5],[300,616,2.7],[362,690,3.1],[395,758,3.4]],'girder',0x1565c0,5.5);
   /* 6) Mainland Beach -> Barf Dweep lamba tirchha pul */
   buildBridge([[272,198,0.5],[345,262,5.8],[470,352,7.2],[585,445,6.8],[655,505,3.8],[675,522,3.4]],0x2e9fd8);
   bridgeStyle([[272,198,0.5],[345,262,5.8],[470,352,7.2],[585,445,6.8],[655,505,3.8],[675,522,3.4]],'arch',0x2e9fd8,5.5);
-  /* 7) Marusthal -> Barf Dweep neeche wala pul */
-  buildBridge([[278,724,3.2],[390,762,7.0],[520,800,7.2],[622,828,4.6],[660,840,3.6]],0x2e7d6b);
-  bridgeStyle([[278,724,3.2],[390,762,7.0],[520,800,7.2],[622,828,4.6],[660,840,3.6]],'arch',0x2e7d6b,5.5);
+  /* 7) Kaali line jod -> Barf Dweep neeche wala pul */
+  buildBridge([[395,758,3.4],[520,800,7.2],[622,828,4.6],[660,840,3.6]],0x2e7d6b,18,16);
+  bridgeStyle([[395,758,3.4],[520,800,7.2],[622,828,4.6],[660,840,3.6]],'arch',0x2e7d6b,5.5);
   /* purane pulon ko bhi apna style (Town-Island laal suspension,
      College/Marusthal ke minaar pehle se hain) */
   bridgeStyle([[860,296,0.75],[865,345,5.6],[870,400,5.6],[874,452,3.5]],'arch',0xc23b2e,3.7);
@@ -18497,8 +18483,8 @@ yield; /* browser ko saans: paint + input */
   /* X wala joda: Beach-Barf neeche se, Island-Marusthal flyover upar se */
   buildBridge([[248,228,0.7],[322,322,6.2],[455,455,6.8],[575,540,6.8],[648,552,4.2],[672,548,3.4]],0xd8433a);
   bridgeStyle([[248,228,0.7],[322,322,6.2],[455,455,6.8],[575,540,6.8],[648,552,4.2],[672,548,3.4]],'girder',0xd8433a,5.5);
-  buildBridge([[708,256,1.8],[640,390,12.0],[530,500,23.0],[400,640,12.0],[278,724,3.3]],0x1565c0);
-  bridgeStyle([[708,256,1.8],[640,390,12.0],[530,500,23.0],[400,640,12.0],[278,724,3.3]],'girder',0x1565c0,5.5); /* Machhli X FLYOVER: taar/arch hata, jeep fasi nahi */
+  buildBridge([[708,256,1.8],[640,390,12.0],[530,500,23.0],[400,640,12.0],[380,700,6.0],[395,758,3.4]],0x1565c0,16,18);
+  bridgeStyle([[708,256,1.8],[640,390,12.0],[530,500,23.0],[400,640,12.0],[380,700,6.0],[395,758,3.4]],'girder',0x1565c0,5.5); /* Machhli X FLYOVER: kaali line jod par utarta hai */
   /* MEGA CITY ke pul: Nayi City tak flyover (City-College pul ke upar se),
      College tak suspension pul — dono khambhon par, alag style */
   buildBridge([[-650,-700,2.7],[-520,-730,11.0],[-380,-775,23.0],[-280,-760,12.5],[-205,-770,4.0],[-160,-790,2.5]],0x0f766e);
@@ -18677,7 +18663,7 @@ yield; /* browser ko saans: paint + input */
   makeSign(264,66,1.4,'BANDARGAH PUL →');
   makeSign(676,98,-1.6,'← RANG NAGAR');
   makeSign(262,186,0.9,'BARF PUL →');
-  makeSign(700,242,-2.2,'MARUSTHAL FLYOVER →');
+  makeSign(700,242,-2.2,'BARF FLYOVER →');
   makeSign(290,706,1.1,'← BANDARGAH FLYOVER');
   /* kinaron par disha board */
   makeSign(212,-706,1.35,'UTTARAKHAND →');
@@ -18688,12 +18674,12 @@ yield; /* browser ko saans: paint + input */
   makeSign(180,-334,2.2,'UTTARAKHAND →');
   makeSign(-212,-618,-0.9,'← MAINLAND');
   makeSign(-332,-108,2.6,'NAV NAGAR →');
-  makeSign(-218,248,3.0,'MARUSTHAL →');
+  makeSign(-218,248,3.0,'SAMUNDAR PUL →');
   makeSign(-54,470,-2.6,'← CHERRY VALLEY');
   makeSign(262,188,0.8,'BARF DWEEP →');
   makeSign(684,512,-2.3,'← BEACH • TOWN');
   makeSign(268,712,1.1,'BARF DWEEP →');
-  makeSign(668,828,-2.0,'← MARUSTHAL');
+  makeSign(668,828,-2.0,'← SAMUNDAR PUL');
   /* ===== DECK-GAP COMPLETION (poora map jaanch) =====
      Kai pul apni sadak ke beech me khatm ho jaate the: deck merge par
      ruk gaya, aage ki design-unchai wali sadak paani/naali ke upar bina
@@ -21851,10 +21837,7 @@ signBatch.build();
   function regionDensity(x,z){
     if(x>500&&z>-420&&z<420)return 0.66;                     /* Island */
     if(x>-420&&x<420&&z>-420&&z<330)return 0.6;              /* Mainland */
-    if(z>330&&x>-500&&x<500){                                /* Marusthal: sirf kasbe paas */
-      var d1=Math.hypot(x-30,z-600),d2=Math.hypot(x+140,z-522),d3=Math.hypot(x+120,z-640);
-      return Math.min(d1,d2,d3)<105?0.55:0;
-    }
+    if(z>330&&x>-500&&x<500)return 0;                        /* samundar causeway: kinare ghar nahi */
     return 0.52;
   }
   for(var ri=0;ri<roadPts.length&&houseCount<470;ri+=9){
@@ -23240,6 +23223,7 @@ barkBatch.buildTex(TEX.bark,0.98);
   lampGlowPts.push([-4.6,2.65,-11.15],[4.6,2.65,-11.15],[9,1.3,3],
     [219,19.35,199],[1012,groundH(1012,240)+18.4,240]);
   var winGlowPts=winPts.map(function(pt){return [pt.x,pt.y,pt.z];});
+  window.__lampGlowPts=lampGlowPts;window.__winGlowPts=winGlowPts; /* baarish: stretched reflection + volumetric cone ke liye */
   /* GLOW BADHA (user order): halo pehle 2.1 size ka tha, shaam ko
      dikhta hi nahi tha. Ab bada halo + har street light ke neeche
      sadak par garam roshni ka gola (pool) — roshni sadak par
@@ -24362,10 +24346,10 @@ buildVehicle('suv',0xffffff,-622.5,-28,0,'SUV');         /* college parking bay,
 buildVehicle('car',0x37474f,-612.5,-28,0,'Car');         /* college parking bay */
 buildVehicle('pickup',0x2e9e8f,-642,152,2.8,'Pickup');   /* talab parking */
 buildVehicle('car',0xe5537a,-578,54,-Math.PI/2,'Car');   /* gate ke andar side me */
-buildVehicle('truck',0xe07b39,-128,537,-0.5,'Truck');    /* factory yard */
-buildVehicle('pickup',0x2e9e8f,52,632,2.6,'Pickup');     /* marusthal bazaar */
-buildVehicle('suv',0xf59a4e,-86,652,1.2,'SUV');          /* nakhlistan kinara */
-buildVehicle('car',0xb5502e,142,814,0.8,'Car');          /* ret kila gate ke paas */
+buildVehicle('truck',0xe07b39,78,562,-0.5,'Truck');       /* samundar pul chowk */
+buildVehicle('pickup',0x2e9e8f,34,594,2.6,'Pickup');      /* samundar pul chowk */
+buildVehicle('suv',0xf59a4e,72,596,1.2,'SUV');            /* samundar pul chowk */
+buildVehicle('car',0xb5502e,38,560,0.8,'Car');            /* samundar pul chowk */
 buildVehicle('car',0x2e6fd8,104,-896,0,'Car');           /* Nayi City parking */
 buildVehicle('suv',0xf2f2f2,128,-944,Math.PI,'SUV');     /* Nayi City parking */
 buildVehicle('pickup',0xe07b39,24,-788,Math.PI/2,'Pickup'); /* City Mall ke saamne */
@@ -25404,7 +25388,15 @@ var modes=[
   sunPos:[-60,105,-55],exp:0.97,stars:0.95,flies:0.95,pollen:0,lamp:1.15,win:1.3,porch:16,fire:20,lantern:0,
   fogD:0.00036,envI:0.44,glow:0.26,mist:0.08,sunGlow:0.18,rays:0,band:0.05,pastel:0.35,
   sss:0.12,sssTint:0x9ec4ff,cloudOp:0.7,
-  shallow:0x3a6a8c,deep:0x123a5c,waterC:0x2a5e82,cloud:0x5d7ba6,cloudUnder:0x1a2a47,ground:0x1a2e22,bandCol:0x2a4468}
+  shallow:0x3a6a8c,deep:0x123a5c,waterC:0x2a5e82,cloud:0x5d7ba6,cloudUnder:0x1a2a47,ground:0x1a2e22,bandCol:0x2a4468},
+ /* 5. RAIN — reel wale 12 effects: overcast grey aasmaan, naram diffuse
+    roshni, ghane baadal, lamp + garam khidkiyaan jali hui (warm inside) */
+ {name:'Rain',icon:'🌧️',rain:1,top:0x3d4c5c,mid:0x5d7183,bottom:0x93a7b4,fog:0x8fa3b0,
+  sun:0xdfe8ee,sunI:0.85,hemiSky:0xb9c9d4,hemiGround:0x46543f,hemiI:1.05,fill:0.5,
+  sunPos:[40,120,30],exp:1.02,stars:0,flies:0,pollen:0,lamp:1.0,win:1.55,porch:10,fire:18,lantern:0,
+  fogD:0.0011,envI:0.85,glow:0.22,mist:0.1,sunGlow:0.05,rays:0,band:0.04,pastel:0.12,
+  sss:0.18,sssTint:0xdfeaf2,cloudOp:1,
+  shallow:0x7d9aa4,deep:0x33566a,waterC:0x4a7284,cloud:0x6d7f8d,cloudUnder:0x44525e,ground:0x3d5238,bandCol:0xaebfca}
 ];
 /* environment lighting: aasman ka rang har surface par halka reflect hota hai
    (jeep ki body, khidki, paani, puddle — sab me asal chamak) */
@@ -25509,6 +25501,9 @@ function applyMode(m){
   stars.visible=m.stars>0.01;fireflies.visible=m.flies>0.01;pollen.visible=_pollenBase>0.01;
   window.__lampMat.emissiveIntensity=m.lamp*3.4; /* street light sir tez chamke */
   window.__winMat.emissiveIntensity=m.win;
+  window.__rainAmt=m.rain||0;
+  /* 12 Warm light Inside: baarish me khidki ka rang garam narangi */
+  window.__winMat.emissive.setHex(0xffd28a).lerp(new THREE.Color(0xffa64d),(m.rain||0)*0.85);
   if(window.__cityWinMats)window.__cityWinMats.forEach(function(cm){
     cm.emissiveIntensity=Math.min(0.7,Math.max(0,m.win-0.5)*1.0); /* raat me tower ki khidkiyaan jalti hain, din me band */
   });
@@ -25523,12 +25518,12 @@ function applyMode(m){
   /* REALISTIC LIGHT (user order): bada glow-gola band — halo chhota
      aur halka, sadak par roshni naram padegi, poora nazara dhula
      nahi hoga. Rasta ambient/moonlight se saaf dikhega. */
-  var _lampGlow=Math.min(0.3,m.glow*0.75+m.lamp*0.1);
+  var _lampGlow=Math.min(0.3+(m.rain||0)*0.28,(m.glow*0.75+m.lamp*0.1)*(1+(m.rain||0)*1.9)); /* emissive bloom: baarish me halo tez */
   if(window.__cityGlowMats)window.__cityGlowMats.forEach(function(gm){gm.opacity=_lampGlow;});
   if(window.__glowMats)window.__glowMats.forEach(function(gm,i){
     gm.opacity=i?Math.min(0.2,m.glow*0.5+m.lamp*0.06):_lampGlow;});
   if(window.__poolMats)window.__poolMats.forEach(function(pm){
-    pm.opacity=Math.min(0.18,m.glow*0.42+m.lamp*0.07);});
+    pm.opacity=Math.min(0.18+(m.rain||0)*0.34,(m.glow*0.42+m.lamp*0.07)*(1+(m.rain||0)*2.4));}); /* geeli sadak par roshni-gola bada */
   if(window.__mistPlanes)window.__mistPlanes.forEach(function(mp){
     mp.visible=false;mp.material.opacity=0; /* dhundh patti band (user: light ray sab hatao) */
     mp.material.color.copy(m._fog).lerp(new THREE.Color(0xffffff),0.35);
@@ -25562,7 +25557,7 @@ function blendMode(a,b,t){
   m._cloudUnder=lerpC(a.cloudUnder||0xb7d5f0,b.cloudUnder||0xb7d5f0,t);
   m.env=t<0.5?a.env:b.env;m._ground=lerpC(a.ground,b.ground,t);
   ['sunI','hemiI','fill','exp','stars','flies','pollen','lamp','win','porch','fire','lantern',
-   'fogD','envI','glow','mist','sunGlow','rays','band','pastel','sss','cloudOp'].forEach(function(k){m[k]=(a[k]||0)+((b[k]||0)-(a[k]||0))*t;});
+   'fogD','envI','glow','mist','sunGlow','rays','band','pastel','sss','cloudOp','rain'].forEach(function(k){m[k]=(a[k]||0)+((b[k]||0)-(a[k]||0))*t;});
   m.sunPos=[0,1,2].map(function(i){return a.sunPos[i]+(b.sunPos[i]-a.sunPos[i])*t;});
   return m;
 }
@@ -25586,13 +25581,412 @@ function syncMoodUI(){
   window.__mood=modes[modeIdx].name;
 }
 function setMood(i){
-  i=Math.max(0,Math.min(3,i|0));
+  i=Math.max(0,Math.min(modes.length-1,i|0));
   if(i===modeIdx&&modeT>=1){syncMoodUI();return;}
   modeFrom=freezeMode(blendMode(modeFrom,modeTo,modeT*modeT*(3-2*modeT)));
   modeIdx=i;modeTo=modes[modeIdx];modeT=0; /* 0.8s me naram lerp (tick me) */
   syncMoodUI();
 }
 window.__setMood=setMood;
+
+/* ===== BAARISH — reel wale 12 effects + dusri reel ki realism techniques =====
+   01 Overcast Light   : Rain mood (grey aasmaan, diffuse roshni, dhund, ghane baadal)
+   02 Wet Darkening    : har satah geeli hokar gehri, rang aur gehre (neeche applyWet)
+   03 Puddles          : purane gaddhe bade + player ke aas-paas naye chamakte gaddhe
+   04 Ripples          : zameen/gaddhon par phailti gol lehren (instanced shader)
+   05 Splash Crowns    : boond girte hi chhota taaj-uchhal (instanced points)
+   06 Backlit Rain     : roshni ki taraf dekhne par boondein chamakti hain
+   07 Stretched Reflections + Planar Reflections: lamp/khidki ki lambi parchaai
+                         geeli sadak par, camera ki taraf khinchi hui
+   08 Condensation     : screen kinaron par bhaap (#rainVeil)
+   09 Droplet Trails   : screen par boondein beh kar nishaan chhodti hain (#rainDrops)
+   10 Drip Timing      : chhat/ped ki unchai se apne-apne samay par tapakti boondein
+   11 Wet Cloth        : ladke ke kapde zyada geele-gehre, halki chamak
+   12 Warm light Inside: khidkiyaan garam narangi (applyMode) + lamp jale
+   + Emissive Bloom (halo tez), Volumetric Light (lamp ke neeche roshni-shanku),
+     Color Grading (#rainGrade teal-grey), PBR wet sheen (roughness kam, env tez),
+     Procedural Instancing (saare effects instanced — 6 draw call kul) */
+var _rainAmt=0,_rainWet=0,_rainTime=0,_rainBuilt=false,_rainMats=null,_rainLastWet=-1;
+var _rainGroup=null,_rainUni=null,_rainGroundC={x:1e9,z:1e9},_rainPuddleC={x:1e9,z:1e9};
+var _rainDripState=[],_rainDropState=[],_rainOverlayOn=false;
+function _rainTex(draw){
+  var c=document.createElement('canvas');c.width=c.height=64;
+  draw(c.getContext('2d'));
+  var t=new THREE.CanvasTexture(c);return t;
+}
+function _rainCollectMats(){
+  /* 02 Wet Darkening + 11 Wet Cloth + PBR sheen ke liye saare material ek baar */
+  var cloth=new Set();
+  try{player.traverse(function(o){
+    var ms=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+    ms.forEach(function(m){cloth.add(m);});
+  });}catch(e){}
+  var seen=new Set(),list=[];
+  scene.traverse(function(o){
+    var ms=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+    ms.forEach(function(m){
+      if(!m||seen.has(m)||!m.color)return;
+      if(!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshLambertMaterial))return;
+      if(m.userData&&m.userData.noWet)return;
+      if(m===window.__winMat||m===window.__lampMat)return; /* khidki/lamp garam rahenge */
+      seen.add(m);
+      var hsl={};m.color.getHSL(hsl);
+      var isCloth=cloth.has(m);
+      var wet=new THREE.Color().setHSL(hsl.h,Math.min(1,hsl.s*1.32+0.03),
+        hsl.l*(isCloth?0.52:0.68));
+      list.push({m:m,base:m.color.clone(),wet:wet,
+        rough:(m.roughness!==undefined?m.roughness:null),
+        env:(m.envMapIntensity!==undefined?m.envMapIntensity:null),cloth:isCloth});
+    });
+  });
+  _rainMats=list;
+}
+function _rainApplyWet(w){
+  if(!_rainMats)_rainCollectMats();
+  for(var i=0;i<_rainMats.length;i++){
+    var e=_rainMats[i];
+    e.m.color.lerpColors(e.base,e.wet,w);
+    if(e.rough!==null)e.m.roughness=e.rough+(Math.max(e.cloth?0.3:0.22,e.rough*0.42)-e.rough)*w;
+    if(e.env!==null)e.m.envMapIntensity=e.env*(1+w*0.9);
+  }
+  /* 03 Puddles: purane gaddhe baarish me bade + zyada chamak */
+  if(window.__puddleMesh&&window.__puddleBase){
+    var pm=window.__puddleMesh,d=new THREE.Object3D(),f=1+w*0.85;
+    window.__puddleBase.forEach(function(bs,i){
+      d.position.set(bs[0],bs[1],bs[2]);d.rotation.set(0,bs[3],0);
+      d.scale.set(bs[4]*f,1,bs[5]*f);d.updateMatrix();pm.setMatrixAt(i,d.matrix);
+    });
+    pm.instanceMatrix.needsUpdate=true;
+    pm.material.opacity=0.5+w*0.38;pm.material.envMapIntensity=0.85+w*1.1;
+  }
+  _rainLastWet=w;
+}
+function _rainBuild(){
+  _rainBuilt=true;
+  _rainGroup=new THREE.Group();_rainGroup.frustumCulled=false;scene.add(_rainGroup);
+  var uni={
+    uTime:{value:0},uAmt:{value:0},uWet:{value:0},
+    uCenter:{value:new THREE.Vector3()},uLightDir:{value:new THREE.Vector3(0.3,0.8,0.2)},
+    uPx:{value:600}
+  };
+  _rainUni=uni;
+  function inst(geo,count){
+    var g=new THREE.InstancedBufferGeometry();
+    g.index=geo.index;g.attributes.position=geo.attributes.position;
+    if(geo.attributes.uv)g.attributes.uv=geo.attributes.uv;
+    if(geo.attributes.normal)g.attributes.normal=geo.attributes.normal;
+    g.instanceCount=count;return g;
+  }
+  function shader(vs,fs,extra){
+    var u={};Object.keys(uni).forEach(function(k){u[k]=uni[k];});
+    if(extra)Object.keys(extra).forEach(function(k){u[k]=extra[k];});
+    return new THREE.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:fs,
+      transparent:true,depthWrite:false});
+  }
+  /* --- 06 Backlit Rain: girti boond-dhaariyaan, roshni ki taraf chamak --- */
+  (function(){
+    var N=isMobile?650:1200;
+    var g=inst(new THREE.PlaneGeometry(0.032,1),N);
+    var seed=new Float32Array(N*4);
+    for(var i=0;i<N;i++){seed[i*4]=(Math.random()-0.5)*64;seed[i*4+1]=(Math.random()-0.5)*64;
+      seed[i*4+2]=Math.random()*36;seed[i*4+3]=Math.random();}
+    g.setAttribute('aSeed',new THREE.InstancedBufferAttribute(seed,4));
+    var mat=shader(
+      'attribute vec4 aSeed;uniform float uTime;uniform vec3 uCenter;uniform vec3 uLightDir;'+
+      'varying vec2 vUv;varying float vBack;varying float vFade;'+
+      'void main(){vUv=uv;float box=64.0;'+
+      'vec2 rel=mod(aSeed.xy-uCenter.xz+box*0.5,box)-box*0.5;'+
+      'float fall=mod(aSeed.z-uTime*(17.0+aSeed.w*10.0),36.0);'+
+      'vec3 c=vec3(uCenter.x+rel.x,uCenter.y-4.0+fall,uCenter.z+rel.y);'+
+      'vec3 toCam=cameraPosition-c;float dist=length(toCam);'+
+      'vBack=pow(max(dot(normalize(c-cameraPosition),uLightDir),0.0),3.0);'+
+      'vFade=smoothstep(2.2,6.5,dist)*(1.0-smoothstep(23.0,31.0,dist));'+
+      'vec3 right=normalize(cross(vec3(0.0,1.0,0.0),normalize(toCam)));'+
+      'float len=0.55+aSeed.w*0.8;'+
+      'vec3 wp=c+right*position.x+vec3(0.13,1.0,0.04)*(position.y*len);'+
+      'gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);}',
+      'uniform float uAmt;varying vec2 vUv;varying float vBack;varying float vFade;'+
+      'void main(){float a=sin(vUv.y*3.14159);a*=a;'+
+      'float alpha=a*vFade*uAmt*(0.15+vBack*0.9);'+
+      'vec3 col=mix(vec3(0.7,0.81,0.92),vec3(1.0,0.94,0.84),vBack);'+
+      'gl_FragColor=vec4(col,alpha);}');
+    mat.blending=THREE.AdditiveBlending;
+    var mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=8;
+    _rainGroup.add(mesh);
+  })();
+  /* --- 04 Ripples: phailti gol lehren --- */
+  (function(){
+    var N=isMobile?90:150;
+    var g=inst(new THREE.RingGeometry(0.4,0.5,20),N);
+    var pos=new Float32Array(N*3),ph=new Float32Array(N);
+    for(var i=0;i<N;i++)ph[i]=Math.random();
+    g.setAttribute('aPos',new THREE.InstancedBufferAttribute(pos,3));
+    g.setAttribute('aPhase',new THREE.InstancedBufferAttribute(ph,1));
+    var mat=shader(
+      'attribute vec3 aPos;attribute float aPhase;uniform float uTime;uniform float uAmt;'+
+      'varying float vA;'+
+      'void main(){float f=fract(uTime*0.55+aPhase);float s=0.16+f*1.3;'+
+      'vec3 wp=aPos+vec3(position.x*s,0.0,position.y*s);'+
+      'vA=(1.0-f)*(1.0-f)*uAmt;'+
+      'gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);}',
+      'varying float vA;void main(){gl_FragColor=vec4(vec3(0.86,0.93,0.98),vA*0.5);}');
+    var mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=4;
+    mesh.userData.posAttr=g.attributes.aPos;
+    _rainGroup.add(mesh);_rainGroup.userData.ripples=mesh;
+  })();
+  /* --- 05 Splash Crowns: taaj-uchhal --- */
+  (function(){
+    var N=isMobile?110:190;
+    var pos=new Float32Array(N*3),ph=new Float32Array(N);
+    for(var i=0;i<N;i++)ph[i]=Math.random();
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    g.setAttribute('aPhase',new THREE.BufferAttribute(ph,1));
+    var crownTex=_rainTex(function(c){
+      c.strokeStyle='rgba(255,255,255,0.95)';c.lineWidth=4;c.lineCap='round';
+      for(var i=0;i<7;i++){
+        var a=Math.PI*(0.12+0.76*i/6),x0=32+Math.cos(a)*7,y0=46-Math.sin(a)*4;
+        var x1=32+Math.cos(a)*24,y1=46-Math.sin(a)*30;
+        c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
+        c.beginPath();c.arc(x1,y1,3.2,0,7);c.fillStyle='rgba(255,255,255,0.95)';c.fill();
+      }
+      c.beginPath();c.ellipse(32,48,15,4.5,0,0,7);c.stroke();
+    });
+    var mat=shader(
+      'attribute float aPhase;uniform float uTime;uniform float uAmt;uniform float uPx;'+
+      'varying float vA;'+
+      'void main(){float f=fract(uTime*1.6+aPhase);vA=(1.0-f)*uAmt;'+
+      'vec4 mv=viewMatrix*vec4(position,1.0);'+
+      'gl_PointSize=(0.14+f*0.34)*uPx/max(1.0,-mv.z);'+
+      'gl_Position=projectionMatrix*mv;}',
+      'uniform sampler2D uTex;varying float vA;'+
+      'void main(){vec4 t=texture2D(uTex,gl_PointCoord);'+
+      'gl_FragColor=vec4(vec3(0.88,0.94,0.99),t.a*vA*0.75);}',
+      {uTex:{value:crownTex}});
+    var pts=new THREE.Points(g,mat);pts.frustumCulled=false;pts.renderOrder=5;
+    _rainGroup.add(pts);_rainGroup.userData.splash=pts;
+  })();
+  /* --- 03 Puddles: player ke aas-paas naye gaddhe --- */
+  (function(){
+    var N=42;
+    var geo=new THREE.CircleGeometry(1,20);geo.rotateX(-Math.PI/2);
+    var m=new THREE.InstancedMesh(geo,new THREE.MeshPhysicalMaterial({
+      color:0x1d262e,roughness:0.05,metalness:0,transparent:true,opacity:0,
+      envMapIntensity:1.7,clearcoat:0.5,clearcoatRoughness:0.1,
+      polygonOffset:true,polygonOffsetFactor:-2}),N);
+    m.material.userData.noWet=true;m.renderOrder=2;m.frustumCulled=false;
+    m.userData.base=[];
+    _rainGroup.add(m);_rainGroup.userData.puddles=m;
+  })();
+  /* --- 07 Stretched / Planar Reflections: lamp+khidki ki lambi parchaai --- */
+  (function(){
+    var src=[];
+    (window.__lampGlowPts||[]).forEach(function(p){src.push([p[0],p[2],1.0,0.72,0.42,8.5]);});
+    (window.__winGlowPts||[]).forEach(function(p){src.push([p[0],p[2],1.0,0.8,0.52,6.0]);});
+    var cap=700,stride=Math.max(1,Math.floor(src.length/cap));
+    var list=[];for(var i=0;i<src.length;i+=stride)list.push(src[i]);
+    var N=list.length;
+    var g=inst(new THREE.PlaneGeometry(1,1),N);
+    var pos=new Float32Array(N*3),col=new Float32Array(N*3),len=new Float32Array(N);
+    list.forEach(function(p,i){
+      pos[i*3]=p[0];pos[i*3+1]=groundH(p[0],p[1])+0.1;pos[i*3+2]=p[1];
+      col[i*3]=p[2];col[i*3+1]=p[3];col[i*3+2]=p[4];len[i]=p[5];
+    });
+    g.setAttribute('aPos',new THREE.InstancedBufferAttribute(pos,3));
+    g.setAttribute('aCol',new THREE.InstancedBufferAttribute(col,3));
+    g.setAttribute('aLen',new THREE.InstancedBufferAttribute(len,1));
+    var mat=shader(
+      'attribute vec3 aPos;attribute vec3 aCol;attribute float aLen;'+
+      'varying vec2 vUv;varying vec3 vCol;varying float vFade;'+
+      'void main(){vUv=uv;vCol=aCol;'+
+      'vec2 toCam=cameraPosition.xz-aPos.xz;float dist=length(toCam);'+
+      'vec2 dir=toCam/max(dist,0.001);vec2 perp=vec2(-dir.y,dir.x);'+
+      'float t=position.y+0.5;float w=0.36+t*0.95;'+
+      'vec3 wp=aPos+vec3(dir.x,0.0,dir.y)*(t*aLen)+vec3(perp.x,0.0,perp.y)*(position.x*w);'+
+      'wp.y+=0.03;'+
+      'vFade=(1.0-smoothstep(52.0,105.0,dist))*smoothstep(1.6,4.5,dist);'+
+      'gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);}',
+      'uniform float uWet;varying vec2 vUv;varying vec3 vCol;varying float vFade;'+
+      'void main(){float a=pow(1.0-vUv.y,2.1)*sin(vUv.x*3.14159)*0.42*uWet*vFade;'+
+      'gl_FragColor=vec4(vCol,a);}');
+    mat.blending=THREE.AdditiveBlending;
+    var mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=3;
+    _rainGroup.add(mesh);
+  })();
+  /* --- Volumetric Light: lamp ke neeche roshni-shanku (baarish me dikhta hai) --- */
+  (function(){
+    var src=window.__lampGlowPts||[];
+    var cap=260,stride=Math.max(1,Math.floor(src.length/cap));
+    var list=[];for(var i=0;i<src.length;i+=stride)list.push(src[i]);
+    var N=list.length;if(!N)return;
+    var geo=new THREE.CylinderGeometry(0.3,2.5,1,12,1,true);geo.translate(0,-0.5,0);
+    var g=inst(geo,N);
+    var pos=new Float32Array(N*3),hh=new Float32Array(N);
+    list.forEach(function(p,i){
+      pos[i*3]=p[0];pos[i*3+1]=p[1];pos[i*3+2]=p[2];
+      hh[i]=Math.max(1.5,p[1]-groundH(p[0],p[2]));
+    });
+    g.setAttribute('aPos',new THREE.InstancedBufferAttribute(pos,3));
+    g.setAttribute('aH',new THREE.InstancedBufferAttribute(hh,1));
+    var mat=shader(
+      'attribute vec3 aPos;attribute float aH;'+
+      'varying vec2 vUv;varying float vFade;varying vec3 vN;varying vec3 vWp;'+
+      'void main(){vUv=uv;vec3 wp=aPos+vec3(position.x,position.y*aH,position.z);'+
+      'vN=normal;vWp=wp;float dist=distance(cameraPosition,aPos);'+
+      'vFade=1.0-smoothstep(38.0,92.0,dist);'+
+      'gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);}',
+      'uniform float uAmt;varying vec2 vUv;varying float vFade;varying vec3 vN;varying vec3 vWp;'+
+      'void main(){vec3 V=normalize(cameraPosition-vWp);'+
+      'float fr=abs(dot(normalize(vN),V));'+
+      'float a=pow(fr,1.5)*pow(vUv.y,1.6)*0.17*uAmt*vFade;'+
+      'gl_FragColor=vec4(vec3(1.0,0.72,0.42),a);}');
+    mat.blending=THREE.AdditiveBlending;mat.side=THREE.DoubleSide;
+    var mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=6;
+    _rainGroup.add(mesh);
+  })();
+  /* --- 10 Drip Timing: unchai se tapakti boondein --- */
+  (function(){
+    var N=56,pos=new Float32Array(N*3);
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    var tex=_rainTex(function(c){
+      var gr=c.createLinearGradient(0,4,0,60);
+      gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(0.75,'rgba(230,242,252,0.85)');
+      gr.addColorStop(1,'rgba(255,255,255,1)');
+      c.fillStyle=gr;c.beginPath();c.ellipse(32,32,4.5,29,0,0,7);c.fill();
+    });
+    var m=new THREE.PointsMaterial({size:0.34,map:tex,transparent:true,opacity:0.85,
+      depthWrite:false,color:0xdcecf6});
+    var pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=7;
+    _rainGroup.add(pts);_rainGroup.userData.drips=pts;
+    for(var i=0;i<N;i++)_rainDripState.push({x:0,y:-50,z:0,gy:0,srcY:0,vy:0,timer:Math.random()*2.4,falling:false});
+  })();
+}
+function _rainRegenGround(fx,fz){
+  /* ripples + splash + drip sources player ke aas-paas taaza */
+  function spot(rMin,rMax){
+    var a=Math.random()*Math.PI*2,r=rMin+Math.random()*(rMax-rMin);
+    var x=fx+Math.cos(a)*r,z=fz+Math.sin(a)*r;
+    var gy=groundH(x,z),wl=waterLevelAt(x,z);
+    return [x,(wl>-100&&wl>gy?wl:gy),z];
+  }
+  var rip=_rainGroup.userData.ripples;
+  if(rip){var arr=rip.userData.posAttr.array;
+    for(var i=0;i<arr.length;i+=3){var s=spot(1.5,30);arr[i]=s[0];arr[i+1]=s[1]+0.09;arr[i+2]=s[2];}
+    rip.userData.posAttr.needsUpdate=true;}
+  var spl=_rainGroup.userData.splash;
+  if(spl){var a2=spl.geometry.attributes.position.array;
+    for(var j=0;j<a2.length;j+=3){var s2=spot(1,26);a2[j]=s2[0];a2[j+1]=s2[1]+0.14;a2[j+2]=s2[2];}
+    spl.geometry.attributes.position.needsUpdate=true;}
+  _rainDripState.forEach(function(d){
+    var s3=spot(2.5,17);d.x=s3[0];d.z=s3[2];d.gy=s3[1];
+    d.srcY=s3[1]+3.1+Math.random()*2.6;d.y=d.srcY;d.vy=0;
+    d.timer=Math.random()*2.4;d.falling=false;
+  });
+  _rainGroundC={x:fx,z:fz};
+}
+function _rainRegenPuddles(fx,fz){
+  var m=_rainGroup.userData.puddles;if(!m)return;
+  m.userData.base=[];
+  for(var i=0;i<m.count;i++){
+    var a=Math.random()*Math.PI*2,r=3.5+Math.random()*42;
+    var x=fx+Math.cos(a)*r,z=fz+Math.sin(a)*r,gy=groundH(x,z),wl=waterLevelAt(x,z);
+    var sc=(wl>-100&&wl>gy+0.05)?0.001:(0.9+Math.random()*1.9);
+    m.userData.base.push([x,gy+0.07,z,Math.random()*3,sc,sc*(0.55+Math.random()*0.35)]);
+  }
+  _rainPuddleC={x:fx,z:fz};
+  _rainPuddleScale();
+}
+function _rainPuddleScale(){
+  var m=_rainGroup&&_rainGroup.userData.puddles;if(!m||!m.userData.base.length)return;
+  var d=new THREE.Object3D(),f=0.35+_rainWet*0.85;
+  m.userData.base.forEach(function(bs,i){
+    d.position.set(bs[0],bs[1],bs[2]);d.rotation.set(0,bs[3],0);
+    d.scale.set(bs[4]*f,1,bs[5]*f);d.updateMatrix();m.setMatrixAt(i,d.matrix);
+  });
+  m.instanceMatrix.needsUpdate=true;
+  m.material.opacity=_rainWet*0.82;
+}
+function _rainOverlays(dt){
+  /* 08 Condensation + Color Grading + 09 Droplet Trails */
+  var veil=document.getElementById('rainVeil'),
+      grade=document.getElementById('rainGrade'),
+      cv=document.getElementById('rainDrops');
+  if(!veil||!cv)return;
+  var on=_rainAmt>0.02;
+  veil.style.opacity=(_rainAmt*0.92).toFixed(3);
+  if(grade)grade.style.opacity=(_rainAmt*0.6).toFixed(3);
+  cv.style.opacity=on?'1':'0';
+  if(!on){if(_rainOverlayOn){var c0=cv.getContext('2d');c0.clearRect(0,0,cv.width,cv.height);_rainDropState=[];_rainOverlayOn=false;}return;}
+  _rainOverlayOn=true;
+  var W=window.innerWidth,H=window.innerHeight;
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  var c=cv.getContext('2d');
+  c.globalCompositeOperation='destination-out';
+  c.fillStyle='rgba(0,0,0,0.055)';c.fillRect(0,0,W,H); /* purana nishaan dheere mite */
+  c.globalCompositeOperation='source-over';
+  if(Math.random()<0.75*_rainAmt&&_rainDropState.length<42)
+    _rainDropState.push({x:Math.random()*W,y:-8,r:2.2+Math.random()*3.6,vy:0,wob:Math.random()*7});
+  if(Math.random()<0.5*_rainAmt){ /* kinaron par chhoti condensation boondein */
+    var ex=Math.random()<0.5?Math.random()*W*0.16:W-Math.random()*W*0.16;
+    _rainDropState.push({x:ex,y:Math.random()*H*0.7,r:1.4+Math.random()*2,vy:0,wob:Math.random()*7,slow:1});
+  }
+  for(var i=_rainDropState.length-1;i>=0;i--){
+    var d=_rainDropState[i];
+    d.vy+=dt*(d.slow?26:340)*(0.5+d.r*0.22);
+    d.y+=d.vy*dt;d.x+=Math.sin(_rainTime*3+d.wob)*dt*14;
+    if(d.y>H+10){_rainDropState.splice(i,1);continue;}
+    var gr=c.createRadialGradient(d.x-d.r*0.35,d.y-d.r*0.4,d.r*0.15,d.x,d.y,d.r*1.25);
+    gr.addColorStop(0,'rgba(255,255,255,0.85)');
+    gr.addColorStop(0.55,'rgba(205,226,240,0.28)');
+    gr.addColorStop(1,'rgba(160,190,212,0.5)');
+    c.fillStyle=gr;c.beginPath();
+    c.ellipse(d.x,d.y,d.r*0.82,d.r*1.18,0,0,7);c.fill();
+  }
+}
+function updateRain(dt,fx,fy,fz){
+  var target=window.__rainAmt||0;
+  _rainAmt+=(target-_rainAmt)*Math.min(1,dt*2.4);
+  var wetT=target>0.5?1:0;
+  _rainWet+=(wetT-_rainWet)*Math.min(1,dt*(wetT>_rainWet?0.085:0.04)); /* geela dheere, sookha aur dheere */
+  if(_rainAmt<0.008&&_rainWet<0.008){
+    if(_rainGroup)_rainGroup.visible=false;
+    if(_rainLastWet>0)_rainApplyWet(0);
+    _rainOverlays(dt);return;
+  }
+  if(!_rainBuilt)_rainBuild();
+  _rainGroup.visible=true;
+  _rainTime+=dt;
+  _rainUni.uTime.value=_rainTime;
+  _rainUni.uAmt.value=_rainAmt;
+  _rainUni.uWet.value=_rainWet;
+  _rainUni.uCenter.value.copy(camera.position);
+  if(window.__envUniforms)_rainUni.uLightDir.value.copy(window.__envUniforms.uSunDir.value);
+  _rainUni.uPx.value=renderer.domElement.height*0.9;
+  if(Math.hypot(fx-_rainGroundC.x,fz-_rainGroundC.z)>22)_rainRegenGround(fx,fz);
+  if(Math.hypot(fx-_rainPuddleC.x,fz-_rainPuddleC.z)>26)_rainRegenPuddles(fx,fz);
+  if(Math.abs(_rainWet-_rainLastWet)>0.008){_rainApplyWet(_rainWet);_rainPuddleScale();}
+  /* 10 Drip Timing update */
+  var drips=_rainGroup.userData.drips;
+  if(drips){
+    var arr=drips.geometry.attributes.position.array;
+    _rainDripState.forEach(function(d,i){
+      if(!d.falling){
+        d.timer-=dt;d.y=d.srcY;
+        if(d.timer<=0){d.falling=true;d.vy=0;}
+      }else{
+        d.vy+=15*dt;d.y-=d.vy*dt;
+        if(d.y<=d.gy+0.1){d.falling=false;d.timer=0.5+Math.random()*2.3;d.y=d.srcY;}
+      }
+      arr[i*3]=d.x;arr[i*3+1]=d.falling?d.y:-60;arr[i*3+2]=d.z;
+    });
+    drips.geometry.attributes.position.needsUpdate=true;
+    drips.material.opacity=0.85*_rainAmt;
+  }
+  _rainOverlays(dt);
+}
+window.__rain={amt:function(){return _rainAmt;},wet:function(){return _rainWet;}};
+
 (function(){
   var panel=document.getElementById('moodPanel'),btn=document.getElementById('btnTime');
   btn.addEventListener('click',function(e){
@@ -25669,6 +26063,12 @@ function startAudio(){
     var wgain=audioCtx.createGain();wgain.gain.value=0;
     wsrc.connect(wfilt);wfilt.connect(wgain);wgain.connect(audioCtx.destination);
     wsrc.start();window._waterGain=wgain;window._birdVol=1;
+    /* baarish ki awaaz: uncha bandpass shor, Rain mood me hi badhega */
+    var rsrc=audioCtx.createBufferSource();rsrc.buffer=buf;rsrc.loop=true;rsrc.playbackRate.value=1.31;
+    var rfilt=audioCtx.createBiquadFilter();rfilt.type='bandpass';rfilt.frequency.value=1700;rfilt.Q.value=0.35;
+    var rgain=audioCtx.createGain();rgain.gain.value=0;
+    rsrc.connect(rfilt);rfilt.connect(rgain);rgain.connect(audioCtx.destination);rsrc.start();
+    window._rainGain=rgain;
     var chirp=function(){
       if(!audioCtx)return;
       if(!soundOn||document.hidden){birdTimer=setTimeout(chirp,3000);return;}
@@ -26076,7 +26476,9 @@ function updateAmbient(){
       (driving?Math.min(0.02,Math.abs(jeepSpeed)*0.0012):0):0;
     window._windGain.gain.linearRampToValueAtTime(windV,t2+0.8);
   }
-  window._birdVol=inTown?0.35:(nearWater?0.6:1); /* kasbe me panchhi kam */
+  window._birdVol=(inTown?0.35:(nearWater?0.6:1))*(1-(window.__rainAmt||0)*0.92); /* baarish me panchhi chup */
+  if(window._rainGain)
+    window._rainGain.gain.linearRampToValueAtTime(soundOn?(window.__rainAmt||0)*0.052:0,t2+0.8);
 }
 
 yield; /* browser ko saans: paint + input */
@@ -26393,8 +26795,7 @@ var minimapZones=[
   ['College',-700,30],['College Block',-772,85],
   ['Mega City',-830,-450],
   ['College Talaab',-745,180],['Ghaati Pul',-526,484],
-  ['Marusthal Dweep',60,462],['Factory',-150,520],['Ret Bazaar',30,600],
-  ['Nakhlistan',-120,640],['Ret Kila',170,800],
+  ['Samundar Pul Chowk',55,578],
   ['Nayi City',0,-800],['Nayi City Bazaar',40,-760],['Nayi City Bagh',-120,-840],
   ['Mega City',-980,-700],['Airport',-1050,-345],
   ['Mega Nagar',-1030,-950],['Chidiya Ghar',-830,-800],['Stadium',-685,-448],
@@ -26599,34 +27000,13 @@ function mmY(z){return (z-MM.z0)*MM.s;}
   bridgeLine(860,296,874,452);
   bridgeLine(860,-306,860,-466);
   bridgeLine(-392,10,-545,28);
-  bridgeLine(60,232,60,440);
+  bridgeLine(60,232,55,578);
   bridgeLine(0,-358,0,-562);
-  /* MARUSTHAL DWEEP: ret ka dweep, teele, nadi, factory, kila */
-  g.fillStyle='#e6c887';
-  blob(0,700,295,295,6.2);
-  g.strokeStyle='rgba(217,169,92,.85)';g.lineWidth=2.4;
-  for(var duneR=0;duneR<5;duneR++){
-    g.beginPath();
-    g.ellipse(mmX(-30+duneR*16),mmY(730+duneR*22),(150-duneR*18)*MM.s,(64-duneR*7)*MM.s,0.35,0.2,Math.PI-0.4);
-    g.stroke();
-  }
-  g.strokeStyle='#63c2e8';g.lineWidth=3;g.beginPath();
-  MARU_RIVER.forEach(function(pt,i){if(i===0)g.moveTo(mmX(pt[0]),mmY(pt[1]));else g.lineTo(mmX(pt[0]),mmY(pt[1]));});
-  g.stroke();
-  g.fillStyle='#63c2e8';
-  g.beginPath();g.ellipse(mmX(-120),mmY(640),20*MM.s,20*MM.s,0,0,6.29);g.fill();
-  g.fillStyle='#4e9e4a';
-  g.beginPath();g.ellipse(mmX(-120),mmY(640),27*MM.s,27*MM.s,0,0,6.29);g.globalAlpha=0.35;g.fill();g.globalAlpha=1;
-  drawRoutes(-380,420,380,1040); /* sirf Marusthal ki sadkein ret ke upar */
-  g.fillStyle='#e6c887';g.beginPath();g.ellipse(mmX(-158),mmY(520),98*MM.s,80*MM.s,0,0,6.29);g.fill(); /* factory headland */
-  g.fillStyle='#c9ced1';g.fillRect(mmX(-206),mmY(486),85*MM.s,72*MM.s);   /* factory ka khula apron */
-  g.fillStyle='#8d97a3';g.fillRect(mmX(-179),mmY(487),58*MM.s,36*MM.s);   /* factory */
-  g.fillStyle='#b5502e';g.fillRect(mmX(-186),mmY(486),5*MM.s,5*MM.s);     /* chimney */
-  g.fillStyle='#c9a06a';
-  g.beginPath();g.moveTo(mmX(170-30),mmY(800+22));g.lineTo(mmX(170),mmY(800-30));
-  g.lineTo(mmX(170+30),mmY(800+22));g.closePath();g.fill();               /* kila pahadi */
-  g.fillStyle='#dcbc86';g.fillRect(mmX(154),mmY(784),32*MM.s,32*MM.s);    /* kila */
-  /* factory ke aas-paas pahaad nahi — khula maidan hai */
+  /* SAMUNDAR PUL: registan gaya, beech me chowk-dweep + kaali line road */
+  g.fillStyle='#7fae5a';
+  g.beginPath();g.ellipse(mmX(55),mmY(578),34*MM.s,34*MM.s,0,0,6.29);g.fill();
+  g.beginPath();g.ellipse(mmX(395),mmY(758),36*MM.s,36*MM.s,0,0,6.29);g.fill();
+  drawRoutes(-380,420,480,830); /* kaali line road samundar ke upar */
   /* cherry valley gulabi nishan + bargad nishan (nadi kinare) */
   g.fillStyle='rgba(255,150,195,.75)';
   g.beginPath();g.ellipse(mmX(-150),mmY(164),16,13,0,0,6.29);g.fill();
@@ -29581,7 +29961,7 @@ requestAnimationFrame(tick);
        wale map par halka fog (load bhi bache, kharab bhi na lage).
        REGISTAN me fog bilkul halka — ret saaf dikhegi. */
     if(scene.fog&&window.__fogBase){
-      var _desert=(focusX>-460&&focusX<460&&focusZ>340&&focusZ<1020)?0.2:1;
+      var _desert=1; /* registan gaya: fog har jagah ek jaisa */
       var _fogT=window.__fogBase*_desert;
       scene.fog.density+=( _fogT-scene.fog.density)*Math.min(1,dt*1.6);
       window.__desertFog=_desert;
@@ -29594,9 +29974,10 @@ requestAnimationFrame(tick);
       pollen.rotation.y=elapsed*0.01;
       pollen.material.opacity=_pollenBase*(0.75+0.25*Math.sin(elapsed*1.4));
     }
-    /* barf girti rahegi, registan me band (wahan barf nahi) */
-    var _inDesert=(focusX>-460&&focusX<460&&focusZ>340&&focusZ<1020);
-    snowfall.visible=!_inDesert;
+    updateRain(dt,focusX,focusY,focusZ); /* baarish ke 12 effects */
+    /* barf girti rahegi, registan me band (wahan barf nahi), baarish me bhi band */
+    var _inDesert=false; /* registan gaya */
+    snowfall.visible=!_inDesert&&!(window.__rainAmt>0.4);
     if(snowfall.visible){
       snowfall.position.set(focusX,focusY-2,focusZ);
       var _sa=snowfall.geometry.attributes.position;
