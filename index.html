@@ -35,10 +35,10 @@
   .moodbtn:active{transform:scale(.96)}
   .moodbtn.sel{background:#fff;color:#16324a;border-color:#fff;text-shadow:none;box-shadow:0 6px 18px rgba(255,255,255,.35)}
   .moodDot{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:inset 0 -2px 3px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.3)}
-  /* BAARISH overlays: color grade + condensation (kinaron par bhaap) + droplet trails */
-  #rainGrade{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;mix-blend-mode:soft-light;background:linear-gradient(180deg,rgba(34,86,100,.95),rgba(18,42,56,.6) 55%,rgba(72,54,34,.55))}
-  #rainVeil{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(214,230,240,.34) 80%,rgba(228,240,248,.74) 100%);backdrop-filter:blur(3.5px);-webkit-backdrop-filter:blur(3.5px);-webkit-mask-image:radial-gradient(ellipse at center,transparent 54%,#000 90%);mask-image:radial-gradient(ellipse at center,transparent 54%,#000 90%)}
-  #rainDrops{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;width:100%;height:100%}
+  /* BAARISH screen par NAHI, map ke andar hai (user order 26 Dec):
+     screen overlay (grade/condensation/droplet trails) hata diye —
+     backdrop-blur FPS bhi kha raha tha. Baarish ab sirf duniya me hai:
+     girti boondein, gaddhe, lehren, geeli sadak. */
   .iconbtn{width:54px;height:54px;min-height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(16,24,20,.66);color:#fff;font-size:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 6px 16px rgba(0,0,0,.35)}
   .iconbtn:active{transform:scale(.93)}
   .iconbtn svg{width:36px;height:36px;flex:none}
@@ -505,7 +505,6 @@
     <button class="moodbtn" data-mood="4" aria-pressed="false" style="grid-column:1/-1"><span class="moodDot" style="background:linear-gradient(180deg,#3d4c5c,#93a7b4)"></span>🌧️ Rain</button>
   </div>
 </div>
-<div id="rainGrade"></div><div id="rainVeil"></div><canvas id="rainDrops"></canvas>
 <div id="pauseMenu" role="dialog" aria-label="Pause menu">
   <div id="pauseCard">
     <div id="pauseTitle">⏸ PAUSED</div>
@@ -25598,17 +25597,17 @@ window.__setMood=setMood;
    06 Backlit Rain     : roshni ki taraf dekhne par boondein chamakti hain
    07 Stretched Reflections + Planar Reflections: lamp/khidki ki lambi parchaai
                          geeli sadak par, camera ki taraf khinchi hui
-   08 Condensation     : screen kinaron par bhaap (#rainVeil)
-   09 Droplet Trails   : screen par boondein beh kar nishaan chhodti hain (#rainDrops)
+   08/09 Screen effects BAND (user order 26 Dec): barish screen par
+         nahi, map ke andar — condensation/droplet-trail overlay hata diye
    10 Drip Timing      : chhat/ped ki unchai se apne-apne samay par tapakti boondein
    11 Wet Cloth        : ladke ke kapde zyada geele-gehre, halki chamak
    12 Warm light Inside: khidkiyaan garam narangi (applyMode) + lamp jale
    + Emissive Bloom (halo tez), Volumetric Light (lamp ke neeche roshni-shanku),
-     Color Grading (#rainGrade teal-grey), PBR wet sheen (roughness kam, env tez),
+     PBR wet sheen (roughness kam, env tez),
      Procedural Instancing (saare effects instanced — 6 draw call kul) */
 var _rainAmt=0,_rainWet=0,_rainTime=0,_rainBuilt=false,_rainMats=null,_rainLastWet=-1;
 var _rainGroup=null,_rainUni=null,_rainGroundC={x:1e9,z:1e9},_rainPuddleC={x:1e9,z:1e9};
-var _rainDripState=[],_rainDropState=[],_rainOverlayOn=false;
+var _rainDripState=[];
 function _rainTex(draw){
   var c=document.createElement('canvas');c.width=c.height=64;
   draw(c.getContext('2d'));
@@ -25685,8 +25684,8 @@ function _rainBuild(){
   }
   /* --- 06 Backlit Rain: girti boond-dhaariyaan, roshni ki taraf chamak --- */
   (function(){
-    var N=isMobile?650:1200;
-    var g=inst(new THREE.PlaneGeometry(0.032,1),N);
+    var N=isMobile?380:800; /* kam boondein: screen par lakeerein nahi, FPS bhi bache */
+    var g=inst(new THREE.PlaneGeometry(0.022,1),N);
     var seed=new Float32Array(N*4);
     for(var i=0;i<N;i++){seed[i*4]=(Math.random()-0.5)*64;seed[i*4+1]=(Math.random()-0.5)*64;
       seed[i*4+2]=Math.random()*36;seed[i*4+3]=Math.random();}
@@ -25700,14 +25699,14 @@ function _rainBuild(){
       'vec3 c=vec3(uCenter.x+rel.x,uCenter.y-4.0+fall,uCenter.z+rel.y);'+
       'vec3 toCam=cameraPosition-c;float dist=length(toCam);'+
       'vBack=pow(max(dot(normalize(c-cameraPosition),uLightDir),0.0),3.0);'+
-      'vFade=smoothstep(2.2,6.5,dist)*(1.0-smoothstep(23.0,31.0,dist));'+
+      'vFade=smoothstep(3.5,8.0,dist)*(1.0-smoothstep(20.0,28.0,dist));'+
       'vec3 right=normalize(cross(vec3(0.0,1.0,0.0),normalize(toCam)));'+
-      'float len=0.55+aSeed.w*0.8;'+
+      'float len=0.38+aSeed.w*0.5;'+
       'vec3 wp=c+right*position.x+vec3(0.13,1.0,0.04)*(position.y*len);'+
       'gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);}',
       'uniform float uAmt;varying vec2 vUv;varying float vBack;varying float vFade;'+
       'void main(){float a=sin(vUv.y*3.14159);a*=a;'+
-      'float alpha=a*vFade*uAmt*(0.15+vBack*0.9);'+
+      'float alpha=a*vFade*uAmt*(0.10+vBack*0.45);'+
       'vec3 col=mix(vec3(0.7,0.81,0.92),vec3(1.0,0.94,0.84),vBack);'+
       'gl_FragColor=vec4(col,alpha);}');
     mat.blending=THREE.AdditiveBlending;
@@ -25907,43 +25906,6 @@ function _rainPuddleScale(){
   m.instanceMatrix.needsUpdate=true;
   m.material.opacity=_rainWet*0.82;
 }
-function _rainOverlays(dt){
-  /* 08 Condensation + Color Grading + 09 Droplet Trails */
-  var veil=document.getElementById('rainVeil'),
-      grade=document.getElementById('rainGrade'),
-      cv=document.getElementById('rainDrops');
-  if(!veil||!cv)return;
-  var on=_rainAmt>0.02;
-  veil.style.opacity=(_rainAmt*0.92).toFixed(3);
-  if(grade)grade.style.opacity=(_rainAmt*0.6).toFixed(3);
-  cv.style.opacity=on?'1':'0';
-  if(!on){if(_rainOverlayOn){var c0=cv.getContext('2d');c0.clearRect(0,0,cv.width,cv.height);_rainDropState=[];_rainOverlayOn=false;}return;}
-  _rainOverlayOn=true;
-  var W=window.innerWidth,H=window.innerHeight;
-  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
-  var c=cv.getContext('2d');
-  c.globalCompositeOperation='destination-out';
-  c.fillStyle='rgba(0,0,0,0.055)';c.fillRect(0,0,W,H); /* purana nishaan dheere mite */
-  c.globalCompositeOperation='source-over';
-  if(Math.random()<0.75*_rainAmt&&_rainDropState.length<42)
-    _rainDropState.push({x:Math.random()*W,y:-8,r:2.2+Math.random()*3.6,vy:0,wob:Math.random()*7});
-  if(Math.random()<0.5*_rainAmt){ /* kinaron par chhoti condensation boondein */
-    var ex=Math.random()<0.5?Math.random()*W*0.16:W-Math.random()*W*0.16;
-    _rainDropState.push({x:ex,y:Math.random()*H*0.7,r:1.4+Math.random()*2,vy:0,wob:Math.random()*7,slow:1});
-  }
-  for(var i=_rainDropState.length-1;i>=0;i--){
-    var d=_rainDropState[i];
-    d.vy+=dt*(d.slow?26:340)*(0.5+d.r*0.22);
-    d.y+=d.vy*dt;d.x+=Math.sin(_rainTime*3+d.wob)*dt*14;
-    if(d.y>H+10){_rainDropState.splice(i,1);continue;}
-    var gr=c.createRadialGradient(d.x-d.r*0.35,d.y-d.r*0.4,d.r*0.15,d.x,d.y,d.r*1.25);
-    gr.addColorStop(0,'rgba(255,255,255,0.85)');
-    gr.addColorStop(0.55,'rgba(205,226,240,0.28)');
-    gr.addColorStop(1,'rgba(160,190,212,0.5)');
-    c.fillStyle=gr;c.beginPath();
-    c.ellipse(d.x,d.y,d.r*0.82,d.r*1.18,0,0,7);c.fill();
-  }
-}
 function updateRain(dt,fx,fy,fz){
   var target=window.__rainAmt||0;
   _rainAmt+=(target-_rainAmt)*Math.min(1,dt*2.4);
@@ -25952,7 +25914,7 @@ function updateRain(dt,fx,fy,fz){
   if(_rainAmt<0.008&&_rainWet<0.008){
     if(_rainGroup)_rainGroup.visible=false;
     if(_rainLastWet>0)_rainApplyWet(0);
-    _rainOverlays(dt);return;
+    return;
   }
   if(!_rainBuilt)_rainBuild();
   _rainGroup.visible=true;
@@ -25960,7 +25922,7 @@ function updateRain(dt,fx,fy,fz){
   _rainUni.uTime.value=_rainTime;
   _rainUni.uAmt.value=_rainAmt;
   _rainUni.uWet.value=_rainWet;
-  _rainUni.uCenter.value.copy(camera.position);
+  _rainUni.uCenter.value.set(fx,fy,fz); /* barish map me: kendra character, camera ke saath chipki nahi */
   if(window.__envUniforms)_rainUni.uLightDir.value.copy(window.__envUniforms.uSunDir.value);
   _rainUni.uPx.value=renderer.domElement.height*0.9;
   if(Math.hypot(fx-_rainGroundC.x,fz-_rainGroundC.z)>22)_rainRegenGround(fx,fz);
@@ -25983,7 +25945,6 @@ function updateRain(dt,fx,fy,fz){
     drips.geometry.attributes.position.needsUpdate=true;
     drips.material.opacity=0.85*_rainAmt;
   }
-  _rainOverlays(dt);
 }
 window.__rain={amt:function(){return _rainAmt;},wet:function(){return _rainWet;}};
 
@@ -30450,6 +30411,8 @@ requestAnimationFrame(tick);
     collide(x,z,0.46*s,gy+6.5*s);
     return true;
   }
+  /* SPAWN ke 2 ped yaha queue me nahi hain — woh preview wale same
+     ped hain, neeche spawnPreviewTrees() me bante hain. */
   /* --- SURAJ NAGAR: main road dono kinare cherry/maple baari-baari --- */
   var idx=0;
   for(var x=1358;x<=1586;x+=19,idx++){
@@ -30602,6 +30565,387 @@ requestAnimationFrame(tick);
     surajMaple:inBox(mapleQ,1292,1745,760,1045),
     phoolMaple:inBox(mapleQ,-90,110,20,140),
     phoolBamboo:inBox(bambooQ,-90,110,20,140)};
+})();
+/* ===== SPAWN PED — PREVIEW WALE SAME PED, SAME PATTIYAAN (user order
+   26 Dec: "same pattiya same ped") =====
+   Naya model jaha spawn hota hai (0,20 — cabin ke saamne) waha 2 ped:
+   paschim me cherry blossom, purab me Japanese maple. Ye aam hero
+   ped nahi hain — cherry-maple-preview wale hi ped hain: cherry ka
+   S-ghumavdaar mota tana, 5 phaili tehniyaan, phool-guchha card
+   (preview wali bunch texture) + hari-bronze pattiyaan + girti
+   pankhudiyaan; maple ka tiered pad wala ped, asal 5-nok wale
+   patte (preview wali leaf geometry, laal-narangi-sunehra rang) +
+   girte patte. Patto ki ginti phone ke FPS ke hisaab se kam rakhi
+   hai, aakaar/rang preview wala hi hai. Dono sadak, gol chowk aur
+   jeep-pad se bahar hain; beech ka raasta/cabin nazara khula hai. */
+(function spawnPreviewTrees(){
+  var R=localRnd(20261226);
+  function rr(a,b){return a+R()*(b-a);}
+  function pick(arr){return arr[Math.floor(R()*arr.length)];}
+  /* --- tehni/tana: preview jaisi tapered tube, ek geometry me judi --- */
+  function tubeBag(){return {pos:[],nor:[],uv:[],col:[],idx:[],v:0};}
+  function addTube(G,pts,r0,r1,seg,radial,tint){
+    var curve=new THREE.CatmullRomCurve3(pts);
+    var frames=curve.computeFrenetFrames(seg,false);
+    for(var i=0;i<=seg;i++){
+      var t=i/seg,p=curve.getPointAt(t),rad=r0+(r1-r0)*t;
+      var N=frames.normals[i],B=frames.binormals[i];
+      for(var j=0;j<=radial;j++){
+        var a=j/radial*Math.PI*2,sin=Math.sin(a),cos=Math.cos(a);
+        var nx=cos*N.x+sin*B.x,ny=cos*N.y+sin*B.y,nz=cos*N.z+sin*B.z;
+        var ridge=1+Math.sin(a*7+t*9)*0.05; /* preview bark ki dhaari */
+        G.pos.push(p.x+nx*rad*ridge,p.y+ny*rad*ridge,p.z+nz*rad*ridge);
+        G.nor.push(nx,ny,nz);G.uv.push(j/radial*2,t*3);
+        G.col.push(tint[0],tint[1],tint[2]);
+      }
+    }
+    for(var i2=0;i2<seg;i2++)for(var j2=0;j2<radial;j2++){
+      var a2=G.v+i2*(radial+1)+j2,b2=a2+radial+1;
+      G.idx.push(a2,b2,a2+1,b2,b2+1,a2+1);
+    }
+    G.v+=(seg+1)*(radial+1);
+    return curve;
+  }
+  function bagMesh(G){
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(G.pos,3));
+    g.setAttribute('normal',new THREE.Float32BufferAttribute(G.nor,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(G.uv,2));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(G.col,3));
+    g.setIndex(G.idx);
+    var m=new THREE.Mesh(g,TREE_MAT.bark);
+    m.castShadow=true;m.receiveShadow=true;
+    return m;
+  }
+  /* --- patta material: hawa me lehrana + peeche se chamak (preview SSS) --- */
+  function leafMat(map,tintHex,alphaTest){
+    var m=new THREE.MeshStandardMaterial({map:map||null,
+      alphaTest:alphaTest||0,side:THREE.DoubleSide,roughness:0.55,
+      metalness:0,envMapIntensity:0.5});
+    m.onBeforeCompile=function(sh){
+      sh.uniforms.uTime=window.__envUniforms.uTime;
+      sh.uniforms.uWindStrength=window.__envUniforms.uWindStrength;
+      sh.uniforms.uWindDir=window.__envUniforms.uWindDir;
+      sh.uniforms.uSunDir=window.__envUniforms.uSunDir;
+      sh.uniforms.uSunColor=window.__envUniforms.uSunColor;
+      sh.uniforms.uSssTint={value:new THREE.Color(tintHex)};
+      sh.vertexShader=('uniform float uTime; uniform float uWindStrength;'+
+        ' uniform vec2 uWindDir; varying vec3 vSpW;\n'+sh.vertexShader)
+        .replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n'+
+        '{ vec3 iPos=vec3(0.0);\n'+
+        '#ifdef USE_INSTANCING\n'+
+        ' iPos=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2]);\n'+
+        '#endif\n'+
+        ' float ph=iPos.x*1.7+iPos.y*1.3+iPos.z*1.9;\n'+
+        ' float gust=0.65+0.35*sin(uTime*0.9-iPos.x*0.3-iPos.z*0.24);\n'+
+        ' float sway=(sin(uTime*1.4+ph)*0.05+sin(uTime*4.4+ph*2.7)*0.028)*gust*uWindStrength;\n'+
+        ' transformed.x+=uWindDir.x*sway; transformed.z+=uWindDir.y*sway;\n'+
+        ' transformed.y+=cos(uTime*3.6+ph)*0.02*gust*uWindStrength; }')
+        .replace('#include <project_vertex>',
+        '#include <project_vertex>\n'+
+        'vec4 sp4=vec4(transformed,1.0);\n'+
+        '#ifdef USE_INSTANCING\n'+
+        'sp4=instanceMatrix*sp4;\n'+
+        '#endif\n'+
+        'vSpW=(modelMatrix*sp4).xyz;');
+      sh.fragmentShader=('uniform vec3 uSunDir; uniform vec3 uSunColor;'+
+        ' uniform vec3 uSssTint; varying vec3 vSpW;\n'+sh.fragmentShader)
+        .replace('#include <dithering_fragment>',
+        '{ vec3 sssV=normalize(cameraPosition-vSpW);'+
+        ' float sssBack=pow(clamp(dot(sssV,-normalize(uSunDir)),0.0,1.0),2.6);'+
+        ' gl_FragColor.rgb+=uSssTint*uSunColor*sssBack*0.38*diffuseColor.rgb; }\n'+
+        '#include <dithering_fragment>');
+    };
+    m.customProgramCacheKey=function(){
+      return 'spawnLeaf'+tintHex+(map?map.uuid:'-');};
+    return m;
+  }
+  /* --- preview wali blossom-bunch texture: naram gulabi core par
+     22 chhote 5-pankhudi sakura phool --- */
+  function bunchTex(){
+    var cv=document.createElement('canvas');cv.width=cv.height=256;
+    var g=cv.getContext('2d');
+    var core=g.createRadialGradient(128,128,12,128,128,105);
+    core.addColorStop(0,'rgba(255,198,222,0.92)');
+    core.addColorStop(0.55,'rgba(248,152,192,0.78)');
+    core.addColorStop(1,'rgba(248,152,192,0)');
+    g.fillStyle=core;g.beginPath();g.arc(128,128,108,0,6.29);g.fill();
+    for(var i=0;i<22;i++){
+      var a=R()*6.283,d=Math.pow(R(),0.7)*76;
+      var cx=128+Math.cos(a)*d,cy=128+Math.sin(a)*d,rad=rr(16,30);
+      g.save();g.translate(cx,cy);g.rotate(R()*6.283);
+      g.fillStyle=R()>0.45?'rgba(255,224,238,0.95)':'rgba(255,168,204,0.92)';
+      for(var p=0;p<5;p++){
+        g.save();g.rotate(p/5*6.283);g.beginPath();
+        g.ellipse(0,-rad*0.55,rad*0.36,rad*0.54,0,0,6.29);g.fill();g.restore();
+      }
+      g.fillStyle='rgba(225,105,145,0.85)';g.beginPath();
+      g.arc(0,0,rad*0.18,0,6.29);g.fill();g.restore();
+    }
+    var tex=new THREE.CanvasTexture(cv);
+    tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+    return tex;
+  }
+  /* --- preview wala asal maple patta: 5 nok, kataav wala --- */
+  function mapleLeafGeo(){
+    var lobes=[[0,0.44,0.092],[-42,0.37,0.080],[42,0.37,0.080],
+      [-86,0.25,0.062],[86,0.25,0.062]];
+    var pos=[],nor=[],idx=[],v=0;
+    lobes.forEach(function(L){
+      var rad=L[0]*Math.PI/180,len=L[1],w=L[2];
+      var cosA=Math.cos(rad),sinA=Math.sin(rad);
+      var pts=[[0,0,0],[-w*0.72,0.015,len*0.36],[w*0.72,0.015,len*0.36],
+        [-w*0.48,0.006,len*0.72],[w*0.48,0.006,len*0.72],[0,-0.032,len]];
+      pts.forEach(function(pt){
+        pos.push(pt[0]*cosA-pt[2]*sinA,pt[1],pt[0]*sinA+pt[2]*cosA);
+        nor.push(0,1,0);
+      });
+      idx.push(v,v+1,v+2,v+1,v+3,v+2,v+2,v+3,v+4,v+3,v+5,v+4);
+      v+=6;
+    });
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    g.setIndex(idx);g.computeVertexNormals();
+    return g;
+  }
+  /* --- girti pankhudi / girte patte (preview hanafubuki) --- */
+  function fallTex(kind){
+    var cv=document.createElement('canvas');cv.width=cv.height=64;
+    var g=cv.getContext('2d');
+    if(kind==='petal'){
+      var gr=g.createRadialGradient(26,24,3,32,32,26);
+      gr.addColorStop(0,'rgba(255,240,247,1)');
+      gr.addColorStop(0.6,'rgba(255,183,213,0.95)');
+      gr.addColorStop(1,'rgba(240,110,168,0.9)');
+      g.fillStyle=gr;g.beginPath();
+      g.ellipse(32,32,15,23,0.5,0,6.29);g.fill();
+    }else{
+      g.translate(32,34);g.scale(26,26);
+      g.fillStyle='rgba(247,107,20,0.97)';g.beginPath();
+      [[0,-1],[0.13,-0.52],[0.52,-0.78],[0.42,-0.34],[0.88,-0.3],
+       [0.5,0.02],[0.72,0.42],[0.3,0.3],[0.14,0.72],[0,0.52],
+       [-0.14,0.72],[-0.3,0.3],[-0.72,0.42],[-0.5,0.02],[-0.88,-0.3],
+       [-0.42,-0.34],[-0.52,-0.78],[-0.13,-0.52]].forEach(function(pt,i){
+        if(i===0)g.moveTo(pt[0],pt[1]);else g.lineTo(pt[0],pt[1]);});
+      g.closePath();g.fill();
+    }
+    var tex=new THREE.CanvasTexture(cv);
+    tex.colorSpace=THREE.SRGBColorSpace;
+    return tex;
+  }
+  function falling(kind,radX,radZ,topY,n,size){
+    var seed=new Float32Array(n*4),pos=new Float32Array(n*3);
+    for(var i=0;i<n;i++){
+      var a=R()*6.283,rad=Math.sqrt(R());
+      seed[i*4]=Math.cos(a)*rad*radX;seed[i*4+1]=Math.sin(a)*rad*radZ;
+      seed[i*4+2]=R();seed[i*4+3]=R();
+    }
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    g.setAttribute('aSeed',new THREE.BufferAttribute(seed,4));
+    var m=new THREE.ShaderMaterial({
+      uniforms:{uTime:window.__envUniforms.uTime,
+        uTex:{value:fallTex(kind)},uSize:{value:size},
+        uTop:{value:topY}},
+      vertexShader:'attribute vec4 aSeed;uniform float uTime;uniform float uSize;uniform float uTop;varying float vA;'+
+        'void main(){float fall=mod(aSeed.z*uTop-uTime*(0.32+aSeed.w*0.38),uTop);'+
+        'vec3 wp=vec3(aSeed.x+sin(uTime*0.9+aSeed.z*21.0)*0.7+(uTop-fall)*0.14,'+
+        'fall,aSeed.y+cos(uTime*0.7+aSeed.z*17.0)*0.55);'+
+        'vA=smoothstep(0.0,0.7,fall)*(0.55+0.45*aSeed.w);'+
+        'vec4 mv=modelViewMatrix*vec4(wp,1.0);'+
+        'gl_PointSize=clamp(uSize*160.0/max(1.0,-mv.z),2.0,26.0);'+
+        'gl_Position=projectionMatrix*mv;}',
+      fragmentShader:'uniform sampler2D uTex;varying float vA;'+
+        'void main(){vec4 t=texture2D(uTex,gl_PointCoord);'+
+        'if(t.a<0.08)discard;gl_FragColor=vec4(t.rgb,t.a*vA*0.92);}',
+      transparent:true,depthWrite:false});
+    var pts=new THREE.Points(g,m);
+    pts.frustumCulled=false;pts.renderOrder=6;
+    return pts;
+  }
+  var dummy=new THREE.Object3D();
+  /* ================= CHERRY BLOSSOM (preview wala ped) ================= */
+  function buildCherry(x,z,scale,ry){
+    var grp=new THREE.Group();
+    grp.position.set(x,groundH(x,z)-0.12,z);
+    grp.rotation.y=ry;grp.scale.setScalar(scale);
+    var G=tubeBag(),tint=[0.42,0.30,0.26];
+    var trunkPts=[new THREE.Vector3(-0.28,-0.25,0.04),
+      new THREE.Vector3(-0.42,0.95,0.12),new THREE.Vector3(0.28,2.20,0.06),
+      new THREE.Vector3(0.45,3.28,-0.06)];
+    addTube(G,trunkPts,0.74,0.42,16,10,tint);
+    for(var rI=0;rI<7;rI++){ /* jad ki phaili hui buttress */
+      var ang=rI/7*6.283+rr(-0.18,0.18),reach=rr(1.25,1.95);
+      addTube(G,[new THREE.Vector3(-0.24+Math.cos(ang)*0.28,0.62,0.04+Math.sin(ang)*0.28),
+        new THREE.Vector3(-0.15+Math.cos(ang)*reach*0.55,0.14,Math.sin(ang)*reach*0.55),
+        new THREE.Vector3(Math.cos(ang)*reach,-0.45,Math.sin(ang)*reach)],
+        0.28,0.06,7,7,tint);
+    }
+    var inner=[],outer=[];
+    var trunkTop=trunkPts[3];
+    [[-1.05,0.54,0.22,4.3,0.31,0.11],[1.02,0.58,0.20,4.2,0.30,0.11],
+     [-0.42,0.84,-0.82,4.0,0.27,0.10],[0.54,0.80,-0.76,3.9,0.26,0.10],
+     [-0.12,0.88,0.72,3.7,0.26,0.10]].forEach(function(bc){
+      var dir=new THREE.Vector3(bc[0],bc[1],bc[2]).normalize();
+      var p0=trunkTop.clone().add(new THREE.Vector3(rr(-0.14,0.14),-0.22,rr(-0.14,0.14)));
+      var p1=p0.clone().addScaledVector(dir,bc[3]*0.48).add(new THREE.Vector3(0,0.38,0));
+      var p2=p0.clone().addScaledVector(dir,bc[3])
+        .add(new THREE.Vector3(rr(-0.28,0.28),0.18,rr(-0.28,0.28)));
+      var curve=addTube(G,[p0,p1,p2],bc[4],bc[5],10,8,tint);
+      inner.push(p2);
+      for(var s=0;s<5;s++){ /* dusri tehniyaan */
+        var sp0=curve.getPointAt(rr(0.36,1.0));
+        var sDir=dir.clone().add(new THREE.Vector3(rr(-0.78,0.78),
+          rr(0.05,0.68),rr(-0.78,0.78))).normalize();
+        var sLen=rr(1.5,2.55);
+        var sp1=sp0.clone().addScaledVector(sDir,sLen*0.54).add(new THREE.Vector3(0,0.18,0));
+        var sp2=sp0.clone().addScaledVector(sDir,sLen);
+        var sCurve=addTube(G,[sp0,sp1,sp2],bc[5]*0.94,0.042,7,6,tint);
+        inner.push(sp2);outer.push(sp2);
+        for(var tw=0;tw<2;tw++){ /* patli twig */
+          var tp0=sCurve.getPointAt(rr(0.4,1.0));
+          var tDir=sDir.clone().add(new THREE.Vector3(rr(-0.88,0.88),
+            rr(-0.14,0.66),rr(-0.88,0.88))).normalize();
+          var tp1=tp0.clone().addScaledVector(tDir,rr(0.85,1.55));
+          addTube(G,[tp0,tp1],0.036,0.014,4,5,tint);
+          outer.push(tp1);
+        }
+      }
+    });
+    grp.add(bagMesh(G));
+    /* phool-guchha card (preview Layer B) */
+    var cardN=inner.length*6;
+    var cards=new THREE.InstancedMesh(new THREE.PlaneGeometry(2.15,2.15),
+      leafMat(bunchTex(),0xffd2e6,0.18),cardN);
+    var palette=[new THREE.Color('#f59cc0'),new THREE.Color('#e878a6'),
+      new THREE.Color('#d96292'),new THREE.Color('#ffafd0')];
+    var ci=0;
+    inner.forEach(function(anc){
+      for(var k=0;k<6;k++){
+        dummy.position.set(anc.x+rr(-0.75,0.75),anc.y+rr(-0.55,0.55),
+          anc.z+rr(-0.75,0.75));
+        dummy.rotation.set(rr(0,6.28),rr(0,6.28),rr(0,6.28));
+        dummy.scale.setScalar(rr(0.75,1.35));dummy.updateMatrix();
+        cards.setMatrixAt(ci,dummy.matrix);
+        cards.setColorAt(ci,pick(palette));ci++;
+      }
+    });
+    cards.instanceMatrix.needsUpdate=true;
+    if(cards.instanceColor)cards.instanceColor.needsUpdate=true;
+    cards.castShadow=true;cards.frustumCulled=false;
+    grp.add(cards);
+    /* hari-bronze pattiyaan phoolon ke beech (preview young leaves) */
+    var leafN=420;
+    var leaves=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.15,0.36),
+      leafMat(null,0xc9f26b,0),leafN);
+    var leafCols=[new THREE.Color('#7a8a32'),new THREE.Color('#8a9a3a'),
+      new THREE.Color('#6b7c2c'),new THREE.Color('#9aa844')];
+    for(var li=0;li<leafN;li++){
+      var anc2=pick(outer);
+      dummy.position.set(anc2.x+rr(-0.9,0.9),anc2.y+rr(-0.7,0.7),
+        anc2.z+rr(-0.9,0.9));
+      dummy.rotation.set(rr(0,6.28),rr(0,6.28),rr(0,6.28));
+      dummy.scale.setScalar(rr(0.9,1.7));dummy.updateMatrix();
+      leaves.setMatrixAt(li,dummy.matrix);
+      leaves.setColorAt(li,pick(leafCols));
+    }
+    leaves.instanceMatrix.needsUpdate=true;
+    if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
+    leaves.frustumCulled=false;
+    grp.add(leaves);
+    grp.add(falling('petal',4.6,4.2,7.4,110,0.55));
+    scene.add(grp);
+    collide(x,z,0.62,groundH(x,z)+7);
+    return {cards:cardN,leaves:leafN};
+  }
+  /* ================= JAPANESE MAPLE (preview wala ped) ================= */
+  function buildMaple(x,z,scale,ry){
+    var grp=new THREE.Group();
+    grp.position.set(x,groundH(x,z)-0.12,z);
+    grp.rotation.y=ry;grp.scale.setScalar(scale);
+    var G=tubeBag(),tint=[0.36,0.26,0.22];
+    addTube(G,[new THREE.Vector3(0.30,-0.30,0),new THREE.Vector3(0.18,1.6,0.05),
+      new THREE.Vector3(-0.05,3.4,-0.02),new THREE.Vector3(-0.30,5.2,0),
+      new THREE.Vector3(-0.55,6.9,0.10)],0.64,0.15,18,11,tint);
+    for(var rI=0;rI<7;rI++){
+      var ang=rI/7*6.283+rr(-0.18,0.18),reach=rr(1.15,1.8);
+      addTube(G,[new THREE.Vector3(0.24+Math.cos(ang)*0.26,0.55,Math.sin(ang)*0.26),
+        new THREE.Vector3(0.12+Math.cos(ang)*reach*0.55,0.12,Math.sin(ang)*reach*0.55),
+        new THREE.Vector3(Math.cos(ang)*reach,-0.45,Math.sin(ang)*reach)],
+        0.26,0.06,7,7,tint);
+    }
+    /* preview ke 9 tiered pad: [shuru,beech,sira,r0,r1,rx,ry,rz,patte] */
+    var pads=[];
+    [[[0.22,2.25,0],[-1.85,2.15,0.25],[-3.35,3.05,0.35],0.30,0.09,2.25,0.92,1.95,2100],
+     [[0.26,2.45,0.12],[1.15,2.45,1.25],[1.45,3.15,2.25],0.24,0.08,1.95,0.85,1.80,1750],
+     [[0.18,2.95,-0.08],[1.95,3.15,-0.35],[3.45,3.75,-0.45],0.26,0.08,2.15,0.88,1.85,1900],
+     [[-0.04,3.85,-0.05],[-1.75,4.25,-0.55],[-3.25,4.95,-0.65],0.24,0.075,2.35,0.95,2.05,2150],
+     [[-0.06,4.15,0.04],[1.55,4.65,0.55],[2.85,5.25,0.65],0.22,0.07,2.10,0.90,1.95,1850],
+     [[-0.14,4.45,-0.10],[-0.15,4.85,-1.55],[-0.20,5.45,-2.55],0.22,0.07,2.25,0.98,1.90,1800],
+     [[-0.26,5.35,0],[-1.45,5.95,0.35],[-2.45,6.45,0.45],0.18,0.06,1.95,0.88,1.75,1650],
+     [[-0.28,5.65,-0.05],[0.95,6.25,-0.45],[1.85,6.75,-0.55],0.16,0.055,1.85,0.85,1.65,1500],
+     [[-0.38,6.45,0.02],[-0.55,7.15,0.12],[-0.62,7.75,0.15],0.14,0.045,1.85,1.05,1.70,1650]
+    ].forEach(function(bc){
+      var p0=new THREE.Vector3(bc[0][0],bc[0][1],bc[0][2]);
+      var p1=new THREE.Vector3(bc[1][0],bc[1][1],bc[1][2]);
+      var p2=new THREE.Vector3(bc[2][0],bc[2][1],bc[2][2]);
+      var curve=addTube(G,[p0,p1,p2],bc[3],bc[4],12,9,tint);
+      for(var s=0;s<4;s++){ /* pad ko sahara dene wali twig */
+        var sp0=curve.getPointAt(rr(0.45,0.92));
+        var a2=s/4*6.283+rr(-0.35,0.35),reach2=rr(0.85,1.55)*(bc[5]*0.55);
+        var sp1=sp0.clone().add(new THREE.Vector3(Math.cos(a2)*reach2*0.55,
+          rr(0.18,0.45),Math.sin(a2)*reach2*0.55));
+        var sp2=sp0.clone().add(new THREE.Vector3(Math.cos(a2)*reach2,
+          rr(0.28,0.65),Math.sin(a2)*reach2));
+        addTube(G,[sp0,sp1,sp2],bc[4]*1.15,0.028,6,6,tint);
+      }
+      pads.push({c:p2.clone().add(new THREE.Vector3(0,0.35,0)),
+        rx:bc[5],ry:bc[6],rz:bc[7],n:Math.round(bc[8]*0.19)});
+    });
+    grp.add(bagMesh(G));
+    /* asal 5-nok wale patte, pad me ghane (preview rang: neeche gehra
+       laal, beech narangi, upar sunehra) */
+    var colUnder=['#8f160b','#a81b0a','#c4230a'].map(function(c){return new THREE.Color(c);});
+    var colMid=['#d9380b','#e6480c','#f76b14'].map(function(c){return new THREE.Color(c);});
+    var colTop=['#ff8c14','#ff9c1a','#ffd13b'].map(function(c){return new THREE.Color(c);});
+    var total=0;pads.forEach(function(p){total+=p.n;});
+    var leaves=new THREE.InstancedMesh(mapleLeafGeo(),
+      leafMat(null,0xffae42,0),total);
+    var li=0;
+    pads.forEach(function(pad){
+      for(var i=0;i<pad.n;i++){
+        var theta=R()*6.283,phi=Math.acos(2*R()-1),rad=Math.pow(R(),0.52);
+        var lx=Math.sin(phi)*Math.cos(theta)*pad.rx*rad;
+        var ly=Math.cos(phi)*pad.ry*rad;
+        var lz=Math.sin(phi)*Math.sin(theta)*pad.rz*rad;
+        dummy.position.set(pad.c.x+lx,pad.c.y+ly,pad.c.z+lz);
+        dummy.rotation.set(rr(-0.65,0.65),
+          Math.atan2(lx,lz)+rr(-0.75,0.75),rr(-0.55,0.55));
+        dummy.scale.setScalar(rr(1.0,1.75));dummy.updateMatrix();
+        leaves.setMatrixAt(li,dummy.matrix);
+        var yNorm=Math.max(0,Math.min(1,(ly/pad.ry)*0.5+0.5));
+        var sunBias=Math.max(0,Math.min(1,yNorm*0.78+rad*0.22+rr(-0.14,0.14)));
+        var c=(sunBias>0.66?pick(colTop):sunBias>0.30?pick(colMid):pick(colUnder)).clone();
+        c.offsetHSL(rr(-0.012,0.012),rr(-0.04,0.04),rr(-0.04,0.04));
+        leaves.setColorAt(li,c);li++;
+      }
+    });
+    leaves.instanceMatrix.needsUpdate=true;
+    if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
+    leaves.castShadow=true;leaves.frustumCulled=false;
+    grp.add(leaves);
+    grp.add(falling('leaf',4.8,4.2,8.2,90,0.6));
+    scene.add(grp);
+    collide(x,z,0.58,groundH(x,z)+7.5);
+    return {leaves:total};
+  }
+  var cherryInfo=buildCherry(-5.2,18.6,0.92,0.6);
+  var mapleInfo=buildMaple(11,18.5,0.82,-0.5);
+  window.__spawnTrees={cherry:true,maple:true,
+    cherryCards:cherryInfo.cards,cherryLeaves:cherryInfo.leaves,
+    mapleLeaves:mapleInfo.leaves};
 })();
 prepDecks();buildColGrid();
 /* ===== STATIC MERGE: hazaaron chhote static mesh (ghar ke hisse, khambhe,
