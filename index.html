@@ -27046,6 +27046,7 @@ var keys={},joyVec={x:0,y:0},joyMag=0,running=false;
 var camYaw=0,camPitch=0.11,camDist=2.1;       /* camera targets set by input */
 var camYawS=0,camPitchS=0.11,camDistS=2.1;    /* smoothed values actually rendered */
 var camPullS=1; /* deewar ke paas camera kitna paas aaya (1 = poori doori) */
+var revCam=false; /* third-person reverse view: gaadi back ho to camera aage ghum kar peeche ka rasta dikhata hai */
 var lastCamDrag=-10;
 function nowSec(){return performance.now()/1000;}
 function angDiff(a,b){var d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d;}
@@ -27120,7 +27121,7 @@ layer.addEventListener('pointerdown',function(e){
         else if(driving&&fpCam){fpYawOff=0;fpPitchOff=0;}
         else if(walkFp){walkPitch=0;camYaw=camYawS+angDiff(facing+Math.PI,camYawS);}
         else{
-          camYaw=camYawS+angDiff((driving?jeepHeading:facing)+Math.PI,camYawS); /* swing behind character / jeep */
+          camYaw=camYawS+angDiff(driving?(jeepHeading+(revCam?0:Math.PI)):(facing+Math.PI),camYawS); /* swing behind character / jeep (reverse me aage, peeche ka rasta dikhe) */
           camPitch=driving?0.26:0.11;camDist=driving?8.6:2.1;
         }
         lastTapT=0;lastCamDrag=t;
@@ -30245,11 +30246,29 @@ requestAnimationFrame(tick);
     /* camera: angles smoothed for butter-feel, position locked to the player
        every frame so there is zero follow lag / drift */
     if(!started){camYaw=elapsed*0.045;camYawS=camYaw;} /* opening: kasba ke chaaron taraf dheere ghoomta nazara */
-    else if(!droneOn&&driving&&Math.abs(jeepSpeed)>0.4&&nowSec()-lastCamDrag>0.9){
-      /* chase cam behind the jeep. Safe here because jeep input is
-         vehicle-relative (steer/throttle), not camera-relative. */
-      camYaw+=angDiff(jeepHeading+Math.PI,camYaw)*(1-Math.exp(-2.6*dt));
+    else if(!droneOn&&driving){
+      /* REVERSE CAMERA (user order 27 Dec): third-person me gaadi
+         back ho to camera naram ghum kar gaadi ke aage aa jayega,
+         taaki back side / peeche ka rasta saaf dikhe aur takkar
+         bache. Aage badhte hi camera wapas gaadi ke peeche.
+         FIRST PERSON me ye bilkul nahi hoga — cockpit se saamne
+         hi dikhega, camYaw haath bhi nahi lagta.
+         Hysteresis: back view -0.7 m/s par on, +0.7 par off —
+         rukne par view wahi rehta hai, zero ke aas-paas flap nahi.
+         Chase cam safe hai kyunki jeep input vehicle-relative hai
+         (steer/throttle), camera-relative nahi. */
+      if(jeepSpeed<-0.7)revCam=true;
+      else if(jeepSpeed>0.7)revCam=false;
+      if(!fpCam&&Math.abs(jeepSpeed)>0.4&&nowSec()-lastCamDrag>0.9){
+        var _camDiff=angDiff(jeepHeading+(revCam?0:Math.PI),camYaw);
+        var _camStep=_camDiff*(1-Math.exp(-3.0*dt));
+        var _camMax=3.8*dt; /* 180 flip ~1s me naram, jhatka/whip nahi */
+        if(_camStep>_camMax)_camStep=_camMax;
+        else if(_camStep<-_camMax)_camStep=-_camMax;
+        camYaw+=_camStep;
+      }
     }
+    if(!driving)revCam=false; /* utarte hi reverse view band, agli baar normal peeche wala camera */
     /* WALKING: camera NEVER auto-rotates. It used to ease in behind the
        character while movement was camera-relative — a feedback loop:
        hold LEFT and the camera kept swinging (114 degrees in 4s), the
@@ -30417,7 +30436,15 @@ requestAnimationFrame(tick);
         var lookPush=charHidden?2.4:0;
         camera.lookAt(focusX+fwdX/fwdL*lookPush,focusY+1.42+_skyLook*7,focusZ+fwdZ/fwdL*lookPush); /* upar ghumao to nazara aasmaan me */
       }else{
-        camera.lookAt(focusX,focusY+1.9+_skyLook*6,focusZ);
+        /* reverse view me nazar gaadi ke peeche ki taraf thoda aage:
+           gaadi frame me neeche rahegi, peeche ka rasta zyada
+           dikhega. Camera jitna aage ghuma utna hi shift (smoothstep),
+           isliye flip ke dono taraf koi jump nahi aata. */
+        var _revF=clamp((Math.cos(angDiff(camYawS,jeepHeading))+0.35)/1.35,0,1);
+        _revF=_revF*_revF*(3-2*_revF);
+        camera.lookAt(focusX-Math.sin(jeepHeading)*3.4*_revF,
+          focusY+1.9+_skyLook*6-0.55*_revF,
+          focusZ-Math.cos(jeepHeading)*3.4*_revF);
       }
     }
 
