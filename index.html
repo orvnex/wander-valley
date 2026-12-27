@@ -123,13 +123,13 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
   #edCatRow{order:4}#edItemRow{order:5}#edFixRow{order:6}
   #edCatRow,#edItemRow,#edFixRow{display:none}
   #edCatRow.show,#edFixRow.show{display:grid}
-  #edItemRow.show{display:grid;grid-template-columns:1fr}
+  #edItemRow.show{display:grid;grid-template-columns:1fr 1fr} /* sab cheezein: 2 column, kam scroll */
   #edBtnCodeSave{grid-column:1/-1}
   #edBtnReplace,#edBtnRoadRail,#edBtnRoadPiece{grid-column:1/-1}
   /* pan-y: upar-neeche ghaseeto to sidebar scroll, side (dayein) ghaseeto
      to cheez drag-drop — pehle touch-action:none scroll hi rok deta tha */
   .edCatBtn,.edItemBtn{min-height:44px;padding:6px 7px;font-size:13px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-  .edItemBtn{text-align:left;padding-left:14px}
+  .edItemBtn{text-align:left;padding-left:9px;font-size:12.5px}
   .edItemBtn{background:linear-gradient(165deg,rgba(255,196,96,.42),rgba(255,150,40,.18))}
   .edItemBtn.on{background:#ff8a00;border-color:#fff}
   .edFixBtn{min-height:42px;padding:6px 4px;font-size:13px}
@@ -4857,7 +4857,26 @@ function regLOD(mesh,items,maxDist){
   lodChunks.push({m:mesh,cx:cx,cz:cz,r:Math.sqrt(r),d:maxDist});
 }
 function regLODDyn(obj,maxDist){ /* hilne wali cheez (gaadi/naav): kendra har baar taaza */
-  lodChunks.push({m:obj,cx:obj.position.x,cz:obj.position.z,r:0,d:maxDist,dyn:obj});
+  var L={m:obj,cx:obj.position.x,cz:obj.position.z,r:0,d:maxDist,dyn:obj};
+  lodChunks.push(L);return L;
+}
+/* GHAR REBUILD SAFai (28 Dec lag/black fix): hataye ghar-batch ke
+   LOD hisse list me reh jaate the — har rebuild par list lambi,
+   purani geometry memory me atki, phone par black/crash. Ab mare
+   hisse list se nikalte hain, streaming taaza index banti hai.
+   Dikhna/graphics bilkul wahi, sirf kachra saaf. */
+function purgeLODFor(meshSet){
+  if(!meshSet||!meshSet.size)return;
+  var keep=[];
+  for(var i=0;i<lodChunks.length;i++)
+    if(!meshSet.has(lodChunks[i].m))keep.push(lodChunks[i]);
+  if(keep.length===lodChunks.length)return;
+  lodChunks.length=0;
+  for(var j=0;j<keep.length;j++)lodChunks.push(keep[j]);
+  _streamGrid={};_streamCellN=0;_streamFar=[];_streamDyn=[];
+  _streamQueue=[];_streamOn=new Set();_streamIndexed=0;
+  _streamVisN=0; /* _streamInit waisa hi: naye chunk streaming budget
+     se dheere-dheere ON honge, ek saath saare nahi (load atakega) */
 }
 /* ===== WORLD STREAMING + SPATIAL PARTITIONING + HLOD (reel technique) =====
    Pehle updateLOD har baar poore map ke hazaaron chunk ek-ek karke
@@ -4900,6 +4919,7 @@ function _streamSet(L,on){
   if(on)_streamOn.add(L);else _streamOn.delete(L);
 }
 function _streamWant(L,cx,cz,lodS,immediate){
+  if(L.dead){L._q=false;if(L._vis)_streamSet(L,false);return;}
   var dx=cx-L.cx,dz=cz-L.cz,dd2=dx*dx+dz*dz,want;
   if(L.inv){ /* impostor: sirf door dikhe, paas asal 3D ped */
     var limIn=Math.max(0,L.d*lodS-L.r);
@@ -24237,7 +24257,7 @@ window.__poseDriver=poseDriver;
       modelLoaded=true;
       sanitizeMaterials(modelGroup);
       bodyG.visible=false;
-      if(fpCam)modelGroup.visible=false;
+      if(fpCam||(typeof walkFp!=='undefined'&&walkFp))modelGroup.visible=false; /* FP me sir/camera andar kabhi nahi */
     }catch(e){/* fallback character chalta rahega */}
   },undefined,function(){/* load fail: fallback */});
 
@@ -24640,27 +24660,59 @@ window.__poseDriver=poseDriver;
           o.frustumCulled=true;}
       });
       buildHouses(); /* template aate hi Baku ghar khade */
+      /* editor me pehle se laga Baku ghar asal model me badlo */
+      if(window.__edBakuReady)try{window.__edBakuReady();}catch(e){}
     },undefined,function(){/* load fail: baaki ghar chalte rahenge */});
-    function bakuClone(sp){
+    function bakuGroupFor(sp){
+      if(!bakuTemplate)return null;
       var outer=new THREE.Group();
       var inner=bakuTemplate.clone(true);
       inner.position.z=-1.24; /* model ka kendra: porch aage +z */
       outer.add(inner);
       var sx=sp.w/10.25,sz=sp.d/9.97;
       outer.scale.set(sx,(sx+sz)/2,sz);
+      outer.name='bakuGhar';
+      outer.userData.__sharedGeo=true; /* geometry template se share: dispose kabhi nahi */
+      return outer;
+    }
+    /* editor ka Baku ghar: bina poora map rebuild kiye ek clone */
+    window.__bakuGroupFor=bakuGroupFor;
+    function bakuClone(sp){
+      var outer=bakuGroupFor(sp);
+      if(!outer)return null;
       outer.position.set(sp.x,sp.y+0.1,sp.z);
       outer.rotation.y=sp.ry||0;
-      outer.name='bakuGhar';
       scene.add(outer);
       if(typeof regLOD==='function')regLOD(outer,[sp],300);
       return outer;
     }
     var houseMeshes=[];
     function buildHouses(){
-      houseMeshes.forEach(function(m){
-        scene.remove(m);
-        if(m.geometry)m.geometry.dispose();
-      });
+      /* SAFai (28 Dec): pehle sirf upar wale mesh ki geometry
+         dispose hoti thi — batch ke chunk, neev ke instanced
+         hisse, LOD aur editor-registry me purane ghar atke rehte
+         the. Har add par memory bharti gayi, lag + black screen.
+         Ab sab saaf: geometry dispose, LOD/registry se purane
+         hisse bahar. Baku clone ki shared geometry bachi rahegi. */
+      if(houseMeshes.length){
+        var deadSet=new Set(houseMeshes);
+        houseMeshes.forEach(function(m){
+          scene.remove(m);
+          if(m.userData&&m.userData.__sharedGeo)return;
+          m.traverse(function(o){
+            if(o.geometry)o.geometry.dispose();
+            if(o.isInstancedMesh&&o.dispose)o.dispose();
+          });
+        });
+        if(typeof purgeLODFor==='function')purgeLODFor(deadSet);
+        if(window.__edMeshes)
+          window.__edMeshes=window.__edMeshes.filter(function(m){
+            return !deadSet.has(m);});
+        spots.forEach(function(sp){
+          if(sp.__edEntries)sp.__edEntries=sp.__edEntries.filter(
+            function(en){return !deadSet.has(en.mesh);});
+        });
+      }
       houseMeshes=[];
       var before={};
       scene.children.forEach(function(c){before[c.uuid]=1;});
@@ -30416,6 +30468,7 @@ function _refreshAfterResume(){
 }
 renderer.domElement.addEventListener('webglcontextlost',function(e){
   e.preventDefault();_ctxLost=true;
+  try{if(typeof edPersist==='function')edPersist();}catch(_e){} /* add ki cheezein black screen par bhi save rahen */
   _showResumeMsg('⏳ Game taaza ho raha hai...');
   setTimeout(function(){
     if(_ctxLost&&!document.hidden&&renderer.forceContextRestore)
@@ -31307,10 +31360,16 @@ requestAnimationFrame(tick);
       var _bobA=clamp(hSpeed/8,0,1);
       var _bobY=Math.abs(Math.sin(walkPhase))*0.045*_bobA+
         Math.sin(elapsed*1.7)*0.006; /* saans */
-      var _eyeH=swimming?1.05:1.62;
-      camera.position.set(player.position.x,
-        player.position.y+_eyeH+_bobY,player.position.z);
+      var _eyeH=swimming?1.05:1.66;
+      /* SIR ANDAR NAHI (user screenshot 28 Dec): FP me model har
+         frame chhupa rahega (der se load hua model bhi), aur aankh
+         sir ke kendra se 0.24m aage — baal/gardan/andar ke rang
+         screen par kabhi nahi aayenge, nazara saaf asli rang me */
+      if(modelGroup)modelGroup.visible=false;
+      if(bodyG)bodyG.visible=false;
       var _fx=-Math.sin(camYawS),_fz=-Math.cos(camYawS);
+      camera.position.set(player.position.x+_fx*0.24,
+        player.position.y+_eyeH+_bobY,player.position.z+_fz*0.24);
       camera.lookAt(camera.position.x+_fx*12,
         camera.position.y+Math.sin(walkPitch)*12,
         camera.position.z+_fz*12);
@@ -33726,9 +33785,9 @@ var edOn=false,edMode='select',edSel=null,edKind='hara',edResetArm=0;
    (ya download wali nayi file) sirf in do nishaanon ke beech ka
    hissa badalta hai — baaki code waisa ka waisa rehta hai. Isliye ye
    line aur iske nishaan kabhi haath se mat badlo. */
-/*ED_BAKED_START*/var ED_BAKED={"v":1798412236166,"edits":[{"k":"ghar|7.0|50.0|1.00#0","del":1},{"k":"ped|24.0|-2.0|0.95#0","to":[24,-2],"ry":2.4,"sc":0.734},{"k":"ped|-118.0|34.0|1.04#0","to":[-112.49,25.89]},{"k":"ped|76.0|4.0|1.05#0","del":1},{"k":"cheez|150.7|43.7|1.30#0","to":[150.75,43.74],"ry":1.113,"sc":1.468},{"k":"ped|-20.2|-89.2|1.16#0","del":1},{"k":"ped|-14.5|29.5|1.05#0","to":[-3.72,-34.07]},{"k":"ped|83.5|52.5|1.22#0","del":1},{"k":"ped|62.3|-95.1|1.23#0","to":[62.3,-95.14],"ry":2.314,"sc":0.285,"yo":-2.5},{"k":"ped|8.0|34.0|1.00#0","del":1},{"k":"ghar|3.0|86.0|1.00#0","del":1},{"k":"ped|-113.3|118.9|1.57#0","del":1},{"k":"ghar|15.0|90.0|1.00#0","to":[15,90],"ry":1.571,"w":6.8,"d":6,"yo":-0.5}],"trees":[{"id":"umy6f2o940","x":-27.51,"z":16.51,"s":1.15,"rot":0,"kind":"hara"},{"id":"umy6f4vya3","x":1.68,"z":11.18,"s":1.15,"rot":0,"kind":"sakura"},{"id":"umy6f5mzo4","x":10.87,"z":5.58,"s":0.705,"rot":0,"kind":"sakura","yOff":-0.5},{"id":"umy6f5tqw5","x":6.39,"z":7.87,"s":1.018,"rot":0,"kind":"sakura","yOff":-0.5},{"id":"umy6f6wpu6","x":14.79,"z":3.7,"s":1.15,"rot":0,"kind":"maple"},{"id":"umy6f71e37","x":5.23,"z":3.09,"s":1.15,"rot":0,"kind":"maple"},{"id":"umy6f7cev8","x":0.66,"z":7.53,"s":1.15,"rot":0,"kind":"maple"},{"id":"umy6f7e2q9","x":3.48,"z":14.45,"s":1.15,"rot":0,"kind":"maple"},{"id":"umy6f9lrw10","x":-0.97,"z":10.71,"s":1.15,"rot":0,"kind":"sakura"}],"props":[{"id":"pmy6f0o9h12","kind":"bench","name":"Bench","x":-11.68,"z":4.5,"rot":0,"s":1},{"id":"pmy6f1bwr13","kind":"bench","name":"Bench","x":-13.88,"z":4.54,"rot":0,"s":1},{"id":"pmy6f1fc814","kind":"bench","name":"Bench","x":-15.92,"z":4.52,"rot":0,"s":1},{"id":"pmy6f7yw915","kind":"phoolKyaari","name":"Phool kyaari","x":14.11,"z":8.72,"rot":0,"s":1},{"id":"pmy6f8e9e16","kind":"phoolKyaari","name":"Phool kyaari","x":13.51,"z":7.18,"rot":0,"s":1},{"id":"pmy6f8p4917","kind":"phoolKyaari","name":"Phool kyaari","x":8.21,"z":11.69,"rot":0,"s":1},{"id":"pmy6f8rbh18","kind":"phoolKyaari","name":"Phool kyaari","x":6.41,"z":12.28,"rot":0,"s":1},{"id":"pmy6f8syl19","kind":"phoolKyaari","name":"Phool kyaari","x":7.36,"z":10.89,"rot":0,"s":1},{"id":"pmy6fa21620","kind":"phoolKyaari","name":"Phool kyaari","x":-2.57,"z":0.9,"rot":0,"s":1},{"id":"pmy6fa3na21","kind":"phoolKyaari","name":"Phool kyaari","x":-1.27,"z":1.45,"rot":0,"s":1},{"id":"pmy6fa50m22","kind":"phoolKyaari","name":"Phool kyaari","x":-1,"z":-0.23,"rot":0,"s":1},{"id":"pmy6faeo523","kind":"phoolKyaari","name":"Phool kyaari","x":-4.39,"z":12.26,"rot":0,"s":1},{"id":"pmy6fafm324","kind":"phoolKyaari","name":"Phool kyaari","x":-4.04,"z":10.3,"rot":0,"s":1},{"id":"pmy6fagqr25","kind":"phoolKyaari","name":"Phool kyaari","x":-5.52,"z":10.04,"rot":0,"s":1},{"id":"pmy6fahr226","kind":"phoolKyaari","name":"Phool kyaari","x":-6.57,"z":8.72,"rot":0,"s":1},{"id":"pmy6fe3iw29","kind":"phoolKyaari","name":"Phool kyaari","x":-17.09,"z":13.27,"rot":-1.571,"s":0.613},{"id":"pmy6fj4sz33","kind":"phoolKyaari","name":"Phool kyaari","x":1.9,"z":20.85,"rot":0,"s":1.13},{"id":"pmy6fj63f34","kind":"phoolKyaari","name":"Phool kyaari","x":0.98,"z":23.27,"rot":-0.262,"s":1},{"id":"pmy6fj7ax35","kind":"phoolKyaari","name":"Phool kyaari","x":0.43,"z":25.18,"rot":0,"s":1.13},{"id":"pmy6fkt0d36","kind":"phoolKyaari","name":"Phool kyaari","x":0.58,"z":21.92,"rot":0,"s":1},{"id":"pmy6fse1a41","kind":"house","name":"Baku ghar","x":16.38,"z":101.51,"rot":1.571,"s":1,"type":"baku","w":10.2,"d":10,"floors":2},{"id":"pmy6g3xzo0","kind":"bench","name":"Bench","x":6.3,"z":5.34,"rot":0,"s":1},{"id":"pmy6g46bk1","kind":"bench","name":"Bench","x":4.29,"z":5.6,"rot":0.262,"s":1},{"id":"pmy6g55192","kind":"bench","name":"Bench","x":2.68,"z":6.52,"rot":0.785,"s":1},{"id":"pmy6g65654","kind":"phoolKyaari","name":"Phool kyaari","x":1.51,"z":7.11,"rot":1.047,"s":1,"yOff":-0.5},{"id":"pmy6g6kul5","kind":"phoolKyaari","name":"Phool kyaari","x":9.47,"z":5.7,"rot":1.047,"s":1,"yOff":-0.5},{"id":"pmy6g70b76","kind":"phoolKyaari","name":"Phool kyaari","x":14,"z":6.28,"rot":1.047,"s":1},{"id":"pmy6g723t7","kind":"phoolKyaari","name":"Phool kyaari","x":15.27,"z":6.85,"rot":1.047,"s":1}],"treeDel":["umy6f37i01","umy6f4r232","umy6fhe9g12","umy6fglwh11"],"propDel":["pmy6a70681","pmy6ad8l12","pmy6addfq3","pmy6afttl5","pmy6ah4s47","pmy6adf4y4","pmy6ajhaj9","pmy6art1s11","pmy6a650r0","pmy6akeoz10","pmy6ajfm08","pmy6agvw96","pmy6b67sz0","pmy6b68qp1","pmy6b6db72","pmy6bbue40","pmy6bejtg1","pmy6bes2z2","pmy6bf45b3","pmy6bfru04","pmy6bgjvh5","pmy6bhomb8","pmy6bhgf77","pmy6bhcgb6","pmy6bjnmn9","pmy6bkiwy11","pmy6esa340","pmy6bkhzw10","pmy6ewkxr4","pmy6ey5jv6","pmy6ey1sz5","pmy6ez9bg8","pmy6ezb0w9","pmy6ezcn910","pmy6eze1p11","pmy6ez5d17","pmy6ewgg03","pmy6etfsc2","pmy6fb5pa28","pmy6fb0e927","pmy6fibb632","pmy6fi8v631","pmy6fi1nx30","pmy6fm37x39","pmy6fm14f37","pmy6fm23h38","pmy6fnzij40","pmy6g57r73"]};/*ED_BAKED_END*/
+/*ED_BAKED_START*/var ED_BAKED={"v":1798404640391,"edits":[{"k":"ghar|7.0|50.0|1.00#0","del":1},{"k":"ped|24.0|-2.0|0.95#0","to":[24,-2],"ry":2.4,"sc":0.734},{"k":"ped|-118.0|34.0|1.04#0","to":[-112.49,25.89]},{"k":"ped|76.0|4.0|1.05#0","del":1},{"k":"cheez|150.7|43.7|1.30#0","to":[150.75,43.74],"ry":1.113,"sc":1.468},{"k":"ped|-20.2|-89.2|1.16#0","del":1},{"k":"ped|-14.5|29.5|1.05#0","to":[-3.72,-34.07]}],"trees":[],"props":[]};/*ED_BAKED_END*/
 var edSave=(function(){
-  var sv=loadSave().editor;
+  var sv=(loadSave()||{}).editor;
   if(!sv||typeof sv!=='object')sv={};
   if(!Array.isArray(sv.edits))sv.edits=[];
   if(!Array.isArray(sv.trees))sv.trees=[];
@@ -33804,7 +33863,15 @@ function edLabel(kind){
     pine:'Devdaar',birch:'Ped',road:'Pakki road',kacchi:'Kacchi road',
     railing:'Railing',bench:'Bench',light:'Light khambha',
     phoolKyaari:'Phool kyaari',ghaas:'Hatayi road (ghaas)',hara:'Hara ped',sakura:'Sakura ped',
-    maple:'Maple ped'}[kind]||'Cheez';
+    maple:'Maple ped',oak:'Oak ped',acacia:'Acacia ped',willow:'Willow ped',
+    apple:'Seb ka ped',pine:'Devdaar',birch:'Birch ped',palm:'Nariyal ped',
+    baans:'Baans',ghar:'Ghar',ghaasPatch:'Ghaas ka tukda',
+    phoolBagicha:'Phool bagicha',jhaadi:'Vegetation jhaadi',
+    phoolJhaadi:'Phool wali jhaadi',ghaasPhool:'Ghaas + phool',
+    baad:'Baad',gamla:'Gamla',patthar:'Patthar',talab:'Chhota talab',
+    jhoola:'Jhoola',chhatri:'Chhatri',lantern:'Lantern',tent:'Tent',
+    fawwara:'Fawwara',gazebo:'Gazebo',dustbin:'Dustbin',board:'Naam board',
+    pagdandi:'Pagdandi',zebra:'Zebra crossing',divider:'Divider'}[kind]||'Cheez';
 }
 function edLiftText(v){
   if(!v)return 'Unchai: zameen par';
@@ -33880,8 +33947,12 @@ function edSelHeight(sel){
   if(sel.type==='group'){
     var k=sel.ref.userData.__edKindName||
       (sel.ref.userData.__ed&&sel.ref.userData.__ed.kind)||'ped';
-    return {ped:9,railing:1.6,bench:1.5,light:6,road:1.2,
-      kacchi:1.2,phoolKyaari:1.3,ghaas:1.2}[k]||3.5;}
+    return {ped:9,ghar:10.5,railing:1.6,bench:1.5,light:6,road:1.2,
+      kacchi:1.2,phoolKyaari:1.3,ghaas:1.2,ghaasPatch:1.2,
+      ghaasPhool:1.4,phoolBagicha:1.6,jhaadi:2.2,phoolJhaadi:2.2,
+      baad:1.8,gamla:2,patthar:2.4,talab:1.4,jhoola:4,chhatri:3.8,
+      lantern:4.2,tent:3.6,fawwara:4.2,gazebo:6,dustbin:1.7,
+      board:3.8,pagdandi:1.2,zebra:1.2,divider:1.6}[k]||3.5;}
   return {ped:9,ghar:10.5,jhaadi:2,phool:1.6,cheez:2.6}[sel.ref.__edKind]||3.5;
 }
 setInterval(function(){
@@ -33893,6 +33964,11 @@ setInterval(function(){
   edRing.material.opacity=0.82+0.18*Math.sin(t/170);
   edMarker.position.y=edMarkerY+0.55*Math.abs(Math.sin(t/260));
   edMarker.rotation.y=t/420;
+  var _md=Math.hypot(camera.position.x-edMarker.position.x,
+    camera.position.z-edMarker.position.z);
+  var _ms=Math.max(0.8,Math.min(1.9,edSel.r/3.4))*
+    Math.max(1,Math.min(4.5,_md/55));
+  edMarker.scale.set(_ms,_ms,_ms);
 },70);
 function edSelPos(sel){
   if(sel.type==='group')return [sel.ref.position.x,sel.ref.position.z];
@@ -34001,6 +34077,18 @@ function edImpostorUpdate(en,deleted){
   en.mesh.setMatrixAt(en.local,m);
   en.mesh.instanceMatrix.needsUpdate=true;
 }
+/* editor wala ghar hatao: sirf uska mesh jaye, map rebuild nahi */
+function edRemoveHouseGroup(sp){
+  var g=sp&&sp._group;if(!g)return false;
+  edKillLod(g);g.visible=false;g.userData.__edDeleted=true;
+  scene.remove(g);
+  g.children.slice().forEach(function(ch){
+    if(ch.userData&&ch.userData.__sharedGeo)return; /* Baku clone */
+    ch.traverse(function(o){if(o.geometry)o.geometry.dispose();});
+  });
+  sp._group=null;
+  return true;
+}
 /* ---- hatao ---- */
 function edDeleteSel(record){
   if(!edSel)return false;
@@ -34017,7 +34105,8 @@ function edDeleteSel(record){
     var sp=sel.ref;
     sp._edDeleted=true;
     edColOff(edFindBox(sp));
-    if(window.__rebuildHouses)window.__rebuildHouses();
+    if(sp._group)edRemoveHouseGroup(sp); /* editor ghar: rebuild nahi */
+    else if(window.__rebuildHouses)window.__rebuildHouses();
     if(sp.__edProp){
       edSave.props=edSave.props.filter(function(t){
         return t.id!==sp.__edProp;});
@@ -34027,6 +34116,7 @@ function edDeleteSel(record){
     }else if(record!==false)edRecord({k:sp.__edKey,del:1});
   }else if(sel.type==='group'){
     var g=sel.ref,p=edSelPos(sel);
+    edKillLod(g);
     g.visible=false;g.userData.__edDeleted=true;
     edColOff(g.userData.__edCol||edFindCol(p[0],p[1],2.5));
     if(g.userData.__edProp){
@@ -34065,14 +34155,18 @@ function edMoveSelTo(nx,nz,record){
   if(!edSel||edSel.type==='road')return false;
   var sel=edSel,label=sel.label;
   if(sel.type==='house'){
-    var sp=sel.ref,ox=sp.x,oz=sp.z;
+    var sp=sel.ref;
+    var ox=(sp._dragOx!==undefined?sp._dragOx:sp.x),
+        oz=(sp._dragOz!==undefined?sp._dragOz:sp.z);
+    sp._dragOx=undefined;sp._dragOz=undefined;
     if(sp._hx===undefined){sp._hx=ox;sp._hz=oz;}
     sp.x=nx;sp.z=nz;
     var fg=footprintGround(nx,nz,sp.w+2.2,sp.d+2.2,sp.ry);
     sp.y=Math.max(groundH(nx,nz),fg[1]-0.15)+0.04+(sp._edLift||0);
     if(sp.y<waterLevelAt(nx,nz)+0.35)sp.y=waterLevelAt(nx,nz)+0.6+(sp._edLift||0);
     edColMove(edFindBox(sp),ox,oz,nx,nz);
-    if(window.__rebuildHouses)window.__rebuildHouses();
+    if(sp._group)edSyncHouseGroup(sp); /* halka: sirf group hila */
+    else if(window.__rebuildHouses)window.__rebuildHouses();
     if(sp.__edProp){
       edSave.props.forEach(function(t){
         if(t.id===sp.__edProp){t.x=nx;t.z=nz;}});
@@ -34126,15 +34220,31 @@ function edAddTree(x,z,kindName,saved){
   var force=kindName==='sakura'?'cherry':kindName==='maple'?'maple':null;
   var s=saved?saved.s:1.05+Math.random()*0.35;
   var rot=saved?saved.rot:Math.random()*6.28;
-  var g=detailedTree(x,groundH(x,z),z,s,rot,false,null,force);
+  var g;
+  if(typeof ED_GLBTREES!=='undefined'&&ED_GLBTREES[kindName]){
+    /* vegetation wala ped: halka merged roop, GLB clone ka bojh nahi */
+    if(roadDist(x,z)<4.6)return null;
+    g=new THREE.Group();
+    g.add(edBuildTreeMesh(kindName,
+      (saved&&saved.id)||(x.toFixed(1)+'|'+z.toFixed(1))));
+    g.position.set(x,groundH(x,z)-0.12,z);
+    g.rotation.y=rot;g.scale.setScalar(s);
+    scene.add(g);
+    edRegisterGroup(g,x,z,s,'ped');
+    if(typeof collide==='function')
+      g.userData.__edCol=collide(x,z,0.42*s+0.08,groundH(x,z)+7*s);
+  }else{
+    g=detailedTree(x,groundH(x,z),z,s,rot,false,null,force);
+  }
   if(!g||!g.children.length)return null;
+  if(typeof edLod==='function')edLod(g,470);
   var lift=(saved&&saved.yOff)||0;
   if(lift)g.position.y+=lift;
   var id=(saved&&saved.id)?saved.id:('u'+Date.now().toString(36)+(edTreeSeq++));
   g.userData.__edUser=id;g.userData.__edLift=lift;
   g.userData.__edKindName=kindName;g.userData.__edS=s;g.userData.__edRot=rot;
   g.userData.__edLabel=edLabel(kindName);
-  g.userData.__edCol=edFindCol(x,z,2.5);
+  if(!g.userData.__edCol)g.userData.__edCol=edFindCol(x,z,2.5);
   if(!(saved&&saved.id)){
     edSave.trees.push({id:id,x:x,z:z,s:s,rot:rot,yOff:lift,kind:kindName});
     edPersist();
@@ -34149,7 +34259,8 @@ function edAddTree(x,z,kindName,saved){
    Lagayi cheez chuni rehti hai: ghaseeto, ghumao, bada-chhota karo,
    hatao. Sab edSave.props me save, Code-me-save/GitHub se code me. */
 var ED_CATS=[['ghar','🏠 Ghar'],['ped','🌳 Ped'],
-  ['sadak','🛣 Road / Railing'],['cheez','🪑 Bench / Light']];
+  ['hariyali','🌿 Ghaas / Phool'],['sadak','🛣 Road / Railing'],
+  ['cheez','🪑 Bench / Light'],['sajawat','🎪 Sajawat']];
 var ED_ITEMS={
   ghar:[
     {kind:'house',type:'baku',name:'Baku ghar',label:'🏡 Baku ghar',w:10.2,d:10,floors:2},
@@ -34164,19 +34275,51 @@ var ED_ITEMS={
     {kind:'house',type:'tower',name:'Tower ghar',label:'🗼 Tower',w:8.5,d:8.5,floors:3},
     {kind:'house',type:'stone',name:'Pathar wala ghar',label:'🏠 Pathar wala',w:8.5,d:7.5,floors:2},
     {kind:'house',type:'gable',name:'Chhat wala ghar',label:'🏡 Chhat wala',w:8.5,d:7.5,floors:2},
-    {kind:'house',type:'lshape',name:'L-shape ghar',label:'🏠 L-shape',w:10,d:8.5,floors:2}],
+    {kind:'house',type:'lshape',name:'L-shape ghar',label:'🏠 L-shape',w:10,d:8.5,floors:2},
+    {kind:'house',type:'cabin',name:'Lakdi cabin',label:'🛖 Lakdi cabin',w:7.5,d:6.5,floors:1},
+    {kind:'house',type:'villa',name:'Villa',label:'🏡 Villa',w:11.5,d:9.5,floors:3}],
   ped:[
     {kind:'tree',type:'hara',name:'Hara ped',label:'🌳 Hara ped'},
     {kind:'tree',type:'sakura',name:'Sakura ped',label:'🌸 Sakura'},
-    {kind:'tree',type:'maple',name:'Maple ped',label:'🍁 Maple'}],
+    {kind:'tree',type:'maple',name:'Maple ped',label:'🍁 Maple'},
+    {kind:'tree',type:'oak',name:'Oak ped',label:'🌳 Oak'},
+    {kind:'tree',type:'acacia',name:'Acacia ped',label:'🌳 Acacia'},
+    {kind:'tree',type:'willow',name:'Willow ped',label:'🌿 Willow'},
+    {kind:'tree',type:'apple',name:'Seb ka ped',label:'🍎 Seb ka ped'},
+    {kind:'tree',type:'pine',name:'Devdaar',label:'🌲 Devdaar'},
+    {kind:'tree',type:'birch',name:'Birch ped',label:'🌳 Birch'},
+    {kind:'tree',type:'palm',name:'Nariyal ped',label:'🌴 Nariyal'},
+    {kind:'tree',type:'baans',name:'Baans',label:'🎋 Baans'}],
+  hariyali:[
+    {kind:'ghaasPatch',name:'Ghaas ka tukda',label:'🌿 Ghaas'},
+    {kind:'ghaasPhool',name:'Ghaas + phool',label:'🌼 Ghaas + phool'},
+    {kind:'phoolBagicha',name:'Phool bagicha',label:'🌸 Phool bagicha'},
+    {kind:'phoolKyaari',name:'Phool kyaari',label:'🌷 Phool kyaari'},
+    {kind:'jhaadi',name:'Vegetation jhaadi',label:'🌿 Jhaadi'},
+    {kind:'phoolJhaadi',name:'Phool wali jhaadi',label:'🌺 Phool jhaadi'},
+    {kind:'gamla',name:'Gamla',label:'🪴 Gamla'}],
   sadak:[
     {kind:'road',name:'Pakki road',label:'🛣 Pakki road'},
     {kind:'kacchi',name:'Kacchi road',label:'🟤 Kacchi road'},
-    {kind:'railing',name:'Railing',label:'🚧 Railing'}],
+    {kind:'railing',name:'Railing',label:'🚧 Railing'},
+    {kind:'pagdandi',name:'Pagdandi',label:'🚶 Pagdandi'},
+    {kind:'zebra',name:'Zebra crossing',label:'🦓 Zebra crossing'},
+    {kind:'divider',name:'Divider',label:'🚧 Divider'}],
   cheez:[
     {kind:'bench',name:'Bench',label:'🪑 Bench'},
     {kind:'light',name:'Light khambha',label:'💡 Light khambha'},
-    {kind:'phoolKyaari',name:'Phool kyaari',label:'🌸 Phool kyaari'}]
+    {kind:'lantern',name:'Lantern',label:'🏮 Lantern'},
+    {kind:'dustbin',name:'Dustbin',label:'🗑 Dustbin'},
+    {kind:'board',name:'Naam board',label:'🪧 Naam board'}],
+  sajawat:[
+    {kind:'baad',name:'Baad',label:'🪵 Baad'},
+    {kind:'patthar',name:'Patthar',label:'🪨 Patthar'},
+    {kind:'talab',name:'Chhota talab',label:'💧 Talab'},
+    {kind:'jhoola',name:'Jhoola',label:'🎠 Jhoola'},
+    {kind:'chhatri',name:'Chhatri',label:'⛱ Chhatri'},
+    {kind:'tent',name:'Tent',label:'⛺ Tent'},
+    {kind:'fawwara',name:'Fawwara',label:'⛲ Fawwara'},
+    {kind:'gazebo',name:'Gazebo',label:'🏯 Gazebo'}]
 };
 edItem=ED_ITEMS.ghar[0];
 var edPropSeq=0;
@@ -34200,7 +34343,597 @@ function edCyl(g,r,h,c,x,y,z,seg,rough,metal){
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
   g.add(m);return m;
 }
+/* ===== HALKA MERGED BUILDER (28 Dec lag/black fix) =====
+   Pehle ghar add karne par POORE map ke saare ghar dobara bante
+   the (merged batch rebuild) — phone atak jaata, memory bhar kar
+   black screen/crash, add ki cheezein gayab. Ab editor ki har
+   cheez (ghar/ped/talab/jhoola...) apna EK merged mesh hai:
+   ~1-3 hazaar triangle, 1 draw call, add/move/ghuma/size sab
+   turant, bina rebuild. Rang game ke batch jaise hi (kusabue +
+   AO), isliye dikhna map se milta-julta, graphics kam nahi. */
+var _edGeoCache={};
+function edUnitGeo(k){
+  if(_edGeoCache[k])return _edGeoCache[k];
+  var g;
+  if(k==='box')g=new THREE.BoxGeometry(1,1,1);
+  else if(k==='cone')g=new THREE.ConeGeometry(1,1,10,1);
+  else if(k==='cone4')g=new THREE.ConeGeometry(0.7071,1,4,1);
+  else if(k==='cyl')g=new THREE.CylinderGeometry(0.5,0.5,1,10,1);
+  else if(k==='sph')g=new THREE.SphereGeometry(0.5,10,8);
+  else if(k==='prism'){
+    var A=[-.5,0,-.5],B=[-.5,0,.5],C=[-.5,1,0],
+        D=[.5,0,-.5],E=[.5,0,.5],F=[.5,1,0];
+    var tris=[A,C,B,D,E,F,A,D,F,A,F,C,B,C,F,B,F,E,A,B,E,A,E,D];
+    var pp=[];tris.forEach(function(v){pp.push(v[0],v[1],v[2]);});
+    g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));
+    g.computeVertexNormals();
+  }else g=new THREE.BoxGeometry(1,1,1);
+  if(g.index)g=g.toNonIndexed();
+  _edGeoCache[k]=g;return g;
+}
+var _edPartMat=null;
+function edPartsMesh(parts){
+  var pos=[],nor=[],col=[],uv=[];
+  var c=new THREE.Color(),d=new THREE.Object3D(),
+      nm=new THREE.Matrix3(),v=new THREE.Vector3(),nv=new THREE.Vector3();
+  parts.forEach(function(pt){
+    var g=edUnitGeo(pt[0]);
+    var pa=g.attributes.position,na=g.attributes.normal;
+    d.position.set(pt[2],pt[3],pt[4]);
+    d.rotation.set(pt[5]||0,pt[6]||0,pt[7]||0);
+    d.scale.set(pt[8],pt[9],pt[10]);d.updateMatrix();
+    nm.getNormalMatrix(d.matrix);
+    c.setHex(typeof kusabueHex==='function'?kusabueHex(pt[1]):pt[1]);
+    for(var i=0;i<pa.count;i++){
+      v.fromBufferAttribute(pa,i).applyMatrix4(d.matrix);
+      nv.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();
+      var ao=0.82+0.18*(nv.y*0.5+0.5);
+      pos.push(v.x,v.y,v.z);nor.push(nv.x,nv.y,nv.z);
+      col.push(c.r*ao,c.g*ao,c.b*ao);
+      var ax=Math.abs(nv.x),ay=Math.abs(nv.y),az=Math.abs(nv.z);
+      if(ay>=ax&&ay>=az)uv.push(v.x/2.4,v.z/2.4);
+      else if(ax>=az)uv.push(v.z/2.4,v.y/2.4);
+      else uv.push(v.x/2.4,v.y/2.4);
+    }
+  });
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.computeBoundingSphere();
+  if(!_edPartMat){
+    if(typeof Batch!=='undefined'&&Batch._mat)_edPartMat=Batch._mat;
+    else _edPartMat=paintify(new THREE.MeshLambertMaterial(
+      {vertexColors:true,map:TEX.grain}),0.5);
+  }
+  var m=new THREE.Mesh(geo,_edPartMat);
+  m.castShadow=true;m.receiveShadow=true;
+  return m;
+}
+/* parts likhne ke chhote helper: bx/cone/cyl/sph/prism */
+function edParts(){
+  var P=[];
+  return {P:P,
+    bx:function(c,w,h,dp,x,y,z,ry,rx,rz){
+      P.push(['box',c,x,y,z,rx||0,ry||0,rz||0,w,h,dp]);},
+    cone:function(c,r,h,x,y,z,ry,rx,rz){
+      P.push(['cone',c,x,y,z,rx||0,ry||0,rz||0,r,h,r]);},
+    cone4:function(c,w,h,dp,x,y,z){
+      P.push(['cone4',c,x,y,z,0,Math.PI/4,0,w,h,dp]);},
+    cyl:function(c,r,h,x,y,z,rx,rz){
+      P.push(['cyl',c,x,y,z,rx||0,0,rz||0,r*2,h,r*2]);},
+    sph:function(c,r,x,y,z,sy){
+      P.push(['sph',c,x,y,z,0,0,0,r*2,r*2*(sy||1),r*2]);},
+    prism:function(c,thick,h,dp,x,y,z,ry){
+      P.push(['prism',c,x,y,z,0,ry||0,0,thick,h,dp]);},
+    mesh:function(){return edPartsMesh(P);}
+  };
+}
+function edHash01(str,salt){
+  var h=2166136261,s=String(str)+'|'+(salt||0);
+  for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+  return ((h>>>0)%10000)/10000;
+}
+function edPickPal(arr,seed,salt){
+  return arr[Math.floor(edHash01(seed,salt)*arr.length)%arr.length];
+}
+/* ---- editor ghar: ek merged mesh, design ke hisaab se alag ---- */
+function edBuildHouseMesh(sp){
+  var type=sp.edType||'gable',seed=(sp.__edProp||'')+type;
+  var w=sp.w,d=sp.d,floors=sp.floors||2;
+  if(type==='mitti'||type==='cabin')floors=1;
+  if(type==='tower'||type==='flat'||type==='villa')floors=Math.max(floors,3);
+  if(type==='tower'){w*=0.78;d*=0.85;}
+  var wall=edPickPal([0xf3e5cf,0xf7ead2,0xe8dcc4,0xf2d8b8,0xdfe8d8,
+    0xd8e6ee,0xf6d9c8,0xfff3da,0xf0cfae,0xe3eef2],seed,2);
+  var roofC=edPickPal([0x9c3d2e,0x7a4a2f,0x3f5a66,0x5b4a68,0x2f6f6a,
+    0xb85c38,0x6b3f2a,0x46586e,0x8c2f39],seed,3);
+  var trim=edPickPal([0xffffff,0xf7ead2,0x5b3a24,0x33424e,0x7a2e2e,
+    0x2f5d50],seed,4);
+  var doorC=edPickPal([0x6b3f24,0x7a2e2e,0x24506b,0x2f5d50,0x8a5a2b],
+    seed,5);
+  if(type==='machiya'){wall=0xf7ead2;roofC=0x33424e;trim=0x4a3220;}
+  if(type==='minka'||type==='cabin'){wall=0xf3e5cf;roofC=0x6b4a2f;trim=0x5b3a24;}
+  if(type==='kerala'){roofC=0x9c3d2e;trim=0x5b3a24;}
+  if(type==='mitti'){wall=0xc9a06b;roofC=0x9a7a3f;trim=0x6b4a2f;}
+  if(type==='stone'){wall=0xb8b0a0;}
+  if(type==='baku'){wall=0xf6ead2;roofC=0xa83a2c;trim=0xffffff;}
+  if(type==='villa'){wall=0xf2ede2;roofC=0x3f5a66;trim=0x33424e;}
+  var B=edParts();
+  var wallH=floors*2.88+0.18,top=0.14+wallH;
+  var roofH=(type==='minka'||type==='kerala')?2.6:
+    type==='mitti'?2.3:1.9+edHash01(seed,10)*0.7;
+  /* neev: dhalaan ke neeche tak, ghar hawa me kabhi nahi */
+  B.bx(0xcac0ae,w+2.6,2.6,d+2.6,0,-1.15,0);
+  B.bx(0xb8a888,w+3.4,0.5,d+3.4,0,-0.32,0);
+  B.bx(0xa99a82,w+0.3,0.34,d+0.3,0,0.2,0);
+  B.bx(wall,w,wallH,d,0,0.14+wallH/2,0);
+  B.bx(0x8a7a68,w+0.12,0.52,d+0.12,0,0.42,0);
+  if(type==='cabin')for(var lg=0;lg<5;lg++)
+    B.bx(0x8a5a34,w+0.14,0.16,d+0.14,0,0.75+lg*0.55,0);
+  if(floors>1)B.bx(trim,w+0.14,0.17,d+0.14,0,3.06,0);
+  if(floors>2)B.bx(trim,w+0.14,0.17,d+0.14,0,5.94,0);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(cn){
+    B.bx(trim,0.22,wallH,0.22,cn[0]*(w/2-0.05),0.14+wallH/2,
+      cn[1]*(d/2-0.05));});
+  if(type==='machiya')for(var mi=-2;mi<=2;mi++)
+    B.bx(0x4a3220,0.14,wallH,0.1,mi*w*0.19,0.14+wallH/2,d/2+0.06);
+  var doorX=(edHash01(seed,11)<0.5?-1:1)*w*0.24;
+  if(type==='shop')doorX=w*0.3;
+  /* darwaza + seedhi */
+  B.bx(trim,1.24,2.34,0.12,doorX,1.29,d/2+0.03);
+  B.bx(doorC,1.02,2.16,0.15,doorX,1.2,d/2+0.07);
+  B.bx(0xd9a441,0.09,0.09,0.1,doorX+0.34,1.2,d/2+0.16);
+  B.bx(0xb8a888,1.7,0.17,0.72,doorX,0.1,d/2+0.45);
+  function winF(x,y,z,face){
+    var glass=0x39586b;
+    if(face==='f'||face==='b'){
+      var s=face==='f'?1:-1;
+      B.bx(trim,1.15,1.35,0.1,x,y,z);
+      B.bx(glass,0.95,1.15,0.13,x,y,z+s*0.035);
+      B.bx(trim,0.07,1.15,0.15,x,y,z+s*0.045);
+      B.bx(0xb8a888,1.29,0.11,0.26,x,y-0.71,z+s*0.05);
+    }else{
+      var s2=face==='r'?1:-1;
+      B.bx(trim,0.1,1.35,1.15,x,y,z);
+      B.bx(glass,0.13,1.15,0.95,x+s2*0.035,y,z);
+      B.bx(trim,0.15,1.15,0.07,x+s2*0.045,y,z);
+      B.bx(0xb8a888,0.26,0.11,1.29,x+s2*0.05,y-0.71,z);
+    }
+  }
+  for(var fl=0;fl<floors;fl++){
+    var wy=1.85+fl*2.88;
+    var cols=w>10.5?[-w*0.34,0,w*0.34]:[-w*0.28,w*0.28];
+    cols.forEach(function(cx){
+      if(fl===0&&Math.abs(cx-doorX)<1.35)return;
+      if(type==='shop'&&fl===0)return;
+      winF(cx,wy,d/2+0.03,'f');winF(-cx,wy,-d/2-0.03,'b');
+    });
+    winF(w/2+0.03,wy,(edHash01(seed,12+fl)-0.5)*d*0.4,'r');
+    winF(-w/2-0.03,wy,(edHash01(seed,14+fl)-0.5)*d*0.4,'l');
+  }
+  function roofGable(rw,rd,rtop,rh,ridgeX){
+    if(ridgeX){
+      var slope=Math.sqrt(rh*rh+(rd/2+0.45)*(rd/2+0.45));
+      var pitch=Math.atan2(rh,rd/2+0.45);
+      B.bx(roofC,rw+0.85,0.18,slope,0,rtop+rh/2,rd/4+0.1,0,pitch);
+      B.bx(roofC,rw+0.85,0.18,slope,0,rtop+rh/2,-rd/4-0.1,0,-pitch);
+      B.prism(trim,0.24,rh,rd-0.15,-rw/2+0.12,rtop,0);
+      B.prism(trim,0.24,rh,rd-0.15,rw/2-0.12,rtop,0);
+      B.bx(trim,rw+0.9,0.17,0.26,0,rtop+rh+0.04,0);
+    }else{
+      var slope2=Math.sqrt(rh*rh+(rw/2+0.45)*(rw/2+0.45));
+      var pitch2=Math.atan2(rh,rw/2+0.45);
+      B.bx(roofC,slope2,0.18,rd+0.85,rw/4+0.1,rtop+rh/2,0,0,0,-pitch2);
+      B.bx(roofC,slope2,0.18,rd+0.85,-rw/4-0.1,rtop+rh/2,0,0,0,pitch2);
+      B.prism(trim,0.24,rh,rw-0.15,0,rtop,-rd/2+0.12,Math.PI/2);
+      B.prism(trim,0.24,rh,rw-0.15,0,rtop,rd/2-0.12,Math.PI/2);
+      B.bx(trim,0.26,0.17,rd+0.9,0,rtop+rh+0.04,0);
+    }
+  }
+  function roofHip(rw,rd,rtop,rh){
+    B.bx(trim,rw+0.95,0.17,rd+0.95,0,rtop+0.05,0);
+    B.cone4(roofC,rw+0.85,rh,rd+0.85,0,rtop+rh/2+0.1,0);
+    B.cyl(trim,0.09,0.34,0,rtop+rh+0.22,0);
+  }
+  function roofFlat(){
+    B.bx(roofC,w+0.5,0.22,d+0.5,0,top+0.11,0);
+    B.bx(trim,w+0.5,0.52,0.18,0,top+0.42,d/2+0.16);
+    B.bx(trim,w+0.5,0.52,0.18,0,top+0.42,-d/2-0.16);
+    B.bx(trim,0.18,0.52,d+0.5,w/2+0.16,top+0.42,0);
+    B.bx(trim,0.18,0.52,d+0.5,-w/2-0.16,top+0.42,0);
+    B.cyl(0x22262b,0.55,0.95,w*0.28,top+0.7,-d*0.24);
+    B.bx(trim,w*0.34,1.05,d*0.34,-w*0.24,top+0.72,-d*0.2);
+  }
+  function porch(deep){
+    var z=d/2+deep/2-0.12;
+    B.bx(roofC,w*0.82,0.14,deep+0.35,0,2.86,z,0,0.22);
+    [-w*0.36,w*0.36].forEach(function(px){
+      B.bx(trim,0.17,2.72,0.17,px,1.48,d/2+deep-0.28);});
+    B.bx(0xb8a888,w*0.7,0.18,deep,0,0.2,z);
+  }
+  function balcony(){
+    var z=d/2+0.62;
+    B.bx(trim,w*0.72,0.18,1.3,0,3.12,z);
+    B.bx(trim,w*0.72,0.09,0.09,0,4.02,z+0.58);
+    B.bx(trim,w*0.72,0.07,0.07,0,3.62,z+0.58);
+    for(var i=-3;i<=3;i++)
+      B.bx(trim,0.07,0.85,0.07,i*w*0.105,3.6,z+0.58);
+  }
+  if(type==='machiya'){porch(1.15);roofGable(w,d,top,roofH,true);}
+  else if(type==='minka'||type==='cabin'){porch(1.55);
+    if(type==='cabin')roofGable(w,d,top,roofH,true);
+    else roofHip(w,d,top,roofH);}
+  else if(type==='kerala'){porch(1.7);roofHip(w,d,top,roofH);}
+  else if(type==='mitti'){
+    B.cone(roofC,w*0.72,roofH,0,top+roofH/2,0);
+    B.cyl(trim,0.12,0.4,0,top+roofH+0.12,0);
+  }else if(type==='shop'){
+    B.bx(0x39586b,w*0.58,1.85,0.14,-w*0.14,1.32,d/2+0.08);
+    B.bx(doorC,w*0.88,0.12,1.25,0,2.62,d/2+0.55,0,0.3);
+    B.bx(edPickPal([0xd94f30,0x1f7a8c,0xe0a21a,0x7a3fa0,0x2f8f5b],
+      seed,17),w*0.8,0.52,0.14,0,3.05,d/2+0.1);
+    if(floors>1)balcony();
+    roofGable(w,d,top,roofH*0.8,true);
+  }else if(type==='flat'||type==='villa'){
+    balcony();roofFlat();
+    if(type==='villa')B.bx(0x4a6b7d,w*0.5,2.2,0.14,w*0.18,1.5,d/2+0.08);
+  }else if(type==='tower'){balcony();roofHip(w,d,top,roofH+0.5);}
+  else if(type==='lshape'){
+    var ww=w*0.44,wd=d*0.58,wh=wallH*0.6;
+    B.bx(edPickPal([0xf7ead2,0xdfe8d8,0xf6d9c8],seed,19),
+      ww,wh,wd,w*0.27,0.14+wh/2,d*0.18);
+    roofGable(w,d,top,roofH,true);porch(1.2);
+  }else if(type==='balcony'){balcony();roofHip(w,d,top,roofH);}
+  else if(type==='haveli'){
+    B.bx(trim,w*0.34,1.5,0.85,0,4.35,d/2+0.42);
+    winF(0,4.45,d/2+0.86,'f');
+    B.cone4(roofC,w*0.42,0.85,1.25,0,5.55,d/2+0.42);
+    roofFlat();
+  }else if(type==='stone'){
+    B.bx(0x8a7a68,0.62,1.7,0.62,w*0.3,top+roofH*0.72,-d*0.18);
+    porch(1.25);roofGable(w,d,top,roofH,true);
+  }else if(type==='baku'){porch(1.5);roofHip(w,d,top,roofH+0.3);}
+  else{porch(1.3);roofGable(w,d,top,roofH,edHash01(seed,16)<0.62);}
+  if(edHash01(seed,23)<0.42)
+    B.bx(0xd8dde2,0.85,0.62,0.32,w/2+0.2,2.45,-d*0.22);
+  return B.mesh();
+}
+/* ghar group ko sp ki jagah/ghumaav/size par rakho (bina rebuild) */
+function edSyncHouseGroup(sp){
+  var g=sp._group;if(!g)return;
+  g.position.set(sp.x,sp.y+(sp._gyOff||0),sp.z);
+  g.rotation.y=sp.ry||0;
+  var fx=sp.w/(sp._bw||sp.w),fz=sp.d/(sp._bd||sp.d);
+  var bs=sp._baseScale||[1,1,1];
+  g.scale.set(bs[0]*fx,bs[1]*(fx+fz)/2,bs[2]*fz);
+}
+function edLod(group,dist){
+  if(typeof regLODDyn==='function')
+    group.userData.__edLod=regLODDyn(group,dist);
+}
+function edKillLod(group){
+  var L=group&&group.userData&&group.userData.__edLod;
+  if(L)L.dead=true;
+}
+window.__edHouseSpots=[];
+function edBuildHouseGroup(sp){
+  var g=new THREE.Group();
+  var baku=(sp.edType==='baku'&&window.__bakuGroupFor)?
+    window.__bakuGroupFor(sp):null;
+  if(baku){
+    g.add(baku);sp._bakuReal=true;sp._gyOff=0.1;
+    sp._baseScale=[1,1,1];
+    /* neev chabutra Baku ke neeche bhi */
+    var B=edParts();
+    B.bx(0xcac0ae,sp.w+2.6,2.6,sp.d+2.6,0,-1.05,0);
+    B.bx(0xb8a888,sp.w+3.4,0.5,sp.d+3.4,0,-0.22,0);
+    g.add(B.mesh());
+  }else{
+    g.add(edBuildHouseMesh(sp));
+    sp._bakuReal=false;sp._gyOff=0;sp._baseScale=[1,1,1];
+  }
+  sp._bw=sp.w;sp._bd=sp.d;sp._group=g;
+  g.userData.__edHouseSp=sp;
+  edSyncHouseGroup(sp);
+  return g;
+}
+/* Baku template der se aaye to editor Baku ghar asal model bane */
+window.__edBakuReady=function(){
+  (window.__edHouseSpots||[]).forEach(function(sp){
+    if(sp._edDeleted||sp.edType!=='baku'||sp._bakuReal||!sp._group)
+      return;
+    var g=sp._group;
+    while(g.children.length){
+      var ch=g.children[0];g.remove(ch);
+      if(ch.geometry)ch.geometry.dispose();
+    }
+    var baku=window.__bakuGroupFor?window.__bakuGroupFor(sp):null;
+    if(baku){g.add(baku);sp._bakuReal=true;sp._gyOff=0.1;
+      var B=edParts();
+      B.bx(0xcac0ae,sp.w+2.6,2.6,sp.d+2.6,0,-1.05,0);
+      B.bx(0xb8a888,sp.w+3.4,0.5,sp.d+3.4,0,-0.22,0);
+      g.add(B.mesh());}
+    else g.add(edBuildHouseMesh(sp));
+    edSyncHouseGroup(sp);
+  });
+};
+/* ---- vegetation wale ped (Oak/Acacia/Willow/Seb/Pine/Birch/Palm/
+   Baans): halke merged roop, har kism alag pehchan ---- */
+var ED_GLBTREES={oak:1,acacia:1,willow:1,apple:1,pine:1,birch:1,
+  palm:1,baans:1};
+function edBuildTreeMesh(kind,seed){
+  var B=edParts(),i,a;
+  var bark=0x6b4a2f;
+  function blobs(cols,n,cx,cy,cz,rad,r){
+    for(i=0;i<n;i++){
+      a=i/n*6.283+edHash01(seed,i)*1.2;
+      var rr=rad*(0.35+edHash01(seed,i+40)*0.65);
+      B.sph(cols[i%cols.length],r*(0.75+edHash01(seed,i+80)*0.5),
+        cx+Math.cos(a)*rr,cy+(edHash01(seed,i+120)-0.35)*rad*0.9,
+        cz+Math.sin(a)*rr,0.82);
+    }
+    B.sph(cols[0],r*1.15,cx,cy+rad*0.25,cz,0.85);
+  }
+  if(kind==='oak'){
+    B.cyl(bark,0.34,3.4,0,1.7,0);
+    B.cyl(bark,0.16,2.2,0.7,3.6,0,0,-0.6);
+    B.cyl(bark,0.16,2.2,-0.7,3.6,0.3,0.3,0.6);
+    blobs([0x3e7d3a,0x4c9142,0x35703a,0x5da34e],9,0,5.6,0,1.9,1.55);
+  }else if(kind==='acacia'){
+    B.cyl(bark,0.26,3.8,0.35,1.9,0,0,-0.18);
+    B.cyl(bark,0.13,2.4,1.0,4.2,0,0,-0.7);
+    B.cyl(bark,0.13,2.4,-0.5,4.2,0.4,0.35,0.7);
+    blobs([0x5d9448,0x6fa855,0x4c7a38],8,0.3,5.5,0,2.5,1.25);
+  }else if(kind==='willow'){
+    B.cyl(0x5d4128,0.32,3.2,0,1.6,0);
+    B.sph(0x6fa855,1.9,0,5.2,0,0.8);
+    for(i=0;i<10;i++){
+      a=i/10*6.283;
+      B.cone(i%2?0x7fb95e:0x5d9448,0.55,3.6,
+        Math.cos(a)*1.75,3.4,Math.sin(a)*1.75,0,Math.PI);
+    }
+  }else if(kind==='apple'){
+    B.cyl(bark,0.28,2.9,0,1.45,0);
+    blobs([0x4c9142,0x5da34e,0x3e7d3a],8,0,4.5,0,1.55,1.3);
+    for(i=0;i<14;i++){
+      a=edHash01(seed,i+7)*6.283;
+      var rr2=1.5+edHash01(seed,i+21)*0.9;
+      B.sph(0xd93a2e,0.16,Math.cos(a)*rr2,
+        4.5+(edHash01(seed,i+33)-0.4)*2.2,Math.sin(a)*rr2,1);
+    }
+  }else if(kind==='pine'){
+    B.cyl(0x5d4128,0.26,2.6,0,1.3,0);
+    B.cone(0x2f6628,2.1,3.0,0,3.6,0);
+    B.cone(0x35703a,1.65,2.7,0,5.3,0);
+    B.cone(0x3e7d3a,1.15,2.4,0,6.9,0);
+    B.cone(0x4c9142,0.62,1.7,0,8.3,0);
+  }else if(kind==='birch'){
+    B.cyl(0xf2ede2,0.2,4.4,0,2.2,0);
+    for(i=0;i<5;i++)B.bx(0x2c2c2c,0.3,0.09,0.3,0,0.9+i*0.85,0,i*0.8);
+    blobs([0x7fb95e,0x8fce6a,0x6fa855],8,0,5.9,0,1.45,1.2);
+  }else if(kind==='palm'){
+    for(i=0;i<5;i++)
+      B.cyl(0x8a6a4a,0.24-i*0.02,1.5,i*i*0.09,0.75+i*1.35,0,0,-0.13*i);
+    var tx=1.05,ty=7.0;
+    for(i=0;i<9;i++){
+      a=i/9*6.283;
+      B.bx(i%2?0x3e9d4e:0x2f8f5b,3.4,0.07,0.55,
+        tx+Math.cos(a)*1.55,ty+0.35,Math.sin(a)*1.55,-a,0,0.42);
+    }
+    B.sph(0x6b4a2f,0.3,tx,ty-0.25,0,1);
+  }else{ /* baans */
+    for(i=0;i<7;i++){
+      a=i/7*6.283;var bx3=Math.cos(a)*0.65,bz3=Math.sin(a)*0.65;
+      var bh=5.2+edHash01(seed,i+5)*2.2;
+      B.cyl(i%2?0x5da34e:0x4c9142,0.09,bh,bx3,bh/2,bz3);
+      B.sph(0x6fa855,0.75,bx3*1.5,bh-0.5,bz3*1.5,0.7);
+    }
+  }
+  return B.mesh();
+}
+/* ---- baaki sab cheezein jo game me hain: ghaas, phool, jhaadi,
+   baad, gamle, patthar, talab, jhoola, chhatri, lantern, tent,
+   fawwara, gazebo, dustbin, board, pagdandi, zebra, divider ---- */
+var ED_NEWPROPS={ghaasPatch:1,phoolBagicha:1,jhaadi:1,phoolJhaadi:1,
+  ghaasPhool:1,baad:1,gamla:1,patthar:1,talab:1,jhoola:1,chhatri:1,
+  lantern:1,tent:1,fawwara:1,gazebo:1,dustbin:1,board:1,
+  pagdandi:1,zebra:1,divider:1};
+function edBuildNewProp(kind){
+  var B=edParts(),g=new THREE.Group(),i,a,x,z;
+  var greens=[0x3e7d3a,0x4c9142,0x5da34e,0x6fa855];
+  var fcols=[0xff7ab0,0xffd76a,0xffffff,0xe5534b,0xc39bd3,0xff9a5c];
+  function grassTufts(n,rad,y0){
+    for(i=0;i<n;i++){
+      a=i*2.39996;var rr=rad*Math.sqrt((i+0.5)/n);
+      x=Math.cos(a)*rr;z=Math.sin(a)*rr;
+      B.cone(greens[i%4],0.34,0.85,x,(y0||0)+0.4,z,i*0.7,0.12,0.1);
+      B.cone(greens[(i+2)%4],0.24,0.65,x+0.22,(y0||0)+0.3,z+0.15,
+        i*1.1,-0.15,0.2);
+    }
+  }
+  function flowerHeads(n,rad,y0){
+    for(i=0;i<n;i++){
+      a=i*2.39996+0.7;var rr=rad*Math.sqrt((i+0.5)/n);
+      x=Math.cos(a)*rr;z=Math.sin(a)*rr;
+      B.cyl(0x3e7d3a,0.035,0.55,x,(y0||0)+0.28,z);
+      B.sph(fcols[i%6],0.17,x,(y0||0)+0.62,z,0.8);
+      B.sph(0xfff3da,0.08,x,(y0||0)+0.72,z,0.8);
+    }
+  }
+  if(kind==='ghaasPatch'){
+    B.cyl(0x548c40,2.6,0.22,0,0.02,0);
+    B.cyl(0x5d9448,2.25,0.24,0,0.06,0);
+    grassTufts(26,2.15,0.12);
+  }else if(kind==='ghaasPhool'){
+    B.cyl(0x548c40,2.7,0.22,0,0.02,0);
+    grassTufts(18,2.2,0.12);flowerHeads(16,2.1,0.12);
+  }else if(kind==='phoolBagicha'){
+    B.cyl(0x5d4128,2.9,0.3,0,0.08,0);
+    B.cyl(0x6b4a2f,2.55,0.32,0,0.12,0);
+    for(i=0;i<10;i++){
+      a=i/10*6.283;
+      B.sph(greens[i%4],0.62,Math.cos(a)*1.7,0.5,Math.sin(a)*1.7,0.72);
+    }
+    B.sph(greens[1],0.8,0,0.55,0,0.72);
+    flowerHeads(30,2.35,0.28);
+  }else if(kind==='jhaadi'||kind==='phoolJhaadi'){
+    for(i=0;i<7;i++){
+      a=i/7*6.283;
+      B.sph(greens[i%4],0.85,Math.cos(a)*0.95,0.62,Math.sin(a)*0.95,0.78);
+    }
+    B.sph(greens[0],1.05,0,0.95,0,0.82);
+    if(kind==='phoolJhaadi')for(i=0;i<18;i++){
+      a=i*2.39996;var rr3=0.6+ (i%5)*0.32;
+      B.sph(fcols[i%6],0.15,Math.cos(a)*rr3,1.05+(i%4)*0.22,
+        Math.sin(a)*rr3,0.85);
+    }
+  }else if(kind==='baad'){
+    for(i=0;i<7;i++){
+      x=-3.6+i*1.2;
+      B.bx(0xf2ede2,0.16,1.25,0.07,x,0.62,0);
+      B.cone4(0xf2ede2,0.22,0.22,0.1,x,1.35,0);
+    }
+    B.bx(0xe8dcc4,7.6,0.13,0.06,0,0.95,0.02);
+    B.bx(0xe8dcc4,7.6,0.13,0.06,0,0.45,0.02);
+  }else if(kind==='gamla'){
+    B.cyl(0xb85c38,0.52,0.75,0,0.38,0);
+    B.cyl(0xa84e30,0.6,0.18,0,0.8,0);
+    B.sph(greens[1],0.62,0,1.25,0,0.8);
+    flowerHeads(7,0.45,1.05);
+  }else if(kind==='patthar'){
+    B.sph(0x8a7f72,1.35,0,0.75,0,0.78);
+    B.sph(0x978a7a,0.95,1.05,0.5,0.45,0.75);
+    B.sph(0x7a6f62,0.7,-0.95,0.42,-0.3,0.72);
+    B.sph(0x6fa855,0.5,0.25,1.55,-0.2,0.5);
+  }else if(kind==='talab'){
+    B.cyl(0x8a7a68,3.5,0.5,0,-0.12,0);
+    B.cyl(0xcac0ae,3.25,0.55,0,-0.05,0);
+    for(i=0;i<12;i++){
+      a=i/12*6.283;
+      B.sph(i%2?0x978a7a:0x8a7f72,0.42,Math.cos(a)*3.3,0.28,
+        Math.sin(a)*3.3,0.75);
+    }
+    grassTufts(8,3.9,0);
+    var water=new THREE.Mesh(new THREE.CircleGeometry(3.05,28),
+      new THREE.MeshLambertMaterial({color:0x3d9db8,transparent:true,
+        opacity:0.82}));
+    water.rotation.x=-Math.PI/2;water.position.y=0.24;
+    water.receiveShadow=true;g.add(water);
+    var B2=edParts();
+    for(i=0;i<5;i++){
+      a=i*1.7+0.5;
+      B2.cyl(0x3e9d4e,0.42,0.06,Math.cos(a)*1.7,0.28,Math.sin(a)*1.7);
+      B2.sph(0xff7ab0,0.16,Math.cos(a)*1.7,0.42,Math.sin(a)*1.7,0.8);
+    }
+    g.add(B2.mesh());
+  }else if(kind==='jhoola'){
+    [-2.2,2.2].forEach(function(lx){
+      B.cyl(0x37424a,0.09,3.4,lx-0.55,1.6,0,0,0.32);
+      B.cyl(0x37424a,0.09,3.4,lx+0.55,1.6,0,0,-0.32);
+    });
+    var bar=B.cyl(0x37424a,0.08,5.4,0,3.28,0,0,Math.PI/2);
+    [-1.15,1.15].forEach(function(sx){
+      [-0.42,0.42].forEach(function(off){
+        B.cyl(0x8a929a,0.03,2.1,sx+off,2.2,0);
+      });
+      B.bx(0xd94f30,1.05,0.1,0.5,sx,1.12,0);
+      B.bx(0xb83a24,1.05,0.42,0.08,sx,1.38,-0.24);
+    });
+  }else if(kind==='chhatri'){
+    B.cyl(0x8a5a34,0.07,3.0,0,1.5,0);
+    B.cyl(0x5d4128,0.45,0.3,0,0.15,0);
+    for(i=0;i<8;i++){
+      a=i/8*6.283;
+      B.bx(i%2?0xffffff:0xe5534b,2.5,0.06,1.05,
+        Math.cos(a)*1.18,3.05,Math.sin(a)*1.18,-a,0,0.34);
+    }
+    B.sph(0xffd76a,0.16,0,3.42,0,1);
+  }else if(kind==='lantern'){
+    B.cyl(0x37424a,0.3,0.5,0,0.25,0);
+    B.cyl(0x37424a,0.08,3.6,0,2.05,0);
+    B.bx(0x37424a,1.5,0.09,0.09,0.68,3.82,0);
+    B.cyl(0x8a929a,0.03,0.5,1.35,3.55,0);
+    B.cone(0x7a2e2e,0.52,0.5,1.35,3.32,0);
+    var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.4,12,10),
+      new THREE.MeshStandardMaterial({color:0xffd9a0,
+        emissive:0xffb84d,emissiveIntensity:1.5,roughness:0.5}));
+    lamp.position.set(1.35,2.92,0);lamp.scale.y=1.15;g.add(lamp);
+    B.cyl(0x7a2e2e,0.3,0.14,1.35,2.48,0);
+  }else if(kind==='tent'){
+    B.bx(0x9a6b43,4.6,0.18,4.2,0,0.05,0);
+    B.prism(0xe07840,4.4,2.7,3.9,0,0.12,0,Math.PI/2);
+    B.prism(0x8a4a24,0.5,1.9,1.5,0,0.12,2.0,Math.PI/2);
+    B.cyl(0x6b4a2f,0.06,3.3,0,1.65,2.05);
+    B.cyl(0x6b4a2f,0.06,3.3,0,1.65,-2.05);
+    B.bx(0xd94f30,0.9,0.55,0.06,0.45,3.15,2.05);
+  }else if(kind==='fawwara'){
+    B.cyl(0xcac0ae,2.5,0.75,0,0.38,0);
+    B.cyl(0xb8a888,2.7,0.3,0,0.15,0);
+    B.cyl(0x978a7a,0.42,1.7,0,1.45,0);
+    B.cyl(0xcac0ae,1.05,0.32,0,2.35,0);
+    B.cyl(0x978a7a,0.2,0.8,0,2.85,0);
+    B.sph(0xcac0ae,0.34,0,3.35,0,1);
+    var wtr=new THREE.Mesh(new THREE.CircleGeometry(2.2,26),
+      new THREE.MeshLambertMaterial({color:0x4db8d8,transparent:true,
+        opacity:0.85}));
+    wtr.rotation.x=-Math.PI/2;wtr.position.y=0.72;g.add(wtr);
+    var B3=edParts();
+    for(i=0;i<8;i++){
+      a=i/8*6.283;
+      B3.cyl(0xbfe8f5,0.05,1.5,Math.cos(a)*0.85,1.75,Math.sin(a)*0.85,
+        Math.sin(a)*0.5,-Math.cos(a)*0.5);
+    }
+    B3.sph(0xbfe8f5,0.3,0,3.62,0,1.25);
+    var jets=B3.mesh();jets.castShadow=false;g.add(jets);
+  }else if(kind==='gazebo'){
+    B.cyl(0xcabfa8,3.1,0.35,0,0.18,0);
+    for(i=0;i<6;i++){
+      a=i/6*6.283+0.52;
+      B.cyl(0xf2ede2,0.14,3.1,Math.cos(a)*2.55,1.9,Math.sin(a)*2.55);
+    }
+    B.cone(0x9c3d2e,3.6,1.9,0,4.4,0);
+    B.sph(0xffd76a,0.22,0,5.5,0,1);
+    B.bx(0x8a5a34,2.2,0.12,0.55,0,0.85,-1.6);
+    B.bx(0x8a5a34,2.2,0.12,0.55,0,0.85,1.6);
+  }else if(kind==='dustbin'){
+    B.cyl(0x2f8f5b,0.48,1.15,0,0.58,0);
+    B.cyl(0x257a4a,0.54,0.16,0,1.2,0);
+    B.bx(0xffffff,0.5,0.34,0.06,0,0.72,0.47);
+  }else if(kind==='board'){
+    [-0.95,0.95].forEach(function(lx){
+      B.cyl(0x6b4a2f,0.09,2.5,lx,1.25,0);});
+    B.bx(0x8a5a34,2.9,1.25,0.14,0,2.45,0);
+    B.bx(0xf7ead2,2.6,0.95,0.16,0,2.45,0.02);
+    B.bx(0xd94f30,2.6,0.24,0.17,0,2.78,0.03);
+    B.bx(0x37424a,1.9,0.16,0.17,0,2.38,0.03);
+    B.bx(0x37424a,1.4,0.16,0.17,0,2.08,0.03);
+    B.cone(0x9c3d2e,1.9,0.7,0,3.42,0);
+  }else if(kind==='pagdandi'){
+    B.bx(0x6e4c2e,10,1.2,3.4,0,-0.62,0);
+    B.bx(0xc9b18a,10,0.2,3.0,0,0.02,0);
+    for(i=0;i<7;i++)
+      B.bx(i%2?0xb89a6e:0xd4be96,1.15,0.08,2.5,-4.2+i*1.4,0.14,0);
+  }else if(kind==='zebra'){
+    B.bx(0x4a4f52,7.5,1.2,9,0,-0.62,0);
+    B.bx(0x3a3f44,7.5,0.2,9,0,0.02,0);
+    for(i=0;i<5;i++)
+      B.bx(0xf2f2ea,6.6,0.07,0.95,0,0.15,-3.4+i*1.7);
+  }else if(kind==='divider'){
+    for(i=0;i<4;i++){
+      x=-4.5+i*3;
+      B.bx(i%2?0x22262b:0xf2c230,2.85,0.85,0.55,x,0.43,0);
+      B.bx(0xf2ede2,2.85,0.16,0.62,x,0.92,0);
+    }
+    grassTufts(6,0.1,0.95);
+  }
+  g.add(B.mesh());
+  return g;
+}
 function edBuildProp(kind,rec){
+  if(ED_NEWPROPS[kind])return edBuildNewProp(kind);
   var g=new THREE.Group(),i,x;
   if(kind==='ghaas'){
     /* ROAD HATANA (user order 28 Dec: "Htne ka option hi nhi hai"):
@@ -34284,20 +35017,45 @@ function edBuildProp(kind,rec){
   }
   return g;
 }
-var ED_PROP_R={road:6.5,kacchi:6.5,railing:4.5,bench:1.6,light:1.4,phoolKyaari:1.9,ghaas:6.5};
-var ED_PROP_Y={road:0.04,kacchi:0.04,railing:-0.03,bench:-0.03,light:-0.03,phoolKyaari:-0.02,ghaas:0.14};
+var ED_PROP_R={road:6.5,kacchi:6.5,railing:4.5,bench:1.6,light:1.4,phoolKyaari:1.9,ghaas:6.5,
+  ghaasPatch:2.8,ghaasPhool:2.9,phoolBagicha:3.1,jhaadi:2.1,phoolJhaadi:2.1,
+  baad:4.1,gamla:1.0,patthar:2.0,talab:3.9,jhoola:3.0,chhatri:2.9,
+  lantern:1.6,tent:3.0,fawwara:2.9,gazebo:3.4,dustbin:0.9,board:1.9,
+  pagdandi:5.2,zebra:4.8,divider:6.2};
+var ED_PROP_Y={road:0.04,kacchi:0.04,railing:-0.03,bench:-0.03,light:-0.03,phoolKyaari:-0.02,ghaas:0.14,
+  ghaasPatch:-0.04,ghaasPhool:-0.04,phoolBagicha:-0.04,jhaadi:-0.05,
+  phoolJhaadi:-0.05,baad:-0.03,gamla:-0.03,patthar:-0.06,talab:-0.02,
+  jhoola:-0.03,chhatri:-0.03,lantern:-0.03,tent:-0.03,fawwara:-0.03,
+  gazebo:-0.03,dustbin:-0.03,board:-0.03,pagdandi:0.03,zebra:0.03,divider:-0.03};
 function edPropCollider(kind,x,z,rot,s,gy){
   if(kind==='railing')
     return collideBox(x,z,4.25*s,0.24*s,rot,gy+1.18,gy-0.6);
   if(kind==='bench')
     return collideBox(x,z,1.1*s,0.42*s,rot,gy+1.1,gy-0.5);
-  if(kind==='light'){
-    var c={x:x,z:z,r:0.32*s,h:gy+5.5};
+  if(kind==='light'||kind==='lantern'||kind==='chhatri'||
+     kind==='dustbin'||kind==='gamla'||kind==='patthar'||
+     kind==='fawwara'||kind==='board'){
+    var rr={light:0.32,lantern:0.32,chhatri:0.4,dustbin:0.5,
+      gamla:0.55,patthar:1.5,fawwara:2.55,board:0.5}[kind];
+    var c={x:x,z:z,r:rr*s,h:gy+5.5};
     colliders.push(c);colGrid=null;return c;
   }
+  if(kind==='baad')return collideBox(x,z,3.85*s,0.22*s,rot,gy+1.35,gy-0.6);
+  if(kind==='jhoola')return collideBox(x,z,2.8*s,0.7*s,rot,gy+3.4,gy-0.6);
+  if(kind==='tent')return collideBox(x,z,2.3*s,2.1*s,rot,gy+3.0,gy-0.6);
+  if(kind==='gazebo')return collideBox(x,z,2.7*s,2.7*s,rot,gy+4.5,gy-0.6);
+  if(kind==='divider')return collideBox(x,z,6.0*s,0.4*s,rot,gy+1.1,gy-0.6);
   return null;
 }
 function edAddHouseProp(rec,saved,skipRebuild){
+  /* SAVE PEHLE (28 Dec "sab chla gya" fix): record pehle save,
+     phir halka ghar banta hai — beech me kuch atke bhi to add ki
+     cheez save me surakshit, dobara kholne par wapas aa jayegi */
+  if(!saved){
+    var _dup=edSave.props.some(function(t){return t.id===rec.id;});
+    if(!_dup)edSave.props.push(rec);
+    edPersist();
+  }
   var fg=footprintGround(rec.x,rec.z,rec.w+2.2,rec.d+2.2,rec.rot);
   var gy=Math.max(groundH(rec.x,rec.z),fg[1]-0.15)+0.04+(rec.yOff||0);
   if(gy<waterLevelAt(rec.x,rec.z)+0.35)gy=waterLevelAt(rec.x,rec.z)+0.6+(rec.yOff||0);
@@ -34305,11 +35063,20 @@ function edAddHouseProp(rec,saved,skipRebuild){
     floors:rec.floors||2,shop:rec.type==='shop',
     hint:rec.type==='shop'?'shop':'',edType:rec.type,
     edLabel:rec.name||'Ghar',__edProp:rec.id,_hx:rec.x,_hz:rec.z};
-  window.__houseSpots.push(sp);
+  /* HALKA GHAR (lag/black fix): map ke merged batch me nahi
+     ghusta, apna ek merged mesh hai — poora map rebuild nahi
+     hota, add turant aur smooth, black/crash nahi */
+  var g=edBuildHouseGroup(sp);
+  scene.add(g);
+  edRegisterGroup(g,rec.x,rec.z,1,'ghar');
+  g.userData.__edProp=rec.id;
+  g.userData.__edKindName='ghar';
+  g.userData.__edLabel=sp.edLabel;
+  g.userData.__edYOff=0;
+  edLod(g,540);
+  window.__edHouseSpots.push(sp);
   sp._col=collideBox(rec.x,rec.z,rec.w/2-0.25,rec.d/2-0.25,rec.rot,gy+11,gy-1);
   sp._col.grounded=true;
-  if(!saved){edSave.props.push(rec);edPersist();}
-  if(!skipRebuild&&window.__rebuildHouses)window.__rebuildHouses();
   return {type:'house',ref:sp,label:sp.edLabel,
     r:Math.max(rec.w,rec.d)/2+1.4};
 }
@@ -34327,7 +35094,12 @@ function edAddProp(rec,saved,skipRebuild){
   g.userData.__edLabel=rec.name||edLabel(rec.kind);
   g.userData.__edYOff=ED_PROP_Y[rec.kind]||0;
   g.userData.__edCol=edPropCollider(rec.kind,rec.x,rec.z,rec.rot,rec.s||1,gy+(rec.yOff||0));
-  if(!saved){edSave.props.push(rec);edPersist();}
+  edLod(g,450);
+  if(!saved){
+    var _dup2=edSave.props.some(function(t){return t.id===rec.id;});
+    if(!_dup2)edSave.props.push(rec);
+    edPersist();
+  }
   return {type:'group',ref:g,label:g.userData.__edLabel,
     r:(ED_PROP_R[rec.kind]||2)*(rec.s||1)};
 }
@@ -34357,6 +35129,7 @@ function edReplaceHouseWith(item,x,z,rot){
   var nrot=(rot===undefined?(sp.ry||0):rot);
   sp._edDeleted=true;
   edColOff(edFindBox(sp));
+  if(sp._group)edRemoveHouseGroup(sp);
   if(sp.__edProp){
     edSave.props=edSave.props.filter(function(t){return t.id!==sp.__edProp;});
     if(edSave.propDel.indexOf(sp.__edProp)<0)edSave.propDel.push(sp.__edProp);
@@ -34374,6 +35147,13 @@ function edReplaceHouseWith(item,x,z,rot){
   return true;
 }
 function edPlaceItemAt(item,x,z,rot,scale,lift){
+  try{return edPlaceItemAtInner(item,x,z,rot,scale,lift);}
+  catch(e){
+    edSay('⚠ Ye cheez yahan nahi lagi — dusri jagah try karo, game chalta rahega');
+    return false;
+  }
+}
+function edPlaceItemAtInner(item,x,z,rot,scale,lift){
   if(!item)return false;
   rot=(rot===undefined?edPlaceRot:rot);
   scale=(scale===undefined?edPlaceScale:scale);
@@ -34398,6 +35178,7 @@ function edPlaceItemAt(item,x,z,rot,scale,lift){
   }
   edPlaceLift=0; /* agli cheez zameen se shuru hogi */
   edMode='add';edSelect(sel);edRefreshBar();
+  edGoNear(sel);
   edSay('✅ '+item.name+' lag gaya, save ho gaya — ab iske options: ↔ jagah badlo, ＋ bada, － chhota, ⬆⬇ upar-neeche, 🗑 hatao. Ya zameen par tap karke aur lagao');
   return true;
 }
@@ -34496,7 +35277,8 @@ function edTransformSel(dRot,f){
     if(col){col.hw=sp.w/2-0.25;col.hd=sp.d/2-0.25;col.ry=sp.ry;
       col.cos=Math.cos(sp.ry);col.sin=Math.sin(sp.ry);
       col.rad=Math.hypot(col.hw,col.hd);colGrid=null;}
-    if(window.__rebuildHouses)window.__rebuildHouses();
+    if(sp._group)edSyncHouseGroup(sp);
+    else if(window.__rebuildHouses)window.__rebuildHouses();
     sel.r=Math.max(sp.w,sp.d)/2+1.4;
   }else if(sel.type==='group'){
     var g=sel.ref;
@@ -34553,7 +35335,8 @@ function edApplyLift(sel,val){
   if(sel.type==='house'){
     var sp=sel.ref;sp._edLift=val;sp.y+=d;
     edColLift(edFindBox(sp),d);
-    if(window.__rebuildHouses)window.__rebuildHouses();
+    if(sp._group)edSyncHouseGroup(sp);
+    else if(window.__rebuildHouses)window.__rebuildHouses();
   }else if(sel.type==='group'){
     var g=sel.ref,p=edSelPos(sel);
     g.userData.__edLift=val;g.position.y+=d;
@@ -34753,16 +35536,20 @@ function edRoadPlace(kind){
 edBtnRoadRail.addEventListener('click',function(){edRoadPlace('railing');});
 edBtnRoadPiece.addEventListener('click',function(){edRoadPlace('road');});
 edBuildCatalog();
+/* add ki cheezein kabhi gayab nahi: page band/background par bhi save */
+window.addEventListener('pagehide',function(){edPersist();});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)edPersist();});
 /* ---- tap se chuno: pehle asal tasveer (raycast), phir paas wali cheez ---- */
 var edRay=new THREE.Raycaster();
-edRay.far=280;
+edRay.far=950; /* door ki cheez bhi tap se chune (28 Dec) */
 function edGroundPoint(cx,cy){
   var ndc=new THREE.Vector2((cx/window.innerWidth)*2-1,
     -(cy/window.innerHeight)*2+1);
   edRay.setFromCamera(ndc,camera);
   var o=edRay.ray.origin,d=edRay.ray.direction;
   var prevT=0,prevDiff=o.y-groundH(o.x,o.z);
-  for(var t=2;t<=300;t+=2){
+  for(var t=2;t<=950;t+=(t<120?2:t<380?6:16)){ /* door tak, kadam bade: lag nahi */
     var x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;
     var diff=y-groundH(x,z);
     if(diff<=0&&prevDiff>0){
@@ -34789,6 +35576,11 @@ function edSelForItem(it){
     r:it.__edKind==='ped'?3.1:it.__edKind==='cheez'?2.2:1.7};
 }
 function edSelForGroup(g){
+  if(g.userData.__edHouseSp){
+    var hsp=g.userData.__edHouseSp;
+    return {type:'house',ref:hsp,label:hsp.edLabel||'Ghar',
+      r:Math.max(hsp.w,hsp.d)/2+1.4};
+  }
   var kind=g.userData.__edKindName||
     (g.userData.__ed&&g.userData.__ed.kind)||'ped';
   var base=ED_PROP_R[kind]||3.1;
@@ -34831,16 +35623,16 @@ function edScreenPick(cx,cy){
   var best=null,bestScore=1e9;
   function consider(sel,x,y,z,h,radW,camD){
     var d=edSegDistPx(cx,cy,x,y,z,h);
-    if(d>320)return;
+    if(d>430)return;
     var allow=Math.min(78,radW*focal/Math.max(camD,4));
-    var score=Math.max(0,d-allow)+camD*0.03;
+    var score=Math.max(0,d-allow)+camD*0.016;
     if(score<bestScore){bestScore=score;best=sel;}
   }
   window.__edItems.forEach(function(it){
     if(it._edDeleted||typeof it.x!=='number')return;
     var camD=Math.hypot(camera.position.x-it.x,
       camera.position.z-it.z);
-    if(camD>200)return;
+    if(camD>700)return;
     var s=it.s||1,k=it.__edKind;
     if(k==='ghar')
       consider(edSelForItem(it),it.x,it.y||groundH(it.x,it.z),it.z,
@@ -34862,14 +35654,22 @@ function edScreenPick(cx,cy){
     if(!g.parent||!g.visible||g.userData.__edDeleted)return;
     var camD=Math.hypot(camera.position.x-g.position.x,
       camera.position.z-g.position.z);
-    if(camD>200)return;
+    if(camD>700)return;
     var kind=g.userData.__edKindName||
       (g.userData.__ed&&g.userData.__ed.kind)||'ped';
     var s=(g.userData.__ed&&g.userData.__ed.s)||1;
-    var h={ped:8.5,railing:1.25,bench:1.15,light:5.6,
-      road:0.5,kacchi:0.5,phoolKyaari:1,ghaas:0.6}[kind]||3;
-    var rad={ped:2.7,railing:4.3,bench:1.25,light:0.9,
-      road:6.2,kacchi:6.2,phoolKyaari:1.7,ghaas:6.2}[kind]||2;
+    var h={ped:8.5,ghar:9.5,railing:1.25,bench:1.15,light:5.6,
+      road:0.5,kacchi:0.5,phoolKyaari:1,ghaas:0.6,ghaasPatch:0.9,
+      ghaasPhool:1,phoolBagicha:1.2,jhaadi:1.8,phoolJhaadi:1.8,
+      baad:1.4,gamla:1.6,patthar:1.9,talab:0.8,jhoola:3.4,
+      chhatri:3.4,lantern:3.9,tent:3.1,fawwara:3.7,gazebo:5.5,
+      dustbin:1.3,board:3.4,pagdandi:0.5,zebra:0.5,divider:1.1}[kind]||3;
+    var rad={ped:2.7,ghar:5.5,railing:4.3,bench:1.25,light:0.9,
+      road:6.2,kacchi:6.2,phoolKyaari:1.7,ghaas:6.2,ghaasPatch:2.6,
+      ghaasPhool:2.7,phoolBagicha:2.9,jhaadi:1.9,phoolJhaadi:1.9,
+      baad:3.9,gamla:0.8,patthar:1.8,talab:3.6,jhoola:2.7,
+      chhatri:2.6,lantern:1.3,tent:2.6,fawwara:2.6,gazebo:3.1,
+      dustbin:0.7,board:1.6,pagdandi:5,zebra:4.4,divider:6}[kind]||2;
     consider(edSelForGroup(g),g.position.x,g.position.y,
       g.position.z,h*s,rad*s,camD);
   });
@@ -34884,7 +35684,7 @@ function edPick(cx,cy){
   var cands=window.__edMeshes.filter(function(m){
     var e=m.userData.__ed;
     return m.parent&&m.visible&&!e.noRay&&
-      Math.hypot(camera.position.x-e.cx,camera.position.z-e.cz)<e.r+215;
+      Math.hypot(camera.position.x-e.cx,camera.position.z-e.cz)<e.r+720;
   });
   var hits=edRay.intersectObjects(cands,false);
   for(var i=0;i<hits.length;i++){
@@ -34896,7 +35696,7 @@ function edPick(cx,cy){
   var groups=window.__edGroups.filter(function(g){
     return g.parent&&g.visible&&!g.userData.__edDeleted&&
       Math.hypot(camera.position.x-g.position.x,
-        camera.position.z-g.position.z)<175;
+        camera.position.z-g.position.z)<720;
   }).sort(function(a,b){
     return Math.hypot(camera.position.x-a.position.x,
       camera.position.z-a.position.z)-
@@ -34968,6 +35768,54 @@ function edMoveValid(sel,x,z){
     return roadDist(x,z)>Math.max(sel.ref.w,sel.ref.d)/2+0.6;
   return true;
 }
+/* PAAS JAA KE EDIT (user order 28 Dec): door ki cheez tap karo to
+   character naram glide se uske paas chala jata hai, camera uski
+   ore munh kar leta hai — phir saare edit option wahi chalte hain.
+   Paas wali cheez par kuch nahi hilta. */
+var edGlideToken=0;
+function edGoNear(sel){
+  if(!sel||sel.type==='road')return false;
+  if(typeof droneOn!=='undefined'&&droneOn)return false;
+  var p=edSelPos(sel);
+  var dx=player.position.x-p[0],dz=player.position.z-p[1];
+  var dist=Math.hypot(dx,dz);
+  if(dist<48)return false;
+  var baseA=Math.atan2(dx,dz),spot=null;
+  for(var k=0;k<8&&!spot;k++){
+    var a=baseA+(k%2?1:-1)*Math.ceil(k/2)*0.7;
+    var rr=(sel.r||3)+7.5;
+    var sx=p[0]+Math.sin(a)*rr,sz=p[1]+Math.cos(a)*rr;
+    if(groundH(sx,sz)>waterLevelAt(sx,sz)+0.25)spot=[sx,sz];
+  }
+  if(!spot)spot=[p[0]+Math.sin(baseA)*((sel.r||3)+7.5),
+    p[1]+Math.cos(baseA)*((sel.r||3)+7.5)];
+  var from=[player.position.x,player.position.z],to=spot;
+  var token=++edGlideToken,t0=performance.now(),dur=950;
+  var faceA=Math.atan2(p[0]-to[0],p[1]-to[1]);
+  edSay('🚶 Door ki cheez chuni — paas le ja raha hoon, phir yahi edit karo');
+  function step(now){
+    if(token!==edGlideToken||!edOn)return;
+    var u=Math.min(1,(now-t0)/dur);
+    var e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+    var nx=from[0]+(to[0]-from[0])*e,nz=from[1]+(to[1]-from[1])*e;
+    /* raaste me unchai: zameen se upar naram arc, deewar me nahi ghusega */
+    var gy=standH(nx,nz,999);
+    player.position.set(nx,gy+0.05+Math.sin(u*Math.PI)*
+      Math.min(8,dist*0.04),nz);
+    if(typeof vy!=='undefined')vy=0;
+    if(typeof onGround!=='undefined')onGround=true;
+    facing=faceA;player.rotation.y=faceA;
+    camYaw=Math.atan2(-(p[0]-nx),-(p[1]-nz));
+    camDist=clamp((sel.r||3)*1.5,8,14);
+    if(u<1)requestAnimationFrame(step);
+    else{
+      player.position.set(to[0],standH(to[0],to[1],999)+0.05,to[1]);
+      if(edSel===sel)edSelect(sel); /* options wala sandesh wapas */
+    }
+  }
+  requestAnimationFrame(step);
+  return true;
+}
 function edTap(cx,cy){
   if(edMode==='add'){
     var gp=edGroundPoint(cx,cy);
@@ -34987,7 +35835,7 @@ function edTap(cx,cy){
     return;
   }
   var sel=edPick(cx,cy);
-  if(sel)edSelect(sel);
+  if(sel){edSelect(sel);edGoNear(sel);}
   else{
     edSelect(null);
     edSay('Paas me kuch nahi mila — cheez ke aur paas tap karo, ya khaali jagah ghaseet kar camera paas le jao');
@@ -35000,8 +35848,18 @@ function edTap(cx,cy){
    nahi, ek hi instanced draw. Ghar dobara bane to dabbe bhi taaze. */
 var edHouseProxy=null;
 function edBuildHouseProxies(){
-  if(edHouseProxy){scene.remove(edHouseProxy);
-    if(edHouseProxy.geometry)edHouseProxy.geometry.dispose();}
+  if(edHouseProxy){
+    var _oldProxy=edHouseProxy;
+    scene.remove(_oldProxy);
+    if(_oldProxy.geometry)_oldProxy.geometry.dispose();
+    if(_oldProxy.dispose)_oldProxy.dispose();
+    window.__edMeshes=window.__edMeshes.filter(function(m){
+      return m!==_oldProxy;});
+    (window.__houseSpots||[]).forEach(function(sp){
+      if(sp.__edEntries)sp.__edEntries=sp.__edEntries.filter(
+        function(en){return en.mesh!==_oldProxy;});
+    });
+  }
   var live=(window.__houseSpots||[]).filter(function(sp){
     return !sp._edDeleted;});
   if(!live.length){edHouseProxy=null;return;}
@@ -35091,21 +35949,26 @@ function edApplySaved(){
 edSave.trees.slice().forEach(function(t){edAddTree(t.x,t.z,t.kind,t);});
 /* user ki lagayi cheezein wapas lagao: ghar ek saath (ek rebuild) */
 (function(){
-  var needHouse=false;
+  /* save hue ghar/cheezein halke mesh se wapas — startup par bhi
+     poora map rebuild nahi, game turant khulega */
   edSave.props.slice().forEach(function(rec){
-    if(rec.kind==='house')needHouse=true;
-    edAddProp(rec,true,true);
+    try{edAddProp(rec,true,true);}catch(e){}
   });
-  if(needHouse&&window.__rebuildHouses)window.__rebuildHouses();
 })();
 edApplySaved();
 setTimeout(edApplySaved,3000);
 setTimeout(edApplySaved,9000);
 /* ---- kholo / band karo ---- */
 var btnEditor=document.getElementById('btnEditor');
+function edToast(msg){
+  /* toast multiplayer hisse ke andar band hai, bahar se sirf
+     window.__mpToast milta hai — bare toast() par laal error
+     aata tha (user screenshot 28 Dec) */
+  if(window.__mpToast)window.__mpToast(msg);else edSay(msg);
+}
 function edOpen(){
-  if(!started){toast('Pehle PLAY dabakar khel shuru karo');return;}
-  if(driving){toast('Pehle gaadi se utro, phir editor khulega');return;}
+  if(!started){edToast('Pehle PLAY dabakar khel shuru karo');return;}
+  if(driving){edToast('Pehle gaadi se utro, phir editor khulega');return;}
   edOn=true;
   document.body.classList.add('editor');
   btnEditor.classList.add('on');
@@ -35114,7 +35977,7 @@ function edOpen(){
   edSetMode('select');
 }
 function edClose(){
-  edOn=false;
+  edOn=false;edGlideToken++;
   if(typeof edCloseSaveSheet==='function')edCloseSaveSheet();
   document.body.classList.remove('editor');
   btnEditor.classList.remove('on');
@@ -35488,8 +36351,16 @@ edSaveSheet.addEventListener('pointerdown',function(e){
 function edLiveMoveSel(nx,nz){
   if(!edSel)return;
   var sel=edSel,p=edSelPos(sel);
-  if(sel.type==='house'){
-    /* ghar bhaari hai: ghaseette waqt sirf ghost, chhodne par asal */
+  if(sel.type==='house'&&sel.ref._group){
+    /* editor ghar halka hai: ghaseette waqt asal ghar saath chale */
+    var hsp=sel.ref;
+    if(hsp._dragOx===undefined){hsp._dragOx=hsp.x;hsp._dragOz=hsp.z;}
+    hsp.x=nx;hsp.z=nz;
+    var hfg=footprintGround(nx,nz,hsp.w+2.2,hsp.d+2.2,hsp.ry);
+    hsp.y=Math.max(groundH(nx,nz),hfg[1]-0.15)+0.04+(hsp._edLift||0);
+    edSyncHouseGroup(hsp);
+  }else if(sel.type==='house'){
+    /* map ghar bhaari hai: ghaseette waqt sirf ghost, chhodne par asal */
     edGhostShow({kind:'house',name:sel.label},nx,nz,
       sel.ref.ry||0,1,sel.ref.w,sel.ref.d,edLiftOf(sel));
   }else if(sel.type==='group'){
@@ -35585,7 +36456,7 @@ function edPtrEnd(e){
     if(edMoveValid(edSel,ptr.gp[0],ptr.gp[1]))
       edMoveSelTo(ptr.gp[0],ptr.gp[1],true);
     else{
-      if(edSel.type!=='house')edLiveMoveSel(ptr.ox,ptr.oz);
+      if(edSel.type!=='house'||edSel.ref._group){edLiveMoveSel(ptr.ox,ptr.oz);if(edSel.ref)edSel.ref._dragOx=edSel.ref._dragOz=undefined;}
       edSelect(edSel);
       edSay('Wahan nahi jayega — sadak/paani se door chhodo');
     }
@@ -35597,7 +36468,7 @@ function edPtrEnd(e){
       if(edMoveValid(edSel,ptr.gp[0],ptr.gp[1]))
         edMoveSelTo(ptr.gp[0],ptr.gp[1],true);
       else{
-        if(edSel.type!=='house')edLiveMoveSel(ptr.ox,ptr.oz);
+        if(edSel.type!=='house'||edSel.ref._group){edLiveMoveSel(ptr.ox,ptr.oz);if(edSel.ref)edSel.ref._dragOx=edSel.ref._dragOz=undefined;}
         edSelect(edSel);
         edSay('Wahan nahi jayega — sadak/paani se door chhodo');
       }
