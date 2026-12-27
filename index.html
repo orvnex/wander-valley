@@ -133,6 +133,10 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
   .edItemBtn{background:linear-gradient(165deg,rgba(255,196,96,.42),rgba(255,150,40,.18))}
   .edItemBtn.on{background:#ff8a00;border-color:#fff}
   .edFixBtn{min-height:42px;padding:6px 4px;font-size:13px}
+  #edBtnUp{background:linear-gradient(165deg,rgba(64,170,255,.55),rgba(20,90,200,.45))}
+  #edBtnDown{background:linear-gradient(165deg,rgba(170,120,255,.5),rgba(90,50,180,.45))}
+  #edLiftInfo{grid-column:1/-1;text-align:center;font-size:12.5px;font-weight:900;
+    color:#ffe9b0;padding:2px 4px}
   @media (max-height:500px){.edBtn,.edCatBtn,.edItemBtn{min-height:39px;font-size:12.5px}.edFixBtn{min-height:37px}#edStatus{font-size:12px;padding:6px 8px}}
   #edBtnRoadRail,#edBtnRoadPiece{display:none;background:rgba(31,122,140,.9)}
   #edBtnRoadRail.show,#edBtnRoadPiece.show{display:block}
@@ -686,6 +690,9 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
     <button class="edBtn edFixBtn" id="edBtnRotR">⟳ Ghumao</button>
     <button class="edBtn edFixBtn" id="edBtnBig">＋ Bada</button>
     <button class="edBtn edFixBtn" id="edBtnSmall">－ Chhota</button>
+    <button class="edBtn edFixBtn" id="edBtnUp">⬆ Upar</button>
+    <button class="edBtn edFixBtn" id="edBtnDown">⬇ Neeche</button>
+    <div id="edLiftInfo" role="status"></div>
     <button class="edBtn edFixBtn" id="edBtnReplace">🔁 Dusra ghar lagao</button>
     <button class="edBtn edFixBtn" id="edBtnRoadRail">🚧 Yahan railing lagao</button>
     <button class="edBtn edFixBtn" id="edBtnRoadPiece">🛣 Yahan road tukda lagao</button>
@@ -27949,7 +27956,13 @@ function angDiff(a,b){var d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Ma
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 
 window.addEventListener('keydown',function(e){
-  var k=e.key.toLowerCase();keys[k]=true;
+  /* Android keyboard (password/lobby type karte waqt) kuch keydown
+     bina e.key ke bhejta hai — pehle yahi laal error banner laata tha.
+     Type karte waqt game ke button bhi nahi chalenge. */
+  var _tag=e.target&&e.target.tagName;
+  if(_tag==='INPUT'||_tag==='TEXTAREA'||_tag==='SELECT'||
+     (e.target&&e.target.isContentEditable))return;
+  var k=(e.key||'').toLowerCase();if(!k)return;keys[k]=true;
   if(e.key===' '){e.preventDefault();if(!e.repeat&&!droneOn)jump();}
   if(k.indexOf('arrow')===0)e.preventDefault();
   if(k==='v'&&!e.repeat)setDrone(!droneOn);
@@ -27962,7 +27975,7 @@ window.addEventListener('keydown',function(e){
   if(lobbyOn&&k==='enter')document.getElementById('lobbyPlay').click();
   else if(!started&&!lobbyOn&&['w','a','s','d','arrowup'].indexOf(k)>=0)document.getElementById('playBtn').click();
 });
-window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
+window.addEventListener('keyup',function(e){keys[(e.key||'').toLowerCase()]=false;});
 window.addEventListener('blur',function(){keys={};});
 
 /* FLOATING joystick (user order 27 Dec: pehle jaisa, fix na rahe):
@@ -33705,7 +33718,7 @@ var edOn=false,edMode='select',edSel=null,edKind='hara',edResetArm=0;
    (ya download wali nayi file) sirf in do nishaanon ke beech ka
    hissa badalta hai — baaki code waisa ka waisa rehta hai. Isliye ye
    line aur iske nishaan kabhi haath se mat badlo. */
-/*ED_BAKED_START*/var ED_BAKED={"v":1798404640391,"edits":[{"k":"ghar|7.0|50.0|1.00#0","del":1},{"k":"ped|24.0|-2.0|0.95#0","to":[24,-2],"ry":2.4,"sc":0.734},{"k":"ped|-118.0|34.0|1.04#0","to":[-112.49,25.89]},{"k":"ped|76.0|4.0|1.05#0","del":1},{"k":"cheez|150.7|43.7|1.30#0","to":[150.75,43.74],"ry":1.113,"sc":1.468},{"k":"ped|-20.2|-89.2|1.16#0","del":1},{"k":"ped|-14.5|29.5|1.05#0","to":[-3.72,-34.07]}],"trees":[]};/*ED_BAKED_END*/
+/*ED_BAKED_START*/var ED_BAKED={"v":0,"edits":[],"trees":[]};/*ED_BAKED_END*/
 var edSave=(function(){
   var sv=loadSave().editor;
   if(!sv||typeof sv!=='object')sv={};
@@ -33745,7 +33758,7 @@ function edRecord(rec){
   if(!rec.del){
     edSave.edits.forEach(function(r){
       if(r.k!==rec.k||r.del)return;
-      ['ry','sc','w','d'].forEach(function(f){
+      ['ry','sc','w','d','yo'].forEach(function(f){
         if(rec[f]===undefined&&r[f]!==undefined)rec[f]=r[f];});
       if(!rec.to&&r.to)rec.to=r.to;
     });
@@ -33766,7 +33779,7 @@ var edSelChip=document.getElementById('edSelChip');
 var edBtnRoadRail=document.getElementById('edBtnRoadRail');
 var edBtnRoadPiece=document.getElementById('edBtnRoadPiece');
 /* drag-drop haalat: chuni cheez, uska ghumav/size, ghar-badlo */
-var edCat='ghar',edItem=null,edPlaceRot=0,edPlaceScale=1,edReplaceSel=null;
+var edCat='ghar',edItem=null,edPlaceRot=0,edPlaceScale=1,edPlaceLift=0,edReplaceSel=null;
 function edSay(msg){edStatusEl.textContent=msg;}
 function edLabel(kind){
   return {ped:'Ped',ghar:'Ghar',jhaadi:'Jhaadi / Phool',phool:'Phool',
@@ -33776,6 +33789,11 @@ function edLabel(kind){
     phoolKyaari:'Phool kyaari',ghaas:'Hatayi road (ghaas)',hara:'Hara ped',sakura:'Sakura ped',
     maple:'Maple ped'}[kind]||'Cheez';
 }
+function edLiftText(v){
+  if(!v)return 'Unchai: zameen par';
+  return 'Unchai: zameen se '+Math.abs(v).toFixed(1)+'m '+
+    (v>0?'upar ⬆':'neeche ⬇');
+}
 function edRefreshBar(){
   edBtnSelect.classList.toggle('on',edMode==='select');
   edBtnAdd.classList.toggle('on',edMode==='add');
@@ -33783,16 +33801,31 @@ function edRefreshBar(){
   edCatRow.classList.toggle('show',edMode==='add');
   edItemRow.classList.toggle('show',edMode==='add');
   edFixRow.classList.toggle('show',!!edSel||edMode==='add');
-  edFixRow.style.order=(edMode==='add')?6:4;
+  /* FLOW (user order 28 Dec): pehle cheez select, fir uske options
+     (move/bada/chhota/upar-neeche) turant upar dikhen — catalog
+     list ke neeche dabey nahi rahenge */
+  edFixRow.style.order=4;
+  edCatRow.style.order=(edMode==='add')?5:4;
+  edItemRow.style.order=(edMode==='add')?6:5;
   edBtnReplace.classList.toggle('show',
     !!(edSel&&edSel.type==='house'&&edMode!=='add'));
   var isRoad=!!(edSel&&edSel.type==='road');
   edBtnRoadRail.classList.toggle('show',isRoad);
   edBtnRoadPiece.classList.toggle('show',isRoad);
   edBtnDelete.disabled=!edSel; /* Hatao har chuni cheez par (road bhi) */
-  edBtnMove.disabled=!edSel||isRoad;
-  edSelChip.classList.toggle('show',!!edSel);
+  edBtnMove.disabled=(!edSel&&edMode!=='add')||isRoad;
+  var upBtn=document.getElementById('edBtnUp'),
+      dnBtn=document.getElementById('edBtnDown'),
+      liftInfo=document.getElementById('edLiftInfo');
+  if(upBtn)upBtn.disabled=isRoad;
+  if(dnBtn)dnBtn.disabled=isRoad;
+  if(liftInfo)liftInfo.textContent=isRoad?
+    'Road ki unchai nahi badlegi — railing/road tukda lagao':
+    edLiftText(edSel?edLiftOf(edSel):edPlaceLift);
+  edSelChip.classList.toggle('show',!!edSel||edMode==='add');
   if(edSel)edSelChip.textContent='✅ Chuna: '+edSel.label;
+  else if(edMode==='add'&&edItem)
+    edSelChip.textContent='➕ Lagana hai: '+edItem.name;
 }
 /* chuni cheez ke chaaro ore narangi gola + roshni khambha */
 var edRing=new THREE.Mesh(new THREE.RingGeometry(0.6,1,48),
@@ -33852,7 +33885,7 @@ function edSelect(sel){
   edSel=sel;
   if(sel){
     var p=edSelPos(sel);
-    var gy=(sel.type==='house'?sel.ref.y:groundH(p[0],p[1]));
+    var gy=(sel.type==='house'?sel.ref.y:groundH(p[0],p[1])+edLiftOf(sel));
     edRing.position.set(p[0],gy+0.18,p[1]);
     edRing2.position.set(p[0],gy+0.2,p[1]);
     edRing.scale.set(sel.r,sel.r,sel.r);
@@ -33868,7 +33901,7 @@ function edSelect(sel){
     edDisc.visible=edMarker.visible=true;
     edSay(sel.type==='road'?
       'Chuna: '+sel.label+' — 🗑 Hatao se ye tukda hat jayega, ya bayein se railing/road tukda lagao':
-      'Chuna: '+sel.label+' — ghaseet kar jagah badlo, ⟲ ghumao, ＋ bada karo, ya 🗑 Hatao');
+      'Chuna: '+sel.label+' — ↔ jagah badlo, ＋ bada, － chhota, ⬆⬇ upar-neeche, ⟲ ghumao, ya 🗑 Hatao');
   }else{
     edRing.visible=edRing2.visible=edBeam.visible=false;
     edDisc.visible=edMarker.visible=false;
@@ -33881,7 +33914,7 @@ function edSetMode(mode){
     'Ped ya ghar par tap karke chuno — khaali jagah ghaseeto to camera ghumega');
   else if(mode==='add')edSay(edReplaceSel?
     'Naya ghar chuno — purane ki jagah wahi lag jayega':
-    'Cheez chuno — use ghaseet kar zameen par chhodo, ya zameen par tap karo');
+    'Pehle cheez select karo — fir uske options (bada/chhota/upar-neeche) aa jayenge, phir zameen par tap karke lagao');
   else if(mode==='move')edSay('Nayi jagah par tap karo, ya ghaseet kar chhodo — '+edSel.label+' wahi chala jayega');
   edRefreshBar();
 }
@@ -33926,6 +33959,10 @@ function edUpdateItem(item,deleted){
   (item.__edEntries||[]).forEach(function(en){
     if(!en.mesh.parent&&deleted)return;
     var m=deleted?edZeroMat:en.apply(item,edDummy);
+    /* UPAR-NEECHE: asal matrix ke upar unchai jodo — har kism ki
+       instanced cheez (ped/jhaadi/patthar) aise hi uthti hai */
+    if(!deleted&&item._edLift&&item.__edKind!=='ghar')
+      m.elements[13]+=item._edLift;
     en.mesh.setMatrixAt(en.local,m);
     en.mesh.instanceMatrix.needsUpdate=true;
     if(en.mesh.computeBoundingSphere)en.mesh.computeBoundingSphere();
@@ -33943,6 +33980,7 @@ function edImpostorNear(ox,oz){
 }
 function edImpostorUpdate(en,deleted){
   var m=deleted?edZeroMat:en.apply(en.item,edDummy);
+  if(!deleted&&en.item._edLift)m.elements[13]+=en.item._edLift;
   en.mesh.setMatrixAt(en.local,m);
   en.mesh.instanceMatrix.needsUpdate=true;
 }
@@ -34014,8 +34052,8 @@ function edMoveSelTo(nx,nz,record){
     if(sp._hx===undefined){sp._hx=ox;sp._hz=oz;}
     sp.x=nx;sp.z=nz;
     var fg=footprintGround(nx,nz,sp.w+2.2,sp.d+2.2,sp.ry);
-    sp.y=Math.max(groundH(nx,nz),fg[1]-0.15)+0.04;
-    if(sp.y<waterLevelAt(nx,nz)+0.35)sp.y=waterLevelAt(nx,nz)+0.6;
+    sp.y=Math.max(groundH(nx,nz),fg[1]-0.15)+0.04+(sp._edLift||0);
+    if(sp.y<waterLevelAt(nx,nz)+0.35)sp.y=waterLevelAt(nx,nz)+0.6+(sp._edLift||0);
     edColMove(edFindBox(sp),ox,oz,nx,nz);
     if(window.__rebuildHouses)window.__rebuildHouses();
     if(sp.__edProp){
@@ -34026,7 +34064,7 @@ function edMoveSelTo(nx,nz,record){
   }else if(sel.type==='group'){
     var g=sel.ref,p=edSelPos(sel);
     edColMove(g.userData.__edCol||edFindCol(p[0],p[1],2.5),p[0],p[1],nx,nz);
-    g.position.set(nx,groundH(nx,nz)+(g.userData.__edYOff||-0.12),nz);
+    g.position.set(nx,groundH(nx,nz)+(g.userData.__edYOff||-0.12)+(g.userData.__edLift||0),nz);
     if(g.userData.__edProp){
       edSave.props.forEach(function(t){
         if(t.id===g.userData.__edProp){t.x=nx;t.z=nz;}});
@@ -34037,6 +34075,7 @@ function edMoveSelTo(nx,nz,record){
         if(t.id===g.userData.__edUser){t.x=nx;t.z=nz;_found=true;}});
       if(!_found)edSave.trees.push({id:g.userData.__edUser,x:nx,z:nz,
         s:g.userData.__edS||1.1,rot:g.userData.__edRot||0,
+        yOff:g.userData.__edLift||0,
         kind:g.userData.__edKindName||'hara'});
       edPersist();
     }else if(record!==false){
@@ -34053,6 +34092,7 @@ function edMoveSelTo(nx,nz,record){
     edUpdateItem(it,false);
     if(imp){
       imp.item.x=nx;imp.item.z=nz;imp.item.y=groundH(nx,nz);
+      imp.item._edLift=it._edLift||0;
       edImpostorUpdate(imp,false);
     }
     edColMove(it._edCol||edFindCol(ox2,oz2,2.5),ox2,oz2,nx,nz);
@@ -34071,13 +34111,15 @@ function edAddTree(x,z,kindName,saved){
   var rot=saved?saved.rot:Math.random()*6.28;
   var g=detailedTree(x,groundH(x,z),z,s,rot,false,null,force);
   if(!g||!g.children.length)return null;
+  var lift=(saved&&saved.yOff)||0;
+  if(lift)g.position.y+=lift;
   var id=(saved&&saved.id)?saved.id:('u'+Date.now().toString(36)+(edTreeSeq++));
-  g.userData.__edUser=id;
+  g.userData.__edUser=id;g.userData.__edLift=lift;
   g.userData.__edKindName=kindName;g.userData.__edS=s;g.userData.__edRot=rot;
   g.userData.__edLabel=edLabel(kindName);
   g.userData.__edCol=edFindCol(x,z,2.5);
   if(!(saved&&saved.id)){
-    edSave.trees.push({id:id,x:x,z:z,s:s,rot:rot,kind:kindName});
+    edSave.trees.push({id:id,x:x,z:z,s:s,rot:rot,yOff:lift,kind:kindName});
     edPersist();
   }
   return g;
@@ -34240,9 +34282,9 @@ function edPropCollider(kind,x,z,rot,s,gy){
 }
 function edAddHouseProp(rec,saved,skipRebuild){
   var fg=footprintGround(rec.x,rec.z,rec.w+2.2,rec.d+2.2,rec.rot);
-  var gy=Math.max(groundH(rec.x,rec.z),fg[1]-0.15)+0.04;
-  if(gy<waterLevelAt(rec.x,rec.z)+0.35)gy=waterLevelAt(rec.x,rec.z)+0.6;
-  var sp={x:rec.x,z:rec.z,ry:rec.rot,w:rec.w,d:rec.d,y:gy,
+  var gy=Math.max(groundH(rec.x,rec.z),fg[1]-0.15)+0.04+(rec.yOff||0);
+  if(gy<waterLevelAt(rec.x,rec.z)+0.35)gy=waterLevelAt(rec.x,rec.z)+0.6+(rec.yOff||0);
+  var sp={x:rec.x,z:rec.z,ry:rec.rot,w:rec.w,d:rec.d,y:gy,_edLift:rec.yOff||0,
     floors:rec.floors||2,shop:rec.type==='shop',
     hint:rec.type==='shop'?'shop':'',edType:rec.type,
     edLabel:rec.name||'Ghar',__edProp:rec.id,_hx:rec.x,_hz:rec.z};
@@ -34258,7 +34300,8 @@ function edAddProp(rec,saved,skipRebuild){
   if(rec.kind==='house')return edAddHouseProp(rec,saved,skipRebuild);
   var gy=groundH(rec.x,rec.z);
   var g=edBuildProp(rec.kind,rec);
-  g.position.set(rec.x,gy+(ED_PROP_Y[rec.kind]||0),rec.z);
+  g.position.set(rec.x,gy+(ED_PROP_Y[rec.kind]||0)+(rec.yOff||0),rec.z);
+  g.userData.__edLift=rec.yOff||0;
   g.rotation.y=rec.rot;g.scale.setScalar(rec.s||1);
   scene.add(g);
   edRegisterGroup(g,rec.x,rec.z,rec.s||1,rec.kind);
@@ -34266,7 +34309,7 @@ function edAddProp(rec,saved,skipRebuild){
   g.userData.__edKindName=rec.kind;
   g.userData.__edLabel=rec.name||edLabel(rec.kind);
   g.userData.__edYOff=ED_PROP_Y[rec.kind]||0;
-  g.userData.__edCol=edPropCollider(rec.kind,rec.x,rec.z,rec.rot,rec.s||1,gy);
+  g.userData.__edCol=edPropCollider(rec.kind,rec.x,rec.z,rec.rot,rec.s||1,gy+(rec.yOff||0));
   if(!saved){edSave.props.push(rec);edPersist();}
   return {type:'group',ref:g,label:g.userData.__edLabel,
     r:(ED_PROP_R[rec.kind]||2)*(rec.s||1)};
@@ -34305,17 +34348,19 @@ function edReplaceHouseWith(item,x,z,rot){
     edSave.edits.push({k:sp.__edKey,del:1});
   }
   var rec={id:edNewId(),kind:'house',type:item.type,name:item.name,
-    x:nx,z:nz,rot:nrot,s:1,w:sp.w,d:sp.d,floors:item.floors};
+    x:nx,z:nz,rot:nrot,s:1,w:sp.w,d:sp.d,floors:item.floors,
+    yOff:sp._edLift||0};
   edReplaceSel=null;
   var sel=edAddHouseProp(rec,false,false);
   edMode='select';edSelect(sel);
   edSay('🔁 Naya '+item.name+' lag gaya purane ki jagah — ghaseeto, ghumao ya ✖ Band dabao');
   return true;
 }
-function edPlaceItemAt(item,x,z,rot,scale){
+function edPlaceItemAt(item,x,z,rot,scale,lift){
   if(!item)return false;
   rot=(rot===undefined?edPlaceRot:rot);
   scale=(scale===undefined?edPlaceScale:scale);
+  lift=(lift===undefined?edPlaceLift:lift);
   if(edReplaceSel&&item.kind==='house')
     return edReplaceHouseWith(item,x,z,rot);
   if(!edItemValid(item,x,z)){
@@ -34323,19 +34368,20 @@ function edPlaceItemAt(item,x,z,rot,scale){
   }
   var sel=null;
   if(item.kind==='tree'){
-    var g=edAddTree(x,z,item.type,{s:1.15*scale,rot:rot});
+    var g=edAddTree(x,z,item.type,{s:1.15*scale,rot:rot,yOff:lift});
     if(!g){edSay('Yahan ped nahi laga — dusri jagah try karo');return false;}
     sel={type:'group',ref:g,label:item.name,r:3.1*scale};
   }else if(item.kind==='house'){
     sel=edAddProp({id:edNewId(),kind:'house',type:item.type,name:item.name,
       x:x,z:z,rot:rot,s:1,w:item.w*scale,d:item.d*scale,
-      floors:item.floors},false,false);
+      floors:item.floors,yOff:lift},false,false);
   }else{
     sel=edAddProp({id:edNewId(),kind:item.kind,name:item.name,
-      x:x,z:z,rot:rot,s:scale},false,false);
+      x:x,z:z,rot:rot,s:scale,yOff:lift},false,false);
   }
+  edPlaceLift=0; /* agli cheez zameen se shuru hogi */
   edMode='add';edSelect(sel);edRefreshBar();
-  edSay('✅ '+item.name+' lag gaya, save ho gaya — ghaseet kar jagah badlo, ⟲ ghumao, ya aur lagao');
+  edSay('✅ '+item.name+' lag gaya, save ho gaya — ab iske options: ↔ jagah badlo, ＋ bada, － chhota, ⬆⬇ upar-neeche, 🗑 hatao. Ya zameen par tap karke aur lagao');
   return true;
 }
 /* ---- ghost preview: ghaseette waqt hari/laal parchaai ---- */
@@ -34367,9 +34413,9 @@ function edMakeGhost(item,w,d){
   edGhost=g;edGhostKey=key;
   return g;
 }
-function edGhostShow(item,x,z,rot,scale,w,d){
+function edGhostShow(item,x,z,rot,scale,w,d,lift){
   var g=edMakeGhost(item,w,d);
-  g.position.set(x,groundH(x,z)+0.06,z);
+  g.position.set(x,groundH(x,z)+0.06+(lift||0),z);
   g.rotation.y=rot;g.scale.setScalar(scale||1);
   var vi=(w||d)?{kind:item.kind,w:w||item.w,d:d||item.d}:item;
   edGhostMat.color.setHex(edItemValid(vi,x,z)?0x39d353:0xe5484d);
@@ -34384,29 +34430,37 @@ function edRecordSelTransform(sel){
     if(sp.__edProp){
       edSave.props.forEach(function(t){
         if(t.id===sp.__edProp){t.x=sp.x;t.z=sp.z;t.rot=sp.ry;
-          t.w=sp.w;t.d=sp.d;}});
+          t.w=sp.w;t.d=sp.d;t.yOff=sp._edLift||0;}});
       edPersist();
-    }else edRecord({k:sp.__edKey,to:[sp.x,sp.z],ry:sp.ry,w:sp.w,d:sp.d});
+    }else edRecord({k:sp.__edKey,to:[sp.x,sp.z],ry:sp.ry,w:sp.w,d:sp.d,
+      yo:sp._edLift||0});
   }else if(sel.type==='group'){
     var g=sel.ref;
     if(g.userData.__edProp){
       edSave.props.forEach(function(t){
         if(t.id===g.userData.__edProp){t.x=p[0];t.z=p[1];
-          t.rot=g.rotation.y;t.s=g.scale.x;}});
+          t.rot=g.rotation.y;t.s=g.scale.x;
+          t.yOff=g.userData.__edLift||0;}});
       edPersist();
     }else if(g.userData.__edUser){
+      var _tf=false;
       edSave.trees.forEach(function(t){
-        if(t.id===g.userData.__edUser){t.x=p[0];t.z=p[1];
-          t.rot=g.rotation.y;
+        if(t.id===g.userData.__edUser){_tf=true;t.x=p[0];t.z=p[1];
+          t.rot=g.rotation.y;t.yOff=g.userData.__edLift||0;
           t.s=(g.userData.__edS||1.1)*(g.userData.__edScaleF||1);}});
+      if(!_tf)edSave.trees.push({id:g.userData.__edUser,x:p[0],z:p[1],
+        s:(g.userData.__edS||1.1)*(g.userData.__edScaleF||1),
+        rot:g.rotation.y,yOff:g.userData.__edLift||0,
+        kind:g.userData.__edKindName||'hara'});
       edPersist();
     }else if(g.userData.__ed){
       edRecord({k:g.userData.__ed.key,to:p,ry:g.rotation.y,
-        sc:g.userData.__edScaleF||1});
+        sc:g.userData.__edScaleF||1,yo:g.userData.__edLift||0});
     }
   }else{
     var it=sel.ref;
-    edRecord({k:it.__edKey,to:[it.x,it.z],ry:it.rot||0,sc:it.s||1});
+    edRecord({k:it.__edKey,to:[it.x,it.z],ry:it.rot||0,sc:it.s||1,
+      yo:it._edLift||0});
   }
 }
 function edTransformSel(dRot,f){
@@ -34420,7 +34474,7 @@ function edTransformSel(dRot,f){
     sp.ry=(sp.ry||0)+dRot;
     sp.w=clamp(sp.w*f,4.5,24);sp.d=clamp(sp.d*f,4,22);
     var fg=footprintGround(sp.x,sp.z,sp.w+2.2,sp.d+2.2,sp.ry);
-    sp.y=Math.max(groundH(sp.x,sp.z),fg[1]-0.15)+0.04;
+    sp.y=Math.max(groundH(sp.x,sp.z),fg[1]-0.15)+0.04+(sp._edLift||0);
     var col=edFindBox(sp);
     if(col){col.hw=sp.w/2-0.25;col.hd=sp.d/2-0.25;col.ry=sp.ry;
       col.cos=Math.cos(sp.ry);col.sin=Math.sin(sp.ry);
@@ -34459,8 +34513,67 @@ function edTransformSel(dRot,f){
   edSelect(sel);
   edSay(sel.label+(dRot?' ghum gaya':' ka size badal gaya')+' — save ho gaya');
 }
+/* ===== UPAR-NEECHE (user order 28 Dec: "ghar/kisi bhi cheez ko
+   zameen ke upar-neeche lagane ka option"): chuni cheez ya lagane
+   wali nayi cheez ⬆⬇ se 0.5m ke kadam me uthti/dhasti hai,
+   unchai save hoti hai (phone + Code-me-save dono me) ===== */
+function edLiftOf(sel){
+  if(!sel||sel.type==='road')return 0;
+  if(sel.type==='house')return sel.ref._edLift||0;
+  if(sel.type==='group')return sel.ref.userData.__edLift||0;
+  return sel.ref._edLift||0;
+}
+function edColLift(col,d){
+  if(!col||!d)return;
+  if(col.h>-9000)col.h+=d;
+  if(col.base!==undefined)col.base+=d;
+  colGrid=null;
+}
+function edApplyLift(sel,val){
+  val=clamp(Math.round(val*2)/2,-2.5,15);
+  var d=val-edLiftOf(sel);
+  if(!d)return val;
+  if(sel.type==='house'){
+    var sp=sel.ref;sp._edLift=val;sp.y+=d;
+    edColLift(edFindBox(sp),d);
+    if(window.__rebuildHouses)window.__rebuildHouses();
+  }else if(sel.type==='group'){
+    var g=sel.ref,p=edSelPos(sel);
+    g.userData.__edLift=val;g.position.y+=d;
+    edColLift(g.userData.__edCol||edFindCol(p[0],p[1],2.5),d);
+  }else if(sel.type==='item'){
+    var it=sel.ref;it._edLift=val;
+    edUpdateItem(it,false);
+    var imp=edImpostorNear(it.x,it.z);
+    if(imp){imp.item._edLift=val;edImpostorUpdate(imp,false);}
+    edColLift(it._edCol||edFindCol(it.x,it.z,2.5),d);
+  }
+  return val;
+}
+function edLiftStep(d){
+  if(edSel&&edSel.type==='road'){
+    edSay('Road ki unchai nahi badlegi — railing ya road tukda lagao');
+    return;
+  }
+  if(edSel){
+    var v=edApplyLift(edSel,edLiftOf(edSel)+d);
+    edRecordSelTransform(edSel);
+    edSelect(edSel);
+    edSay(edSel.label+' — '+edLiftText(v).toLowerCase()+
+      ', save ho gaya. ⬆⬇ aur dabao ya ↔ jagah badlo');
+  }else if(edMode==='add'&&edItem){
+    edPlaceLift=clamp(Math.round((edPlaceLift+d)*2)/2,-2.5,15);
+    if(edGhost&&edGhost.visible)
+      edGhostShow(edItem,edGhost.position.x,edGhost.position.z,
+        edPlaceRot,edPlaceScale,undefined,undefined,edPlaceLift);
+    edRefreshBar();
+    edSay(edItem.name+' — '+edLiftText(edPlaceLift).toLowerCase()+
+      ' lagega. Ab zameen par tap/drag karke lagao');
+  }
+}
 /* save hue ghumav/size ko wapas lagao */
 function edApplyRecTransform(sel,rec){
+  if(rec.yo!==undefined)edApplyLift(sel,rec.yo);
   if(sel.type==='house'){
     var sp=sel.ref;
     if(rec.ry!==undefined)sp.ry=rec.ry;
@@ -34490,7 +34603,7 @@ function edApplyRecTransform(sel,rec){
 /* ---- catalog list banao: tap = chuno, ghaseeto = drag-drop ---- */
 var edSuppressClickUntil=0;
 function edChooseItem(item){
-  edItem=item;
+  edItem=item;edPlaceLift=0;
   if(edReplaceSel&&item.kind==='house'){
     edGhostHide();edReplaceHouseWith(item);return;
   }
@@ -34498,8 +34611,12 @@ function edChooseItem(item){
   edSetMode('add');
   edBuildCatalog();
   var gp=edGroundPoint(window.innerWidth/2,window.innerHeight*0.4);
-  if(gp)edGhostShow(item,gp[0],gp[1],edPlaceRot,edPlaceScale);
-  edSay(item.name+' chuna — use ghaseet kar zameen par chhodo, ya zameen par tap karo. ⟲ se ghumao');
+  if(gp)edGhostShow(item,gp[0],gp[1],edPlaceRot,edPlaceScale,
+    undefined,undefined,edPlaceLift);
+  edRefreshBar();
+  /* options wali patti aankh ke saamne lao */
+  try{edFixRow.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
+  edSay('✅ '+item.name+' select ho gaya — ab uske options upar hain: ↔ jagah (zameen par tap/drag), ＋ bada, － chhota, ⬆⬇ upar-neeche, ⟲ ghumao. Set karke zameen par tap karo, wahi lag jayega');
 }
 function edBuildCatalog(){
   edCatRow.innerHTML='';edItemRow.innerHTML='';
@@ -34537,7 +34654,8 @@ function edBuildCatalog(){
       edItem=item;
       var gp=edGroundPoint(e.clientX,e.clientY);
       drag.gp=gp;
-      if(gp)edGhostShow(item,gp[0],gp[1],edPlaceRot,edPlaceScale);
+      if(gp)edGhostShow(item,gp[0],gp[1],edPlaceRot,edPlaceScale,
+        undefined,undefined,edPlaceLift);
       else edGhostHide();
     });
     function endDrag(e){
@@ -34552,7 +34670,7 @@ function edBuildCatalog(){
           edReplaceHouseWith(item,gp[0],gp[1],edPlaceRot);
         else{
           edSelect(null);edSetMode('add');edBuildCatalog();
-          edPlaceItemAt(item,gp[0],gp[1],edPlaceRot,edPlaceScale);
+          edPlaceItemAt(item,gp[0],gp[1],edPlaceRot,edPlaceScale,edPlaceLift);
         }
       }else edSay('Zameen par chhodo — wahi '+item.name+' lagega');
     }
@@ -34589,6 +34707,10 @@ document.getElementById('edBtnSmall').addEventListener('click',function(){
     if(edGhost&&edGhost.visible)edGhost.scale.setScalar(edPlaceScale);
     edSay('Size chhota — ab lagao');}
 });
+document.getElementById('edBtnUp').addEventListener('click',function(){
+  edLiftStep(0.5);});
+document.getElementById('edBtnDown').addEventListener('click',function(){
+  edLiftStep(-0.5);});
 edBtnReplace.addEventListener('click',function(){
   if(!edSel||edSel.type!=='house')return;
   edReplaceSel=edSel;edCat='ghar';
@@ -34609,7 +34731,7 @@ function edRoadPlace(kind){
     x:x,z:z,rot:rot,s:1},false,false);
   edMode='select';edSelect(sel);
   edSay('✅ '+(kind==='railing'?'Railing':'Road tukda')+
-    ' lag gaya, save ho gaya — ghaseet kar jagah badlo ya 🗑 Hatao');
+    ' lag gaya, save ho gaya — ↔ jagah badlo, ＋ bada, ⬆⬇ upar-neeche, ya 🗑 Hatao');
 }
 edBtnRoadRail.addEventListener('click',function(){edRoadPlace('railing');});
 edBtnRoadPiece.addEventListener('click',function(){edRoadPlace('road');});
@@ -34708,15 +34830,15 @@ function edScreenPick(cx,cy){
         9.5,Math.max(it.w||8,it.d||8)/2,camD);
     else if(k==='ped')
       consider(edSelForItem(it),it.x,
-        (typeof it.y==='number'?it.y:groundH(it.x,it.z)),it.z,
+        (typeof it.y==='number'?it.y:groundH(it.x,it.z))+(it._edLift||0),it.z,
         8.5*s,2.7*s,camD);
     else if(k==='jhaadi'||k==='phool')
       consider(edSelForItem(it),it.x,
-        (typeof it.y==='number'?it.y:groundH(it.x,it.z)),it.z,
+        (typeof it.y==='number'?it.y:groundH(it.x,it.z))+(it._edLift||0),it.z,
         1.7*s,1.7*s,camD);
     else
       consider(edSelForItem(it),it.x,
-        (typeof it.y==='number'?it.y:groundH(it.x,it.z)),it.z,
+        (typeof it.y==='number'?it.y:groundH(it.x,it.z))+(it._edLift||0),it.z,
         2.2*s,1.5*s,camD);
   });
   window.__edGroups.forEach(function(g){
@@ -34834,7 +34956,7 @@ function edTap(cx,cy){
     var gp=edGroundPoint(cx,cy);
     if(!gp){edSay('Zameen nahi mili — neeche zameen par tap karo');return;}
     edGhostHide();
-    edPlaceItemAt(edItem,gp[0],gp[1],edPlaceRot,edPlaceScale);
+    edPlaceItemAt(edItem,gp[0],gp[1],edPlaceRot,edPlaceScale,edPlaceLift);
     return;
   }
   if(edMode==='move'&&edSel){
@@ -34915,7 +35037,7 @@ function edApplySaved(){
   edSave.edits.forEach(function(rec){
     var sig=rec.k+'|'+(rec.del?'del':
       (rec.to?rec.to.join(','):'')+'|'+(rec.ry||'')+'|'+
-      (rec.sc||'')+'|'+(rec.w||'')+'|'+(rec.d||''));
+      (rec.sc||'')+'|'+(rec.w||'')+'|'+(rec.d||'')+'|'+(rec.yo||''));
     if(edApplied[sig])return;
     var sel=map[rec.k];
     if(!sel)return; /* cheez abhi load nahi hui, baad me phir */
@@ -34932,7 +35054,7 @@ function edApplySaved(){
         if(rec.to){sp.x=rec.to[0];sp.z=rec.to[1];}
         edApplyRecTransform(sel,rec);
         var fg=footprintGround(sp.x,sp.z,sp.w+2.2,sp.d+2.2,sp.ry);
-        sp.y=Math.max(groundH(sp.x,sp.z),fg[1]-0.15)+0.04;
+        sp.y=Math.max(groundH(sp.x,sp.z),fg[1]-0.15)+0.04+(sp._edLift||0);
         edColMove(edFindBox(sp),ox,oz,sp.x,sp.z);
       }
       houseDirty=true;
@@ -34992,7 +35114,14 @@ edBtnAdd.addEventListener('click',function(){
   edBuildCatalog();edSetMode('add');});
 edBtnDelete.addEventListener('click',function(){edDeleteSel(true);});
 edBtnMove.addEventListener('click',function(){
-  if(edSel)edSetMode('move');
+  if(edSel&&edSel.type!=='road')edSetMode('move');
+  else if(edMode==='add'&&edItem){
+    var gp=edGroundPoint(window.innerWidth/2,window.innerHeight*0.4);
+    if(gp)edGhostShow(edItem,gp[0],gp[1],edPlaceRot,edPlaceScale,
+      undefined,undefined,edPlaceLift);
+    edSay('↔ Jagah: zameen par jahan tap/drag karoge, '+
+      edItem.name+' wahi lagega');
+  }
 });
 document.getElementById('edBtnClose').addEventListener('click',edClose);
 document.getElementById('edBtnReset').addEventListener('click',function(){
@@ -35042,6 +35171,7 @@ function edMergedBaked(){
       if(r.sc!==undefined)c.sc=edRound(+r.sc,3);
       if(r.w!==undefined)c.w=edRound(+r.w,2);
       if(r.d!==undefined)c.d=edRound(+r.d,2);
+      if(r.yo)c.yo=edRound(+r.yo,2);
     }
     else return;
     if(byK[c.k]!==undefined)edits[byK[c.k]]=c;
@@ -35053,6 +35183,7 @@ function edMergedBaked(){
     var c={id:String(t.id),x:edRound(+t.x,2),z:edRound(+t.z,2),
       s:edRound(+t.s||1.1,3),rot:edRound(+t.rot||0,3),
       kind:['hara','sakura','maple'].indexOf(t.kind)>=0?t.kind:'hara'};
+    if(t.yOff)c.yOff=edRound(+t.yOff,2);
     if(byId[c.id]!==undefined)trees[byId[c.id]]=c;
     else{byId[c.id]=trees.length;trees.push(c);}
   });
@@ -35073,6 +35204,7 @@ function edMergedBaked(){
       c.w=edRound(+t.w||8.5,2);c.d=edRound(+t.d||7.5,2);
       c.floors=Math.max(1,Math.min(3,+t.floors||2));
     }
+    if(t.yOff)c.yOff=edRound(+t.yOff,2);
     if(byP[c.id]!==undefined)props[byP[c.id]]=c;
     else{byP[c.id]=props.length;props.push(c);}
   });
@@ -35285,11 +35417,11 @@ function edLiveMoveSel(nx,nz){
   if(sel.type==='house'){
     /* ghar bhaari hai: ghaseette waqt sirf ghost, chhodne par asal */
     edGhostShow({kind:'house',name:sel.label},nx,nz,
-      sel.ref.ry||0,1,sel.ref.w,sel.ref.d);
+      sel.ref.ry||0,1,sel.ref.w,sel.ref.d,edLiftOf(sel));
   }else if(sel.type==='group'){
     var g=sel.ref;
     edColMove(g.userData.__edCol||edFindCol(p[0],p[1],2.5),p[0],p[1],nx,nz);
-    g.position.set(nx,groundH(nx,nz)+(g.userData.__edYOff||-0.12),nz);
+    g.position.set(nx,groundH(nx,nz)+(g.userData.__edYOff||-0.12)+(g.userData.__edLift||0),nz);
   }else{
     var it=sel.ref,ox=it.x,oz=it.z;
     var imp=edImpostorNear(ox,oz);
@@ -35300,10 +35432,11 @@ function edLiveMoveSel(nx,nz){
     if(it.h!==undefined)it.h=groundH(nx,nz);
     edUpdateItem(it,false);
     if(imp){imp.item.x=nx;imp.item.z=nz;imp.item.y=groundH(nx,nz);
+      imp.item._edLift=it._edLift||0;
       edImpostorUpdate(imp,false);}
     edColMove(it._edCol||edFindCol(ox,oz,2.5),ox,oz,nx,nz);
   }
-  var gy=groundH(nx,nz);
+  var gy=groundH(nx,nz)+edLiftOf(edSel);
   edRing.position.set(nx,gy+0.18,nz);
   edRing2.position.set(nx,gy+0.2,nz);
   edDisc.position.set(nx,gy+0.16,nz);
@@ -35347,10 +35480,11 @@ edLayer.addEventListener('pointermove',function(e){
       edPtr.gp=gp2;
       if(gp2){
         if(edMode==='add')
-          edGhostShow(edItem,gp2[0],gp2[1],edPlaceRot,edPlaceScale);
+          edGhostShow(edItem,gp2[0],gp2[1],edPlaceRot,edPlaceScale,
+          undefined,undefined,edPlaceLift);
         else if(edSel&&edSel.type==='house')
           edGhostShow({kind:'house',name:edSel.label},gp2[0],gp2[1],
-            edSel.ref.ry||0,1,edSel.ref.w,edSel.ref.d);
+            edSel.ref.ry||0,1,edSel.ref.w,edSel.ref.d,edLiftOf(edSel));
         else if(edSel)edLiveMoveSel(gp2[0],gp2[1]);
       }else edGhostHide();
     }else{
@@ -35405,7 +35539,7 @@ window.addEventListener('keydown',function(e){
   /* password likhte waqt akshar mat roko */
   var tag=e.target&&e.target.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA')return;
-  var k=e.key.toLowerCase();
+  var k=(e.key||'').toLowerCase();
   if(k==='escape'){
     if(edSaveSheet.classList.contains('show'))edCloseSaveSheet();
     else edClose();
@@ -35428,10 +35562,12 @@ window.__editor={
   chooseItem:function(cat,idx){edCat=cat;edBuildCatalog();
     edChooseItem(ED_ITEMS[cat][idx]);},
   placeAt:function(x,z){return edPlaceItemAt(edItem,x,z,
-    edPlaceRot,edPlaceScale);},
+    edPlaceRot,edPlaceScale,edPlaceLift);},
   placeItem:function(item,x,z,rot,scale){
     return edPlaceItemAt(item,x,z,rot||0,scale||1);},
   transform:function(dRot,f){edTransformSel(dRot||0,f||1);},
+  lift:function(d){edLiftStep(d||0.5);},
+  liftOf:function(){return edSel?edLiftOf(edSel):edPlaceLift;},
   replaceWith:function(type){
     if(!edSel||edSel.type!=='house')return false;
     edReplaceSel=edSel;
