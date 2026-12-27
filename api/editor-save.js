@@ -1,5 +1,9 @@
 // Wander Valley editor -> GitHub save server.
-// POST {password, baked:{v,edits,trees}}
+// POST {password, baked:{v,edits,trees,props,treeDel,propDel,resetV?}}
+// Save hamesha GitHub wale purane baked se MERGE hota hai (props
+// samet) — kisi bhi browser se save karo, purana save gayab nahi
+// hoga. Sirf "Sab wapas" wala save (resetV purane v ke barabar)
+// purana hatata hai.
 // Password env EDITOR_PASSWORD se jaancha jata hai, GitHub token env
 // GITHUB_TOKEN se aata hai. Dono code me nahi likhe hain.
 const crypto = require('crypto');
@@ -33,12 +37,63 @@ function validateBaked(baked) {
   if (!baked || typeof baked !== 'object' || Array.isArray(baked)) return null;
   if (typeof baked.v !== 'number' || !Number.isFinite(baked.v)) return null;
   if (!Array.isArray(baked.edits) || !Array.isArray(baked.trees)) return null;
-  if (baked.edits.length > 5000 || baked.trees.length > 5000) return null;
-  const clean = { v: baked.v, edits: baked.edits, trees: baked.trees };
-  const json = JSON.stringify(clean);
-  if (Buffer.byteLength(json, 'utf8') > MAX_BAKED_BYTES) return null;
-  // JSON script tag tod na sake
-  return json.replace(/</g, '\\u003c');
+  const props = baked.props === undefined ? [] : baked.props;
+  const treeDel = baked.treeDel === undefined ? [] : baked.treeDel;
+  const propDel = baked.propDel === undefined ? [] : baked.propDel;
+  if (!Array.isArray(props) || !Array.isArray(treeDel) ||
+      !Array.isArray(propDel)) return null;
+  if (baked.edits.length > 5000 || baked.trees.length > 5000 ||
+      props.length > 5000 || treeDel.length > 5000 ||
+      propDel.length > 5000) return null;
+  // props (lagaye ghar/road/railing/bench/light) bhi save honge —
+  // pehle ye yahin ruk jate the, isliye naya ghar code me nahi gaya
+  const clean = {
+    v: baked.v,
+    edits: baked.edits,
+    trees: baked.trees,
+    props,
+    treeDel: treeDel.filter((id) => typeof id === 'string'),
+    propDel: propDel.filter((id) => typeof id === 'string'),
+  };
+  if (typeof baked.resetV === 'number' && Number.isFinite(baked.resetV)) {
+    clean.resetV = baked.resetV;
+  }
+  if (Buffer.byteLength(JSON.stringify(clean), 'utf8') > MAX_BAKED_BYTES) {
+    return null;
+  }
+  return clean;
+}
+
+// do baked jodo: purana pehle, naya upar (naya jeetega); hataye hue
+// ped/cheezein dono taraf se hatenge
+function bakedUnion(older, newer) {
+  older = older || {};
+  newer = newer || {};
+  const treeDel = {};
+  const propDel = {};
+  (older.treeDel || []).concat(newer.treeDel || [])
+    .forEach((id) => { treeDel[id] = 1; });
+  (older.propDel || []).concat(newer.propDel || [])
+    .forEach((id) => { propDel[id] = 1; });
+  function unionBy(listA, listB, key, del) {
+    const by = {};
+    const out = [];
+    (listA || []).concat(listB || []).forEach((r) => {
+      if (!r || !r[key]) return;
+      if (del && del[r[key]]) return;
+      if (by[r[key]] !== undefined) out[by[r[key]]] = r;
+      else { by[r[key]] = out.length; out.push(r); }
+    });
+    return out;
+  }
+  return {
+    v: Math.max(+older.v || 0, +newer.v || 0, Date.now()),
+    edits: unionBy(older.edits, newer.edits, 'k', null),
+    trees: unionBy(older.trees, newer.trees, 'id', treeDel),
+    props: unionBy(older.props, newer.props, 'id', propDel),
+    treeDel: Object.keys(treeDel),
+    propDel: Object.keys(propDel),
+  };
 }
 
 async function gh(path, token, options) {
@@ -85,8 +140,8 @@ module.exports = async (req, res) => {
     return send(res, 401, { ok: false, error: 'Galat password.' });
   }
 
-  const bakedJson = validateBaked(body.baked);
-  if (!bakedJson) {
+  const incoming = validateBaked(body.baked);
+  if (!incoming) {
     return send(res, 400, { ok: false, error: 'Badlaav ka data sahi nahi hai ya bahut bada hai.' });
   }
 
@@ -117,7 +172,30 @@ module.exports = async (req, res) => {
       return send(res, 500, { ok: false, error: 'Game file me badlaav wali jagah nahi mili.' });
     }
 
-    const newLine = START + 'var ED_BAKED=' + bakedJson + ';' + END;
+    // GitHub file me pehle se save baked padho aur merge karo, taaki
+    // purana save kabhi overwrite se gayab na ho. "Sab wapas" wala
+    // save (resetV usi purane v ke barabar) hi purana hatayega.
+    let existing = null;
+    try {
+      existing = JSON.parse(
+        html.slice(startIdx + START.length, endIdx)
+          .replace(/^var ED_BAKED=/, '').replace(/;$/, '')
+      );
+    } catch (e) { /* purana baked nahi mila — sirf naya likho */ }
+    let finalBaked;
+    if (existing && !(incoming.resetV && existing.v === incoming.resetV)) {
+      finalBaked = bakedUnion(existing, incoming);
+    } else {
+      finalBaked = { ...incoming };
+      delete finalBaked.resetV;
+    }
+    const bakedJson = JSON.stringify(finalBaked);
+    if (Buffer.byteLength(bakedJson, 'utf8') > MAX_BAKED_BYTES) {
+      return send(res, 400, { ok: false, error: 'Badlaav ka data bahut bada hai.' });
+    }
+    // JSON script tag tod na sake
+    const safeJson = bakedJson.replace(/</g, '\\u003c');
+    const newLine = START + 'var ED_BAKED=' + safeJson + ';' + END;
     const updated = html.slice(0, startIdx) + newLine + html.slice(endIdx + END.length);
 
     const put = await gh('/repos/' + REPO + '/contents/' + FILE, token, {

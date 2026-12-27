@@ -6768,6 +6768,11 @@ ROUTES.forEach(function(route){
 var junctionCenters=[];
 (function findJunctions(){
   function addJ(x,z,r,type,cross,dead,h){
+    /* SPAWN GOL ROAD HATAO (user order 28 Dec): cabin/spawn (0,7) ke
+       16m andar koi gol junction/apron nahi banega — gol chowk bhi
+       gaya, road ke gol tukde bhi nahi bachege; sadkein seedhi apne
+       sire tak aakar ghaas par saaf khatm hongi */
+    if(Math.hypot(x,z-7)<16)return;
     for(var i=0;i<junctionCenters.length;i++){
       var j=junctionCenters[i];
       /* unchai alag hai to alag jod: flyover ke neeche wali sadak ka
@@ -6864,7 +6869,8 @@ var junctionCenters=[];
     addJ(A.a[0]+d1x*t,A.a[1]+d1z*t,Math.max(A.w,B.w)+2.2, /* chauraha gol bhi road+2m */
       (A.t==='a'||B.t==='a')?'a':'d',true,false,(ha+hb)/2);
   }
-  addJ(0,7,14,'a',true);addJ(-540,28,22,'a',true);addJ(-544,122,16,'a',true);
+  /* spawn wala gol chowk (0,7) hata diya — user order 28 Dec */
+  addJ(-540,28,22,'a',true);addJ(-544,122,16,'a',true);
   addJ(880,958,13,'a');addJ(1245,915,13,'d');
 })();
 var junctionGrid={};
@@ -7364,7 +7370,7 @@ function resampleRoute(pts,step){
   /* chauraha apron: gol juda hua hissa, koi gap/kinara nahi */
   junctionCenters.forEach(function(j){
     if(citySeg(j.x,j.z)||inGorgeCanyon(j.x,j.z))return;
-    if(Math.hypot(j.x,j.z-7)<15)return;                 /* Cabin Chowk apna disc */
+    if(Math.hypot(j.x,j.z-7)<15)return;                 /* spawn par gol apron tukda nahi */
     if(Math.hypot(j.x+540,j.z-28)<23)return;            /* College gate gol chowk */
     if(Math.hypot(j.x+544,j.z-122)<16)return;
     var g0=groundH(j.x,j.z);
@@ -7840,28 +7846,10 @@ makeSign(-120,80,-0.7,'PURANA NAGAR');
 makeSign(-256,-8,1.57,'NAGAR / PURANA');
 makeSign(268,72,-1.57,'RANG NAGAR');
 
-/* cabin ke saamne GOL CHOWK: saari sadkein yahin judti hain */
-(function cabinChowk(){
-  var disc=new THREE.Mesh(new THREE.CircleGeometry(11.5,36),
-    texMat(0xffffff,TEX.asphalt,0.92));
-  disc.rotation.x=-Math.PI/2;disc.position.set(0,0.07,7);
-  disc.receiveShadow=true;scene.add(disc);
-  var ring=new THREE.Mesh(new THREE.RingGeometry(10.05,10.4,36),
-    new THREE.MeshBasicMaterial({color:0xf5f2e8}));
-  ring.rotation.x=-Math.PI/2;ring.position.set(0,0.1,7);scene.add(ring);
-  var isle=new THREE.Mesh(new THREE.CircleGeometry(2.6,24),
-    new THREE.MeshStandardMaterial({color:0x57a85a,roughness:1}));
-  isle.rotation.x=-Math.PI/2;isle.position.set(0,0.12,7);scene.add(isle);
-  var ring2=new THREE.Mesh(new THREE.RingGeometry(2.85,3.15,28),
-    new THREE.MeshBasicMaterial({color:0xf5f2e8}));
-  ring2.rotation.x=-Math.PI/2;ring2.position.set(0,0.1,7);scene.add(ring2);
-  /* beech ke gole par chhota ped + phool, lamp khambha nahi */
-  /* jeep ki pakki parking jagah chowk ke kinare */
-  var pad=new THREE.Mesh(new THREE.CircleGeometry(4.3,24),
-    texMat(0xffffff,TEX.asphalt,0.95));
-  pad.rotation.x=-Math.PI/2;pad.position.set(16,0.06,24);
-  pad.receiveShadow=true;scene.add(pad);
-})();
+/* SPAWN GOL ROAD HATA DI (user order 28 Dec): cabin ke saamne wala
+   gol chowk disc, safed ring, beech ka gola aur jeep wala gol pad —
+   sab hataye. Spawn par ab ghaas hai, sadkein seedhi sire tak aati
+   hain, road ka koi gol tukda nahi bacha. */
 /* nadi par chhote lakdi pul (ford): sadak paani me nahi utarti */
 (function riverFords(){
   var b=new Batch();
@@ -23937,7 +23925,11 @@ dynamicColliders.push(jeepCollider); /* jeep se bhi koi paar nahi hoga (overlay 
   jeep.add(window.__headCone);
   window.__jeepBack=true;
 })();
-jeep.position.set(16,0,24); /* right in front of spawn, impossible to miss */
+/* spawn par bhi pahiye zameen par sahi (user order 28 Dec): chalte
+   waqt jeep satah se +0.09 par baithti hai, spawn par unchai 0 thi
+   isliye pahiye zameen me dabe dikhte the — ab spawn unchai bhi
+   wahi hai jo chalne par hoti hai */
+jeep.position.set(16,standH(16,24,999)+0.09,24); /* right in front of spawn, impossible to miss */
 
 /* character + jeep ke neeche contact shadow: zameen se chipke lagein */
 function makeBlob(r,op){
@@ -33718,7 +33710,7 @@ var edOn=false,edMode='select',edSel=null,edKind='hara',edResetArm=0;
    (ya download wali nayi file) sirf in do nishaanon ke beech ka
    hissa badalta hai — baaki code waisa ka waisa rehta hai. Isliye ye
    line aur iske nishaan kabhi haath se mat badlo. */
-/*ED_BAKED_START*/var ED_BAKED={"v":0,"edits":[],"trees":[]};/*ED_BAKED_END*/
+/*ED_BAKED_START*/var ED_BAKED={"v":1798404640391,"edits":[{"k":"ghar|7.0|50.0|1.00#0","del":1},{"k":"ped|24.0|-2.0|0.95#0","to":[24,-2],"ry":2.4,"sc":0.734},{"k":"ped|-118.0|34.0|1.04#0","to":[-112.49,25.89]},{"k":"ped|76.0|4.0|1.05#0","del":1},{"k":"cheez|150.7|43.7|1.30#0","to":[150.75,43.74],"ry":1.113,"sc":1.468},{"k":"ped|-20.2|-89.2|1.16#0","del":1},{"k":"ped|-14.5|29.5|1.05#0","to":[-3.72,-34.07]}],"trees":[],"props":[]};/*ED_BAKED_END*/
 var edSave=(function(){
   var sv=loadSave().editor;
   if(!sv||typeof sv!=='object')sv={};
@@ -33735,6 +33727,15 @@ var edSave=(function(){
      naya code-save (naya v) aate hi woh phir lag jayega. */
   var bakedOff=!!(ED_BAKED.v&&sv.resetBakedV===ED_BAKED.v);
   if(!bakedOff){
+    /* code me hataye hue ped/cheezein yahan bhi hate rahein */
+    (ED_BAKED.treeDel||[]).forEach(function(id){
+      if(sv.treeDel.indexOf(id)<0)sv.treeDel.push(id);});
+    (ED_BAKED.propDel||[]).forEach(function(id){
+      if(sv.propDel.indexOf(id)<0)sv.propDel.push(id);});
+    sv.trees=sv.trees.filter(function(t){
+      return sv.treeDel.indexOf(t.id)<0;});
+    sv.props=sv.props.filter(function(t){
+      return sv.propDel.indexOf(t.id)<0;});
     var haveK={},haveId={};
     sv.edits.forEach(function(r){haveK[r.k]=1;});
     (ED_BAKED.edits||[]).forEach(function(r){
@@ -35146,8 +35147,12 @@ document.getElementById('edBtnReset').addEventListener('click',function(){
    update, badlaav sabke liye permanent. Password is phone me kahin
    save nahi hota, sirf https se server ko jata hai.
    Server ka vaada (contract): POST ED_SAVE_URL, JSON
-   {password, baked:{v,edits,trees}} -> {ok:true,message} ya
-   {ok:false,error} (galat password par HTTP 401). Server ko CORS
+   {password, baked:{v,edits,trees,props,treeDel,propDel,resetV?}}
+   -> {ok:true,message} ya {ok:false,error} (galat password par
+   HTTP 401). Server GitHub wale purane baked se merge karke likhega
+   (props samet; resetV purane v se mile tabhi purana hatega), taaki
+   kisi bhi browser se save karne par purana save gayab na ho.
+   Server ko CORS
    header bhi dena hai, kyunki game dusri jagah se bhi khul sakta hai.
    Tareeka 2 (server na chale to): yahi badlaav ghusa kar nayi
    index.html file download — GitHub par purani file se badal do. */
@@ -35157,6 +35162,34 @@ var edSaveStatusEl=document.getElementById('edSaveStatus');
 var edSavePassEl=document.getElementById('edSavePass');
 var edSaveBusy=false;
 function edRound(n,d){var p=Math.pow(10,d);return Math.round(n*p)/p;}
+/* do baked jodo (28 Dec save-gayab fix): purana pehle, naya upar —
+   naya jeetega, hataye hue ped/cheezein (treeDel/propDel) dono taraf
+   se hatenge. Isse kisi bhi browser/phone se save karo, pehle code
+   me save hue badlaav (ghar/road/railing samet) kabhi gayab nahi
+   honge — nayi file me purane hamesha merge honge. */
+function edBakedUnion(older,newer){
+  older=older||{};newer=newer||{};
+  var treeDel={},propDel={};
+  (older.treeDel||[]).concat(newer.treeDel||[])
+    .forEach(function(id){treeDel[id]=1;});
+  (older.propDel||[]).concat(newer.propDel||[])
+    .forEach(function(id){propDel[id]=1;});
+  function unionBy(listA,listB,key,del){
+    var by={},out=[];
+    (listA||[]).concat(listB||[]).forEach(function(r){
+      if(!r||!r[key])return;
+      if(del&&del[r[key]])return;
+      if(by[r[key]]!==undefined)out[by[r[key]]]=r;
+      else{by[r[key]]=out.length;out.push(r);}
+    });
+    return out;
+  }
+  return {v:Math.max(+older.v||0,+newer.v||0,Date.now()),
+    edits:unionBy(older.edits,newer.edits,'k',null),
+    trees:unionBy(older.trees,newer.trees,'id',treeDel),
+    props:unionBy(older.props,newer.props,'id',propDel),
+    treeDel:Object.keys(treeDel),propDel:Object.keys(propDel)};
+}
 /* code me ghusane layak saaf badlaav: dohre hataye, hataye hue ped
    bahar, number chhote — taaki code padhne me bhi saaf rahe */
 function edMergedBaked(){
@@ -35208,7 +35241,19 @@ function edMergedBaked(){
     if(byP[c.id]!==undefined)props[byP[c.id]]=c;
     else{byP[c.id]=props.length;props.push(c);}
   });
-  return {v:Date.now(),edits:edits,trees:trees,props:props};
+  var local={v:Date.now(),edits:edits,trees:trees,props:props,
+    treeDel:(edSave.treeDel||[]).slice(),
+    propDel:(edSave.propDel||[]).slice()};
+  /* "Sab wapas" ke baad wala save jaan-bujh kar code saaf karta hai:
+     merge mat karo, resetV server/file ko batayega ki purana wala
+     hi hatana hai (uske baad ka naya save nahi) */
+  if(ED_BAKED.v&&edSave.resetBakedV===ED_BAKED.v){
+    local.resetV=ED_BAKED.v;
+    return local;
+  }
+  /* code me pehle se save badlaav hamesha jodo — naya browser ya
+     khaali phone se save karne par purana save gayab nahi hoga */
+  return edBakedUnion(ED_BAKED,local);
 }
 function edBakedLine(baked){
   var json=JSON.stringify(baked).replace(/</g,'\\u003c');
@@ -35379,7 +35424,20 @@ function edDownloadCodeFile(){
     var a=src.indexOf(startMark),b=src.indexOf(endMark);
     if(a<0||b<a||src.indexOf('<html')<0)
       throw new Error('code nahi mila');
-    var out=src.slice(0,a)+edBakedLine(c.baked)+src.slice(b+endMark.length);
+    /* nayi file me us file ke purane baked badlaav bhi merge karo
+       (props samet) — sirf "Sab wapas" wala save purana hatayega */
+    var fetched=null;
+    try{
+      fetched=JSON.parse(src.slice(a+startMark.length,b)
+        .replace(/^var ED_BAKED=/,'').replace(/;$/,''));
+    }catch(e){}
+    var finalBaked=c.baked;
+    if(fetched&&!(c.baked.resetV&&fetched.v===c.baked.resetV))
+      finalBaked=edBakedUnion(fetched,c.baked);
+    var mergedTotal=finalBaked.edits.length+finalBaked.trees.length+
+      finalBaked.props.length;
+    var out=src.slice(0,a)+edBakedLine(finalBaked)+
+      src.slice(b+endMark.length);
     var blob=new Blob([out],{type:'text/html'});
     var url=URL.createObjectURL(blob);
     var link=document.createElement('a');
@@ -35387,8 +35445,8 @@ function edDownloadCodeFile(){
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(function(){URL.revokeObjectURL(url);},4000);
     edSaveFinish('edSaveDownload',true,'Download ho gaya');
-    edSaveSay('Nayi file download ho gayi (index.html) — iske code me tumhare '+
-      c.total+' badlaav ghuse hain. Ab GitHub par orvnex/wander-valley me '+
+    edSaveSay('Nayi file download ho gayi (index.html) — iske code me kul '+
+      mergedTotal+' badlaav ghuse hain (purane save hue bhi). Ab GitHub par orvnex/wander-valley me '+
       'purani index.html ko is file se badal do. Website apne aap update '+
       'ho jayegi aur badlaav sabke liye permanent ho jayega.','ok','tick');
     edSay('✅ Nayi code file download ho gayi');
