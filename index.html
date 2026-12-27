@@ -69,6 +69,34 @@
   #edBtnClose{background:rgba(255,255,255,.92);color:#123524}
   #edKindRow{display:none}
   #edKindRow.show{display:flex}
+  #edBtnCodeSave{background:#1d9e4b;border-color:#fff}
+  /* CODE ME SAVE sheet: password se seedha GitHub, ya file download */
+  #edSaveSheet{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+    background:rgba(6,20,14,.62);padding:14px;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px)}
+  #edSaveSheet.show{display:flex}
+  #edSavePanel{width:min(94vw,540px);max-height:92dvh;overflow-y:auto;background:#123524;color:#fff;
+    border:2px solid rgba(255,255,255,.4);border-radius:24px;padding:18px 18px 16px;
+    box-shadow:0 18px 44px rgba(0,0,0,.55);font-size:15.5px;line-height:1.45}
+  #edSavePanel h2{margin:0 0 8px;font-size:23px;line-height:1.2}
+  #edSavePanel p{margin:8px 0}
+  #edSaveCount{font-weight:900;color:#ffd98a}
+  #edSavePass{width:100%;min-height:54px;border-radius:14px;border:2px solid rgba(255,255,255,.5);
+    background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-size:18px;padding:10px 14px;margin:6px 0 10px}
+  #edSavePass::placeholder{color:rgba(255,255,255,.65)}
+  .edSaveBtn{display:block;width:100%;min-height:56px;border-radius:999px;border:2px solid #fff;
+    font-family:inherit;font-size:17.5px;font-weight:900;cursor:pointer;margin:9px 0;padding:10px 14px}
+  .edSaveBtn:active{transform:scale(.97)}
+  .edSaveBtn:disabled{opacity:.5}
+  #edSaveGithub{background:#1d9e4b;color:#fff}
+  #edSaveDownload{background:#ff8a00;color:#fff}
+  #edSaveClose{background:rgba(255,255,255,.92);color:#123524}
+  #edSaveStatus{display:none;margin:10px 0 2px;padding:11px 13px;border-radius:14px;font-weight:800;line-height:1.4}
+  #edSaveStatus.show{display:block}
+  #edSaveStatus.ok{background:rgba(29,158,75,.35);border:2px solid #2fd06a}
+  #edSaveStatus.err{background:rgba(190,40,30,.4);border:2px solid #ff7a6b}
+  #edSaveStatus.busy{background:rgba(255,138,0,.3);border:2px solid #ff8a00}
+  .edSaveSmall{font-size:13.5px;opacity:.88}
   @media (max-height:500px){
     #lobbyPanel{padding:10px;gap:7px;border-radius:22px}
     .lobbyPanelBtn{min-height:43px;font-size:17px;border-radius:15px}
@@ -563,8 +591,24 @@
     <button class="edBtn" id="edBtnAdd">🌳 Naya ped</button>
     <button class="edBtn" id="edBtnDelete" disabled>🗑 Hatao</button>
     <button class="edBtn" id="edBtnMove" disabled>↔ Jagah badlo</button>
+    <button class="edBtn" id="edBtnCodeSave">💾 Code me save</button>
     <button class="edBtn" id="edBtnReset">↩ Sab wapas</button>
     <button class="edBtn" id="edBtnClose">✖ Band</button>
+  </div>
+</div>
+<div id="edSaveSheet" role="dialog" aria-modal="true" aria-label="Code me save">
+  <div id="edSavePanel">
+    <h2>💾 Badlaav code me save karo</h2>
+    <p>Editor ke badlaav abhi <b>sirf is phone me</b> hain. Code me save karne se ye game ke <b>code ke andar ghus jayenge</b> — phir sabke phone par waisa hi dikhega, hamesha ke liye.</p>
+    <p id="edSaveCount"></p>
+    <p><b>Tareeka 1 — Seedha GitHub (sabse asaan):</b><br>Password dalo aur neeche wala hara button dabao. Badlaav seedha GitHub ke code me save ho jayega aur website apne aap update ho jayegi (1–2 minute lagega).</p>
+    <input id="edSavePass" type="password" autocomplete="current-password" placeholder="🔒 Password yahan dalo" aria-label="Password">
+    <button class="edSaveBtn" id="edSaveGithub">🔒 GitHub par seedha save karo</button>
+    <p><b>Tareeka 2 — File download karke:</b><br>Nayi game file (<b>index.html</b>) download hogi, uske code me badlaav ghusa hoga. Woh file GitHub par <b>orvnex/wander-valley</b> me purani index.html se badal do — website apne aap update ho jayegi.</p>
+    <button class="edSaveBtn" id="edSaveDownload">⬇️ Nayi game file download karo</button>
+    <div id="edSaveStatus" role="status"></div>
+    <p class="edSaveSmall">Password sirf save wale server ko jata hai, is phone me save nahi hota. Code me save hue badlaav “↩ Sab wapas” se nahi hatenge — hatane hon to pehle Sab wapas karo, phir dobara Code me save karo.</p>
+    <button class="edSaveBtn" id="edSaveClose">✖ Band karo</button>
   </div>
 </div>
 <div id="err"></div>
@@ -33477,11 +33521,34 @@ window.__roadAudit=function(){
    Editor band ho to khel bilkul pehle jaisa; editor me sirf camera
    ghumta hai, character/gaadi nahi hilti, isliye khel kharab nahi. */
 var edOn=false,edMode='select',edSel=null,edKind='hara',edResetArm=0;
+/* CODE ME SAVE hue badlaav (user order 27 Dec: "edit kru to woh code
+   me bhi change ho jaye" + "GitHub par seedha save kro"): neeche wali
+   line game ke code ka hissa hai. "💾 Code me save" dabane par server
+   (ya download wali nayi file) sirf in do nishaanon ke beech ka
+   hissa badalta hai — baaki code waisa ka waisa rehta hai. Isliye ye
+   line aur iske nishaan kabhi haath se mat badlo. */
+/*ED_BAKED_START*/var ED_BAKED={"v":0,"edits":[],"trees":[]};/*ED_BAKED_END*/
 var edSave=(function(){
   var sv=loadSave().editor;
   if(!sv||typeof sv!=='object')sv={};
   if(!Array.isArray(sv.edits))sv.edits=[];
   if(!Array.isArray(sv.trees))sv.trees=[];
+  if(!Array.isArray(sv.treeDel))sv.treeDel=[];
+  /* code wale badlaav pehle, is phone wale uske upar (phone wala
+     jeetega). "Sab wapas" ke baad usi code-version ke badlaav nahi
+     lagenge, taaki dobara Code me save karke code se bhi hat sakein;
+     naya code-save (naya v) aate hi woh phir lag jayega. */
+  var bakedOff=!!(ED_BAKED.v&&sv.resetBakedV===ED_BAKED.v);
+  if(!bakedOff){
+    var haveK={},haveId={};
+    sv.edits.forEach(function(r){haveK[r.k]=1;});
+    (ED_BAKED.edits||[]).forEach(function(r){
+      if(r&&r.k&&!haveK[r.k])sv.edits.push(r);});
+    sv.trees.forEach(function(t){haveId[t.id]=1;});
+    (ED_BAKED.trees||[]).forEach(function(t){
+      if(t&&t.id&&!haveId[t.id]&&sv.treeDel.indexOf(t.id)<0)
+        sv.trees.push(t);});
+  }
   return sv;
 })();
 function edPersist(){try{storeSave({editor:edSave});}catch(e){}}
@@ -33629,6 +33696,10 @@ function edDeleteSel(record){
     if(g.userData.__edUser){
       edSave.trees=edSave.trees.filter(function(t){
         return t.id!==g.userData.__edUser;});
+      /* code me save hua ped hataya to nishaan rakho, warna code
+         wala ped agli baar phir aa jayega */
+      if(edSave.treeDel.indexOf(g.userData.__edUser)<0)
+        edSave.treeDel.push(g.userData.__edUser);
       edPersist();
     }else if(record!==false){
       edRecord({k:g.userData.__ed.key,del:1});
@@ -33666,8 +33737,12 @@ function edMoveSelTo(nx,nz,record){
     edColMove(g.userData.__edCol||edFindCol(p[0],p[1],2.5),p[0],p[1],nx,nz);
     g.position.set(nx,groundH(nx,nz)-0.12,nz);
     if(g.userData.__edUser){
+      var _found=false;
       edSave.trees.forEach(function(t){
-        if(t.id===g.userData.__edUser){t.x=nx;t.z=nz;}});
+        if(t.id===g.userData.__edUser){t.x=nx;t.z=nz;_found=true;}});
+      if(!_found)edSave.trees.push({id:g.userData.__edUser,x:nx,z:nz,
+        s:g.userData.__edS||1.1,rot:g.userData.__edRot||0,
+        kind:g.userData.__edKindName||'hara'});
       edPersist();
     }else if(record!==false){
       edRecord({k:g.userData.__ed.key,to:[nx,nz]});
@@ -33703,6 +33778,7 @@ function edAddTree(x,z,kindName,saved){
   if(!g||!g.children.length)return null;
   var id=saved?saved.id:('u'+Date.now().toString(36)+(edTreeSeq++));
   g.userData.__edUser=id;
+  g.userData.__edKindName=kindName;g.userData.__edS=s;g.userData.__edRot=rot;
   g.userData.__edCol=edFindCol(x,z,2.5);
   if(!saved){
     edSave.trees.push({id:id,x:x,z:z,s:s,rot:rot,kind:kindName});
@@ -33952,6 +34028,7 @@ function edOpen(){
 }
 function edClose(){
   edOn=false;
+  if(typeof edCloseSaveSheet==='function')edCloseSaveSheet();
   document.body.classList.remove('editor');
   btnEditor.classList.remove('on');
   btnEditor.setAttribute('aria-pressed','false');
@@ -33981,13 +34058,197 @@ document.querySelectorAll('.edKind').forEach(function(b){
 document.getElementById('edBtnReset').addEventListener('click',function(){
   var now=performance.now();
   if(now-edResetArm<4500){
-    edSave={edits:[],trees:[]};edPersist();
+    /* code wale badlaav bhi is phone par hatenge; code se hatane ke
+       liye iske baad 💾 Code me save dobara karna hoga */
+    edSave={edits:[],trees:[],treeDel:[],resetBakedV:ED_BAKED.v};
+    edPersist();
     edSay('Saare badlaav hat rahe hain…');
     setTimeout(function(){location.reload();},350);
   }else{
     edResetArm=now;
     edSay('Pakka? Saare editor badlaav hat jayenge — ↩ Sab wapas dobara dabao');
   }
+});
+/* ===== CODE ME SAVE (user order 27 Dec: "GitHub par seedha save kro")
+   Tareeka 1: password + badlaav save-server ko jata hai; server
+   password jaanch kar GitHub (orvnex/wander-valley) ki index.html me
+   ED_BAKED wali line badal kar commit karta hai — website apne aap
+   update, badlaav sabke liye permanent. Password is phone me kahin
+   save nahi hota, sirf https se server ko jata hai.
+   Server ka vaada (contract): POST ED_SAVE_URL, JSON
+   {password, baked:{v,edits,trees}} -> {ok:true,message} ya
+   {ok:false,error} (galat password par HTTP 401). Server ko CORS
+   header bhi dena hai, kyunki game dusri jagah se bhi khul sakta hai.
+   Tareeka 2 (server na chale to): yahi badlaav ghusa kar nayi
+   index.html file download — GitHub par purani file se badal do. */
+var ED_SAVE_URL='https://wander-valley.vercel.app/api/editor-save';
+var edSaveSheet=document.getElementById('edSaveSheet');
+var edSaveStatusEl=document.getElementById('edSaveStatus');
+var edSavePassEl=document.getElementById('edSavePass');
+var edSaveBusy=false;
+function edRound(n,d){var p=Math.pow(10,d);return Math.round(n*p)/p;}
+/* code me ghusane layak saaf badlaav: dohre hataye, hataye hue ped
+   bahar, number chhote — taaki code padhne me bhi saaf rahe */
+function edMergedBaked(){
+  var byK={},edits=[];
+  edSave.edits.forEach(function(r){
+    if(!r||!r.k)return;
+    var c={k:String(r.k)};
+    if(r.del)c.del=1;
+    else if(Array.isArray(r.to))c.to=[edRound(+r.to[0],2),edRound(+r.to[1],2)];
+    else return;
+    if(byK[c.k]!==undefined)edits[byK[c.k]]=c;
+    else{byK[c.k]=edits.length;edits.push(c);}
+  });
+  var byId={},trees=[];
+  edSave.trees.forEach(function(t){
+    if(!t||!t.id||edSave.treeDel.indexOf(t.id)>=0)return;
+    var c={id:String(t.id),x:edRound(+t.x,2),z:edRound(+t.z,2),
+      s:edRound(+t.s||1.1,3),rot:edRound(+t.rot||0,3),
+      kind:['hara','sakura','maple'].indexOf(t.kind)>=0?t.kind:'hara'};
+    if(byId[c.id]!==undefined)trees[byId[c.id]]=c;
+    else{byId[c.id]=trees.length;trees.push(c);}
+  });
+  return {v:Date.now(),edits:edits,trees:trees};
+}
+function edBakedLine(baked){
+  var json=JSON.stringify(baked).replace(/</g,'\\u003c');
+  return '/*ED_BAKED_'+'START*/var ED_BAKED='+json+';/*ED_BAKED_'+'END*/';
+}
+function edSaveSay(msg,kind){
+  edSaveStatusEl.textContent=msg;
+  edSaveStatusEl.className='show '+(kind||'busy');
+}
+function edSaveCounts(){
+  var b=edMergedBaked();
+  return {baked:b,total:b.edits.length+b.trees.length,
+    edits:b.edits.length,trees:b.trees.length};
+}
+function edNothingToSave(c){
+  return c.total===0&&!(ED_BAKED.edits||[]).length&&
+    !(ED_BAKED.trees||[]).length;
+}
+function edOpenSaveSheet(){
+  var c=edSaveCounts();
+  document.getElementById('edSaveCount').textContent=c.total?
+    ('Abhi kul '+c.total+' badlaav hain — '+c.edits+
+     ' hataye/jagah-badle hue, '+c.trees+' naye ped.'):
+    'Abhi koi badlaav nahi hai — pehle ped/ghar hatao, jagah badlo ya naya ped lagao.';
+  edSaveStatusEl.className='';
+  edSaveStatusEl.textContent='';
+  edSaveSheet.classList.add('show');
+}
+function edCloseSaveSheet(){
+  edSaveSheet.classList.remove('show');
+  edSavePassEl.value='';
+}
+function edSaveSetBusy(on){
+  edSaveBusy=on;
+  document.getElementById('edSaveGithub').disabled=on;
+  document.getElementById('edSaveDownload').disabled=on;
+}
+function edGithubSave(){
+  if(edSaveBusy)return;
+  var c=edSaveCounts();
+  if(edNothingToSave(c)){
+    edSaveSay('❌ Koi badlaav nahi hai — pehle kuch edit karo, phir code me save karo.','err');
+    return;
+  }
+  var pass=edSavePassEl.value;
+  if(!pass){
+    edSaveSay('❌ Pehle upar password dalo, phir hara button dabao.','err');
+    edSavePassEl.focus();
+    return;
+  }
+  edSaveSetBusy(true);
+  edSaveSay('⏳ GitHub par save ho raha hai… thoda rukho, page band mat karo.','busy');
+  var ctrl=('AbortController' in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort();},45000):null;
+  fetch(ED_SAVE_URL,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({password:pass,baked:c.baked}),
+    signal:ctrl?ctrl.signal:undefined
+  }).then(function(res){
+    return res.text().then(function(txt){
+      var data=null;
+      try{data=JSON.parse(txt);}catch(e){}
+      return {status:res.status,data:data};
+    });
+  }).then(function(r){
+    if(timer)clearTimeout(timer);
+    edSaveSetBusy(false);
+    edSavePassEl.value='';
+    if(r.status>=200&&r.status<300&&r.data&&r.data.ok){
+      ED_BAKED=c.baked;
+      edSaveSay('✅ Ho gaya! Badlaav GitHub ke code me save ho gaya. '+
+        'Website 1–2 minute me update ho jayegi, phir sabke phone par '+
+        'yahi dikhega.'+(r.data.message?' ('+r.data.message+')':''),'ok');
+      edSay('✅ Code me save ho gaya — website update ho rahi hai');
+    }else if(r.status===401||r.status===403){
+      edSaveSay('❌ Password galat hai — sahi password dal kar dobara try karo. Badlaav abhi code me nahi gaya.','err');
+    }else if(r.status===404){
+      edSaveSay('❌ Save wala server abhi taiyaar nahi hai. Tab tak neeche se nayi file download karke GitHub par dal do — badlaav usi se code me chala jayega.','err');
+    }else{
+      edSaveSay('❌ Save nahi hua (server ne mana kiya: '+
+        ((r.data&&(r.data.error||r.data.message))||('HTTP '+r.status))+
+        '). Dobara try karo, ya neeche se file download karke GitHub par dal do.','err');
+    }
+  }).catch(function(err){
+    if(timer)clearTimeout(timer);
+    edSaveSetBusy(false);
+    edSavePassEl.value='';
+    edSaveSay('❌ Server se baat nahi hui — internet check karke dobara try karo. '+
+      'Ya neeche se nayi file download karke GitHub par dal do, badlaav code me chala jayega.','err');
+  });
+}
+function edDownloadCodeFile(){
+  if(edSaveBusy)return;
+  var c=edSaveCounts();
+  if(edNothingToSave(c)){
+    edSaveSay('❌ Koi badlaav nahi hai — pehle kuch edit karo, phir file download karo.','err');
+    return;
+  }
+  edSaveSetBusy(true);
+  edSaveSay('⏳ Nayi game file ban rahi hai…','busy');
+  /* asal file ka code lao, sirf ED_BAKED wali line badlo — baaki
+     poora game waisa ka waisa nayi file me jayega */
+  fetch('index.html',{cache:'no-store'}).then(function(res){
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    return res.text();
+  }).then(function(src){
+    var startMark='/*ED_BAKED_'+'START*/',endMark='/*ED_BAKED_'+'END*/';
+    var a=src.indexOf(startMark),b=src.indexOf(endMark);
+    if(a<0||b<a||src.indexOf('<html')<0)
+      throw new Error('code nahi mila');
+    var out=src.slice(0,a)+edBakedLine(c.baked)+src.slice(b+endMark.length);
+    var blob=new Blob([out],{type:'text/html'});
+    var url=URL.createObjectURL(blob);
+    var link=document.createElement('a');
+    link.href=url;link.download='index.html';
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+    edSaveSetBusy(false);
+    edSaveSay('✅ Nayi file download ho gayi (index.html) — iske code me tumhare '+
+      c.total+' badlaav ghuse hain. Ab GitHub par orvnex/wander-valley me '+
+      'purani index.html ko is file se badal do. Website apne aap update '+
+      'ho jayegi aur badlaav sabke liye permanent ho jayega.','ok');
+    edSay('✅ Nayi code file download ho gayi');
+  }).catch(function(err){
+    edSaveSetBusy(false);
+    edSaveSay('❌ File nahi ban payi — yahan se game ka code nahi mil raha. '+
+      'Upar password dal kar “GitHub par seedha save” wala tareeka try karo.','err');
+  });
+}
+document.getElementById('edBtnCodeSave').addEventListener('click',edOpenSaveSheet);
+document.getElementById('edSaveClose').addEventListener('click',edCloseSaveSheet);
+document.getElementById('edSaveGithub').addEventListener('click',edGithubSave);
+document.getElementById('edSaveDownload').addEventListener('click',edDownloadCodeFile);
+edSavePassEl.addEventListener('keydown',function(e){
+  if(e.key==='Enter'){e.preventDefault();edGithubSave();}
+});
+edSaveSheet.addEventListener('pointerdown',function(e){
+  if(e.target===edSaveSheet)edCloseSaveSheet();
 });
 /* editor touch: ghaseeto = camera ghumao, tap = chuno/lagao.
    Joystick/gaadi wale button editor me chhupe rehte hain. */
@@ -34027,8 +34288,15 @@ edLayer.addEventListener('pointercancel',function(){edPtr=null;});
 edLayer.addEventListener('contextmenu',function(e){e.preventDefault();});
 window.addEventListener('keydown',function(e){
   if(!edOn)return;
+  /* password likhte waqt akshar mat roko */
+  var tag=e.target&&e.target.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA')return;
   var k=e.key.toLowerCase();
-  if(k==='escape'){edClose();return;}
+  if(k==='escape'){
+    if(edSaveSheet.classList.contains('show'))edCloseSaveSheet();
+    else edClose();
+    return;
+  }
   if((k==='delete'||k==='backspace')&&edSel){
     e.preventDefault();edDeleteSel(true);return;
   }
@@ -34043,6 +34311,8 @@ window.__editor={
   moveSelTo:function(x,z){return edMoveSelTo(x,z,true);},
   addTree:function(x,z,kind){return edAddTree(x,z,kind||'hara',null);},
   setMode:edSetMode,
+  openSaveSheet:edOpenSaveSheet,mergedBaked:edMergedBaked,
+  baked:function(){return ED_BAKED;},
   state:function(){return {on:edOn,mode:edMode,
     sel:edSel?edSel.label:null,edits:edSave.edits.length,
     trees:edSave.trees.length,
