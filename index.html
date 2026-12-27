@@ -735,11 +735,12 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
 <div id="moodPanel" role="dialog" aria-label="Lighting mood">
   <div id="moodTitle">LIGHTING MOOD</div>
   <div id="moodGrid">
-    <button class="moodbtn sel" data-mood="0" aria-pressed="true"><span class="moodDot" style="background:linear-gradient(180deg,#1f6fe0,#9ad4ff)"></span>Bright Day</button>
+    <button class="moodbtn sel" data-mood="5" aria-pressed="true"><span class="moodDot" style="background:linear-gradient(180deg,#3565c9,#ff9e57)"></span>🌇 Anime Shaam</button>
+    <button class="moodbtn" data-mood="0" aria-pressed="false"><span class="moodDot" style="background:linear-gradient(180deg,#1f6fe0,#9ad4ff)"></span>Bright Day</button>
     <button class="moodbtn" data-mood="1" aria-pressed="false"><span class="moodDot" style="background:linear-gradient(180deg,#2d3f7a,#ff9c5a)"></span>Golden Hour</button>
     <button class="moodbtn" data-mood="2" aria-pressed="false"><span class="moodDot" style="background:linear-gradient(180deg,#6c9bc7,#dcebf5)"></span>Morning Mist</button>
     <button class="moodbtn" data-mood="3" aria-pressed="false"><span class="moodDot" style="background:linear-gradient(180deg,#060d20,#9ec4ff)"></span>Moonlit Night</button>
-    <button class="moodbtn" data-mood="4" aria-pressed="false" style="grid-column:1/-1"><span class="moodDot" style="background:linear-gradient(180deg,#3d4c5c,#93a7b4)"></span>🌧️ Rain</button>
+    <button class="moodbtn" data-mood="4" aria-pressed="false"><span class="moodDot" style="background:linear-gradient(180deg,#3d4c5c,#93a7b4)"></span>🌧️ Rain</button>
   </div>
 </div>
 <div id="pauseMenu" role="dialog" aria-label="Pause menu">
@@ -809,6 +810,7 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
         <button class="toolsBtn" data-tools-time="2">🌫 Mist</button>
         <button class="toolsBtn" data-tools-time="3">🌙 Night</button>
         <button class="toolsBtn" data-tools-time="4">🌧️ Rain</button>
+        <button class="toolsBtn" data-tools-time="5">🌇 Anime</button>
       </div>
     </div>
   </div>
@@ -1102,12 +1104,12 @@ renderer.shadowMap.type=THREE.PCFShadowMap; /* SOFT DIRECTIONAL SHADOWS (user or
 renderer.shadowMap.autoUpdate=false; /* shadow har 3rd frame: phone par smooth */
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; /* REALISTIC: filmic tone curve, roshni/chhaon asal jaise */
-renderer.toneMappingExposure=1.18; /* Bright Day default: roshan, rang-biranga */
+renderer.toneMappingExposure=1.12; /* Anime Shaam default: ACES + garam saturated rang (Anime 3D Scene skill) */
 try{renderer.debug.checkShaderErrors=!isMobile;}catch(e){} /* phone par check band (load tez), desktop/audit me shader galti turant pakdi jaye */
 container.appendChild(renderer.domElement);
 
 var scene=new THREE.Scene();
-scene.fog=new THREE.FogExp2(0xa8d8f8,0.00022);
+scene.fog=new THREE.FogExp2(0xf7c49a,0.0003); /* shaam ki garam halki dhund, gehraai ke liye */
 /* ===== MATERIAL SAFETY (onBeforeCompile error ki jad) =====
    Koi mesh bina material ke, ya material-array me khaali jagah /
    geometry-group ka materialIndex array se bahar ho to renderer
@@ -1155,9 +1157,9 @@ window.__envUniforms={
   uWindStrength:{value:1.0},
   uWindDir:{value:new THREE.Vector2(0.85,0.52).normalize()},
   uSunDir:{value:new THREE.Vector3(0.5,0.75,0.4).normalize()},
-  uSunColor:{value:new THREE.Color(0xfff5de)},
+  uSunColor:{value:new THREE.Color(0xffb054)},
   uSssIntensity:{value:0.65},
-  uSssTint:{value:new THREE.Color(0xfff1c4)}
+  uSssTint:{value:new THREE.Color(0xffc27a)}
 };
 /* aasmaan-zameen wala reflection map: car paint, chrome aur sheeshe par
    asal duniya jaisi chamak (bina iske metal kaala padta tha) */
@@ -1191,10 +1193,10 @@ var camera=new THREE.PerspectiveCamera(58,window.innerWidth/window.innerHeight,0
    Zenith se horizon tak asal hawa wala gradient, suraj ke chaaron taraf
    Mie halo, aur beech me saaf chamakta sun/moon disc. Rang Lighting
    Mood se aate hain, dither se banding nahi padti. */
-var skyUni={top:{value:new THREE.Color(0x1f6fe0)},mid:{value:new THREE.Color(0x5da8f0)},
-  bottom:{value:new THREE.Color(0x9ad4ff)},band:{value:0.1},
-  bandCol:{value:new THREE.Color(0xd8f2ff)},
-  sunDir:window.__envUniforms.uSunDir,sunCol:{value:new THREE.Color(0xfff5de)}};
+var skyUni={top:{value:new THREE.Color(0x3565c9)},mid:{value:new THREE.Color(0x8fb7e8)},
+  bottom:{value:new THREE.Color(0xffb066)},band:{value:0.35},
+  bandCol:{value:new THREE.Color(0xffc4d6)},
+  sunDir:window.__envUniforms.uSunDir,sunCol:{value:new THREE.Color(0xffb054)}}; /* Anime Shaam: upar neela, kinare kesariya-gulabi */
 var sky=new THREE.Mesh(new THREE.SphereGeometry(3200,32,18),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyUni,
   vertexShader:'varying vec3 vP; void main(){vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
@@ -1240,8 +1242,8 @@ function radialTex(){
 var glowTex=radialTex();
 
 /* lights */
-var hemi=new THREE.HemisphereLight(0xcbe8ff,0x5a7f3a,0.95); scene.add(hemi);
-var sun=new THREE.DirectionalLight(0xfff5de,2.1);
+var hemi=new THREE.HemisphereLight(0xd9c8ff,0x6f8f3e,1.05); /* aasmaan gulabi-neela, zameen garam hari */ scene.add(hemi);
+var sun=new THREE.DirectionalLight(0xffb054,2.7); /* sunehri shaam ka kesariya suraj */
 sun.castShadow=!isSoftwareGL;
 sun.shadow.mapSize.set(isMobile?1024:2048,isMobile?1024:2048); /* phone 1024, desktop 2048: saaf parchaai, lag nahi */
 sun.shadow.camera.left=-50;sun.shadow.camera.right=50;sun.shadow.camera.top=50;sun.shadow.camera.bottom=-50; /* kam caster, parchaai saaf */ /* CASCADED jaisa: player ke paas ghani crisp parchaai, door halki — map wahi bada */
@@ -1249,7 +1251,7 @@ sun.shadow.camera.near=1;sun.shadow.camera.far=340;sun.shadow.bias=-0.0004;sun.s
 scene.add(sun);scene.add(sun.target);
 /* 3-point rig (bamboo file jaisa): ulta disha se halki thandi fill roshni,
    chhaon kaali nahi padti, patto ke peeche rim chamak aati hai */
-var fillLight=new THREE.DirectionalLight(0x8ec9ff,0.5);
+var fillLight=new THREE.DirectionalLight(0xffb7d5,0.85); /* RIM LIGHT (skill): peeche se halki gulabi, kinare chamkein — nayi light nahi, yahi purani fill hai, lag zero */
 scene.add(fillLight);scene.add(fillLight.target);
 var sunBall=new THREE.Mesh(new THREE.SphereGeometry(11,16,12),new THREE.MeshBasicMaterial({color:0xffdf7a,fog:false}));
 scene.add(sunBall);
@@ -26688,28 +26690,28 @@ var currentStyle=GRAPHIC_STYLES.kusabue;
 var modes=[
  /* 1. BRIGHT DAY (default — bamboo grove signature daylight) */
  {name:'Bright Day',icon:'☀️',top:0x1a74e8,mid:0x63b6ff,bottom:0xb3e2ff,fog:0xbfe4fb,
-  sun:0xfff6e0,sunI:2.55,hemiSky:0xd8f0ff,hemiGround:0x6f9a48,hemiI:1.18,fill:0.62,
+  sun:0xfff6e0,sunI:2.55,hemiSky:0xd8f0ff,hemiGround:0x6f9a48,hemiI:1.18,fill:0.62,rim:0x9fd4ff,
   sunPos:[86,111,50],exp:1.18,stars:0,flies:0,pollen:0.5,lamp:0,win:0,porch:0,fire:16,lantern:0,
   fogD:0.00034,envI:0.72,glow:0,mist:0.015,sunGlow:0.4,rays:0.55,band:0.08,pastel:0.18,
   sss:0.85,sssTint:0xfff1c4,cloudOp:0.92,
   shallow:0x8fe8f2,deep:0x1d7fae,waterC:0x35a8cc,cloud:0xffffff,cloudUnder:0xc4e2f6,ground:0x55803f,bandCol:0xe2f6ff},
  /* 2. GOLDEN HOUR */
  {name:'Golden Hour',icon:'🌅',top:0x2d3f7a,mid:0x946b7d,bottom:0xff9c5a,fog:0xf2a878,
-  sun:0xff9f4d,sunI:2.35,hemiSky:0xffd2a8,hemiGround:0x5d5438,hemiI:0.8,fill:0.38,
+  sun:0xff9f4d,sunI:2.35,hemiSky:0xffd2a8,hemiGround:0x5d5438,hemiI:0.8,fill:0.5,rim:0xffb7d5,
   sunPos:[-128,36,49],exp:1.04,stars:0.08,flies:0.25,pollen:0.65,lamp:0.55,win:0.55,porch:6,fire:18,lantern:0,
   fogD:0.00042,envI:0.5,glow:0.08,mist:0.04,sunGlow:0.5,rays:0.6,band:0.16,pastel:0.22,
   sss:0.95,sssTint:0xffb066,cloudOp:0.9,
   shallow:0x9ab8a8,deep:0x2a5a72,waterC:0x4a8a9a,cloud:0xffe3bd,cloudUnder:0xa3676e,ground:0x55563c,bandCol:0xffc9a0},
  /* 3. MORNING MIST */
  {name:'Morning Mist',icon:'🌫️',top:0x6c9bc7,mid:0xa8c8e2,bottom:0xdcebf5,fog:0xd4e6f2,
-  sun:0xfff8ea,sunI:1.35,hemiSky:0xe6f2fc,hemiGround:0x6f8a6e,hemiI:1.05,fill:0.45,
+  sun:0xfff8ea,sunI:1.35,hemiSky:0xe6f2fc,hemiGround:0x6f8a6e,hemiI:1.05,fill:0.45,rim:0xdcebf5,
   sunPos:[118,61,70],exp:1.0,stars:0,flies:0.1,pollen:0.3,lamp:0.15,win:0.12,porch:2,fire:14,lantern:0,
   fogD:0.00135,envI:0.55,glow:0.03,mist:0.16,sunGlow:0.22,rays:0.25,band:0.2,pastel:0.3,
   sss:0.4,sssTint:0xe8f2f8,cloudOp:0.85,
   shallow:0xa8ccd4,deep:0x4a7a92,waterC:0x6a9ab2,cloud:0xf5fbff,cloudUnder:0xb5cdd9,ground:0x5a7a5e,bandCol:0xeaf4fa},
  /* 4. MOONLIT NIGHT */
  {name:'Moonlit Night',icon:'🌙',top:0x060d20,mid:0x0d1d3d,bottom:0x142648,fog:0x0e1b34,
-  sun:0x9ec4ff,sunI:0.85,hemiSky:0x3d5c8c,hemiGround:0x24333d,hemiI:0.7,fill:0.34,
+  sun:0x9ec4ff,sunI:0.85,hemiSky:0x3d5c8c,hemiGround:0x24333d,hemiI:0.7,fill:0.34,rim:0x8fb8ff,
   sunPos:[-60,105,-55],exp:0.97,stars:0.95,flies:0.95,pollen:0,lamp:1.15,win:1.3,porch:16,fire:20,lantern:0,
   fogD:0.00036,envI:0.56,glow:0.15,mist:0.08,sunGlow:0.18,rays:0,band:0.05,pastel:0.35,
   sss:0.12,sssTint:0x9ec4ff,cloudOp:0.7,
@@ -26717,11 +26719,23 @@ var modes=[
  /* 5. RAIN — reel wale 12 effects: overcast grey aasmaan, naram diffuse
     roshni, ghane baadal, lamp + garam khidkiyaan jali hui (warm inside) */
  {name:'Rain',icon:'🌧️',rain:1,top:0x3d4c5c,mid:0x5d7183,bottom:0x93a7b4,fog:0x8fa3b0,
-  sun:0xdfe8ee,sunI:0.85,hemiSky:0xb9c9d4,hemiGround:0x46543f,hemiI:1.05,fill:0.5,
+  sun:0xdfe8ee,sunI:0.85,hemiSky:0xb9c9d4,hemiGround:0x46543f,hemiI:1.05,fill:0.5,rim:0xb9c9d4,
   sunPos:[40,120,30],exp:1.02,stars:0,flies:0,pollen:0,lamp:1.0,win:1.55,porch:10,fire:18,lantern:0,
   fogD:0.0011,envI:0.85,glow:0.22,mist:0.1,sunGlow:0.05,rays:0,band:0.04,pastel:0.12,
   sss:0.18,sssTint:0xdfeaf2,cloudOp:1,
-  shallow:0x7d9aa4,deep:0x33566a,waterC:0x4a7284,cloud:0x6d7f8d,cloudUnder:0x44525e,ground:0x3d5238,bandCol:0xaebfca}
+  shallow:0x7d9aa4,deep:0x33566a,waterC:0x4a7284,cloud:0x6d7f8d,cloudUnder:0x44525e,ground:0x3d5238,bandCol:0xaebfca},
+ /* 6. ANIME SHAAM (default — Anime 3D Scene skill ki lighting/color):
+    garam saturated rang, sunehri shaam ki roshni, gulabi rim light,
+    ACES exposure 1.12. Real-model game hai isliye toon shading nahi,
+    sirf rang/roshni anime (skill ka existing-game wala niyam).
+    Koi nayi light/pass nahi — wahi sun+hemi+rim, lag bilkul nahi badhega,
+    graphics bhi halki nahi (sun tez, exposure upar). */
+ {name:'Anime Shaam',icon:'🌇',top:0x3565c9,mid:0x8fb7e8,bottom:0xffb066,fog:0xf7c49a,
+  sun:0xffb054,sunI:2.7,hemiSky:0xd9c8ff,hemiGround:0x6f8f3e,hemiI:1.05,fill:0.85,rim:0xffb7d5,
+  sunPos:[-95,62,55],exp:1.12,stars:0,flies:0.15,pollen:0.7,lamp:0.35,win:0.35,porch:4,fire:17,lantern:0,
+  fogD:0.0003,envI:0.62,glow:0.05,mist:0.03,sunGlow:0.55,rays:0.6,band:0.35,pastel:0.1,
+  sss:1.0,sssTint:0xffc27a,cloudOp:0.92,
+  shallow:0x7fe0d8,deep:0x146b8a,waterC:0x1d94b8,cloud:0xfff0d8,cloudUnder:0xd98a9a,ground:0x4f7d33,bandCol:0xffc4d6}
 ];
 /* environment lighting: aasman ka rang har surface par halka reflect hota hai
    (jeep ki body, khidki, paani, puddle — sab me asal chamak) */
@@ -26796,8 +26810,8 @@ try{
 var glowBase=0.1,mistBase=0.05,sunGlowBase=0.5;
 /* COZY SUBAH-SHAAM: game gulaabi-lavender shaam ki naram roshni se
    shuru hota hai (Fawndell reel jaisa mahaul); time button se din/raat */
-var modeIdx=0,modeFrom=modes[0],modeTo=modes[0],modeT=1,_lastModeBlend=null,_starsBase=0,_pollenBase=0.5;
-document.getElementById('btnTime').textContent=modes[0].icon;
+var modeIdx=5,modeFrom=modes[5],modeTo=modes[5],modeT=1,_lastModeBlend=null,_starsBase=0,_pollenBase=0.7;
+document.getElementById('btnTime').textContent=modes[5].icon; /* default: Anime Shaam */
 function lerpC(a,b,t){return new THREE.Color(a).lerp(new THREE.Color(b),t);}
 function applyMode(m){
   skyUni.top.value.copy(m._top);skyUni.mid.value.copy(m._mid);skyUni.bottom.value.copy(m._bottom);
@@ -26808,7 +26822,7 @@ function applyMode(m){
   sun.color.copy(m._sun);sun.intensity=m.sunI;hemi.intensity=m.hemiI;
   hemi.color.copy(m._hemiSky); /* aasmaan ki roshni (mood ke exact rang) */
   hemi.groundColor.copy(m._hemiGround); /* zameen se uthi garam/thandi roshni */
-  fillLight.color.copy(m._hemiSky);fillLight.intensity=m.fill||0;
+  fillLight.color.copy(m._rim||m._hemiSky);fillLight.intensity=m.fill||0; /* rim light: mood ka apna rang */
   /* shared env: SSS + sky + baadal + paani sab ek hi suraj disha/rang se */
   window.__envUniforms.uSunDir.value.set(m.sunPos[0],m.sunPos[1],m.sunPos[2]).normalize();
   window.__envUniforms.uSunColor.value.copy(m._sun);
@@ -26892,6 +26906,7 @@ function blendMode(a,b,t){
   m._hemiSky=lerpC(a.hemiSky||0xcbe8ff,b.hemiSky||0xcbe8ff,t);
   m._hemiGround=lerpC(a.hemiGround||0x5a7f3a,b.hemiGround||0x5a7f3a,t);
   m._sssTint=lerpC(a.sssTint||0xfff1c4,b.sssTint||0xfff1c4,t);
+  m._rim=lerpC(a.rim||a.hemiSky||0x8ec9ff,b.rim||b.hemiSky||0x8ec9ff,t);
   m._cloudUnder=lerpC(a.cloudUnder||0xb7d5f0,b.cloudUnder||0xb7d5f0,t);
   m.env=t<0.5?a.env:b.env;m._ground=lerpC(a.ground,b.ground,t);
   ['sunI','hemiI','fill','exp','stars','flies','pollen','lamp','win','porch','fire','lantern',
@@ -26908,6 +26923,7 @@ function freezeMode(m){
   m.waterC=m._waterC.getHex();m.cloud=m._cloud.getHex();m.ground=m._ground.getHex();
   m.bandCol=m._bandCol.getHex();m.hemiSky=m._hemiSky.getHex();m.hemiGround=m._hemiGround.getHex();
   m.sssTint=m._sssTint.getHex();m.cloudUnder=m._cloudUnder.getHex();
+  if(m._rim)m.rim=m._rim.getHex();
   return m;
 }
 function syncMoodUI(){
@@ -27771,8 +27787,8 @@ document.getElementById('playBtn').addEventListener('click',function(){
   var st=document.getElementById('start');
   st.style.opacity='0';st.style.pointerEvents='none';
   setTimeout(function(){st.style.display='none';},380);
-  if(typeof modeIdx!=='undefined'&&modeIdx!==0&&typeof modes!=='undefined'){
-    setMood(0); /* lobby saaf Bright Day roshni me: peeche ghane hare ped saaf dikhein */
+  if(typeof modeIdx!=='undefined'&&modeIdx!==5&&typeof modes!=='undefined'){
+    setMood(5); /* lobby Anime Shaam ki sunehri roshni me */
   }
   player.position.set(-0.85,0,20);
   lobbyRot=0;lobbyRotBase=0;window.__lobbyRot=0;lobbyLastDrag=elapsed;
@@ -27823,7 +27839,7 @@ function saveGame(){
   if(!started)return;
   var sv={
     ctrl:driveControlMode,
-    modeIdx:(typeof modeIdx!=='undefined'?modeIdx:0),
+    modeIdx:(typeof modeIdx!=='undefined'?modeIdx:5),moodVer:2,
     soundOn:!!soundOn,enhancerOn:!!enhancerOn,
     x:driving?vehGroup.position.x:player.position.x,
     z:driving?vehGroup.position.z:player.position.z,
@@ -27864,7 +27880,7 @@ function startGame(sv){
     /* CONTINUE: jahan chhoda tha wahi se */
     player.position.set(sv.x,standH(sv.x,sv.z,999)+0.1,sv.z);
     facing=isFinite(sv.facing)?sv.facing:Math.PI;player.rotation.y=facing;
-    if(typeof sv.modeIdx==='number'&&modes[sv.modeIdx])setMood(sv.modeIdx);
+    if(sv.moodVer===2&&typeof sv.modeIdx==='number'&&modes[sv.modeIdx])setMood(sv.modeIdx); /* purana save: ek baar Anime Shaam default, uske baad pasand save hogi */
     if(sv.waypoint&&typeof setWaypoint==='function')
       setTimeout(function(){setWaypoint(sv.waypoint.x,sv.waypoint.z);},600);
     if(sv.driving&&sv.vehIdx>=0&&vehicles[sv.vehIdx]){
