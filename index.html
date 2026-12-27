@@ -68,50 +68,68 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
   #editorLayer{position:fixed;inset:0;z-index:6;display:none;touch-action:none}
   body.editor #editorLayer{display:block}
   body.editor #joy,body.editor #actions,body.editor #btnJeep,body.editor #driveUI{display:none!important}
-  body.editor #droneBtns{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 292px)}
+  body.editor #droneBtns{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 16px)}
+  body.editor #minimapWrap{display:none!important} /* sidebar bayein hai, minimap band hone par wapas */
   body.editor #btnDroneBack{display:none!important}
-  #editorBar{position:fixed;z-index:40;left:50%;transform:translateX(-50%);
+  /* LEFT SIDEBAR (user order 28 Dec: "Left sidebar me aaye ye sab
+     neat and clean"): saare button bayein ek saaf patti me, baaki
+     poori screen tap ke liye khaali — pehle neeche wala bada panel
+     aadhi screen gher leta tha, cheezein uske peeche chhup jaati thi */
+  #editorBar{position:fixed;z-index:40;
+    left:calc(env(safe-area-inset-left,0px) + 10px);
+    top:calc(env(safe-area-inset-top,0px) + 10px);
     bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 10px);
-    width:min(97vw,900px);max-height:70dvh;overflow-y:auto;display:none;flex-direction:column;gap:10px;align-items:center;
-    background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(20,60,44,.34));
+    width:min(198px,41vw);overflow-y:auto;overflow-x:hidden;display:none;flex-direction:column;gap:6px;align-items:stretch;
+    scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.55) transparent;
+    background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(20,60,44,.24));
     -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
-    border:1.5px solid rgba(255,255,255,.55);border-radius:28px;
-    padding:14px;box-shadow:0 18px 44px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.55);color:#fff}
+    border:1.5px solid rgba(255,255,255,.55);border-radius:22px;
+    padding:7px;box-shadow:0 14px 34px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.5);color:#fff}
+  #editorBar::-webkit-scrollbar{width:4px}
+  #editorBar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.55);border-radius:99px}
   body.editor #editorBar{display:flex}
-  #edStatus{font-size:17.5px;font-weight:900;text-align:center;line-height:1.3;
+  #edStatus{order:1;font-size:12.5px;font-weight:900;text-align:left;line-height:1.35;
     background:linear-gradient(160deg,rgba(255,176,58,.38),rgba(255,122,0,.20));
     -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
     border:1.5px solid rgba(255,214,140,.85);
-    border-radius:16px;padding:9px 14px;width:100%}
-  #edSelChip{display:none;font-size:19px;font-weight:900;color:#123524;
+    border-radius:14px;padding:7px 9px;width:100%}
+  #edSelChip{order:2;display:none;font-size:13.5px;font-weight:900;color:#123524;text-align:center;
     background:#ffd76a;border:3px solid #fff;border-radius:999px;
-    padding:7px 20px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+    padding:7px 12px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
   #edSelChip.show{display:block}
-  .edRow{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;width:100%;
+  .edRow{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;
     background:rgba(255,255,255,.13);border:1.5px solid rgba(255,255,255,.38);
-    border-radius:22px;padding:10px;
+    border-radius:16px;padding:6px;
     -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
-  .edBtn{min-height:60px;padding:10px 20px;border-radius:999px;border:2.5px solid rgba(255,255,255,.55);
+  .edBtn{min-height:44px;padding:6px 5px;border-radius:16px;border:2.5px solid rgba(255,255,255,.55);width:100%;
     background:linear-gradient(165deg,rgba(255,255,255,.34),rgba(255,255,255,.12));
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
     box-shadow:0 6px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.65);
-    color:#fff;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer}
+    color:#fff;font-family:inherit;font-size:13.5px;font-weight:900;cursor:pointer;line-height:1.15}
   .edBtn:active{transform:scale(.95)}
   .edBtn.on{background:linear-gradient(165deg,#ffb03a,#ff7a00);border-color:#fff;box-shadow:0 8px 20px rgba(255,122,0,.45),inset 0 1px 0 rgba(255,255,255,.7)}
   .edBtn:disabled{opacity:.42}
   #edBtnDelete{background:linear-gradient(165deg,rgba(240,90,75,.72),rgba(180,32,24,.62))}
+  #edBtnDelete:not(:disabled){background:linear-gradient(165deg,#ff5a4a,#d81f12);border-color:#fff;box-shadow:0 8px 20px rgba(216,31,18,.5)}
   #edBtnClose{background:linear-gradient(165deg,rgba(255,255,255,.95),rgba(255,255,255,.72));color:#123524}
   #edKindRow{display:none}
   #edKindRow.show{display:flex}
   /* DRAG-DROP CATALOG (27 Dec): cheezon ki list — button ko ghaseet
      kar zameen par chhodo, ya tap karke phir zameen par tap karo */
+  #edMainRow{order:3}
+  #edCatRow{order:4}#edItemRow{order:5}#edFixRow{order:6}
   #edCatRow,#edItemRow,#edFixRow{display:none}
-  #edCatRow.show,#edItemRow.show,#edFixRow.show{display:flex}
-  .edCatBtn,.edItemBtn{min-height:58px;padding:9px 18px;font-size:17px;touch-action:none;user-select:none;-webkit-user-select:none}
+  #edCatRow.show,#edFixRow.show{display:grid}
+  #edItemRow.show{display:grid;grid-template-columns:1fr}
+  #edBtnCodeSave{grid-column:1/-1}
+  #edBtnReplace,#edBtnRoadRail,#edBtnRoadPiece{grid-column:1/-1}
+  .edCatBtn,.edItemBtn{min-height:44px;padding:6px 7px;font-size:13px;touch-action:none;user-select:none;-webkit-user-select:none}
+  .edItemBtn{text-align:left;padding-left:14px}
   .edItemBtn{background:linear-gradient(165deg,rgba(255,196,96,.42),rgba(255,150,40,.18))}
   .edItemBtn.on{background:#ff8a00;border-color:#fff}
-  .edFixBtn{min-height:58px;padding:9px 18px;font-size:17px}
+  .edFixBtn{min-height:42px;padding:6px 4px;font-size:13px}
+  @media (max-height:500px){.edBtn,.edCatBtn,.edItemBtn{min-height:39px;font-size:12.5px}.edFixBtn{min-height:37px}#edStatus{font-size:12px;padding:6px 8px}}
   #edBtnRoadRail,#edBtnRoadPiece{display:none;background:rgba(31,122,140,.9)}
   #edBtnRoadRail.show,#edBtnRoadPiece.show{display:block}
   #edBtnReplace{background:rgba(31,122,140,.85);display:none}
@@ -652,7 +670,7 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
     <button class="edBtn edFixBtn" id="edBtnRoadRail">🚧 Yahan railing lagao</button>
     <button class="edBtn edFixBtn" id="edBtnRoadPiece">🛣 Yahan road tukda lagao</button>
   </div>
-  <div class="edRow">
+  <div class="edRow" id="edMainRow">
     <button class="edBtn on" id="edBtnSelect">👆 Chuno</button>
     <button class="edBtn" id="edBtnAdd">➕ Nayi cheez</button>
     <button class="edBtn" id="edBtnDelete" disabled>🗑 Hatao</button>
@@ -33734,7 +33752,7 @@ function edLabel(kind){
     cheez:'Cheez',oak:'Ped',acacia:'Ped',willow:'Ped',apple:'Seb ka ped',
     pine:'Devdaar',birch:'Ped',road:'Pakki road',kacchi:'Kacchi road',
     railing:'Railing',bench:'Bench',light:'Light khambha',
-    phoolKyaari:'Phool kyaari',hara:'Hara ped',sakura:'Sakura ped',
+    phoolKyaari:'Phool kyaari',ghaas:'Hatayi road (ghaas)',hara:'Hara ped',sakura:'Sakura ped',
     maple:'Maple ped'}[kind]||'Cheez';
 }
 function edRefreshBar(){
@@ -33744,18 +33762,19 @@ function edRefreshBar(){
   edCatRow.classList.toggle('show',edMode==='add');
   edItemRow.classList.toggle('show',edMode==='add');
   edFixRow.classList.toggle('show',!!edSel||edMode==='add');
+  edFixRow.style.order=(edMode==='add')?6:4;
   edBtnReplace.classList.toggle('show',
     !!(edSel&&edSel.type==='house'&&edMode!=='add'));
   var isRoad=!!(edSel&&edSel.type==='road');
   edBtnRoadRail.classList.toggle('show',isRoad);
   edBtnRoadPiece.classList.toggle('show',isRoad);
-  edBtnDelete.disabled=!edSel||isRoad;
+  edBtnDelete.disabled=!edSel; /* Hatao har chuni cheez par (road bhi) */
   edBtnMove.disabled=!edSel||isRoad;
   edSelChip.classList.toggle('show',!!edSel);
   if(edSel)edSelChip.textContent='✅ Chuna: '+edSel.label;
 }
 /* chuni cheez ke chaaro ore narangi gola + roshni khambha */
-var edRing=new THREE.Mesh(new THREE.RingGeometry(0.76,1,44),
+var edRing=new THREE.Mesh(new THREE.RingGeometry(0.6,1,48),
   new THREE.MeshBasicMaterial({color:0xff8a00,transparent:true,
     opacity:0.95,side:THREE.DoubleSide,depthTest:false}));
 edRing.rotation.x=-Math.PI/2;edRing.renderOrder=999;edRing.visible=false;
@@ -33769,11 +33788,41 @@ var edBeam=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,16,8,1,true),
   new THREE.MeshBasicMaterial({color:0xffa63d,transparent:true,
     opacity:0.5,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
 edBeam.renderOrder=998;edBeam.visible=false;scene.add(edBeam);
+var edDisc=new THREE.Mesh(new THREE.CircleGeometry(0.98,44),
+  new THREE.MeshBasicMaterial({color:0xff8a00,transparent:true,
+    opacity:0.3,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
+edDisc.rotation.x=-Math.PI/2;edDisc.renderOrder=997;edDisc.visible=false;
+scene.add(edDisc);
+var edMarker=new THREE.Group();
+var _edCone=new THREE.Mesh(new THREE.ConeGeometry(0.85,2.1,20),
+  new THREE.MeshBasicMaterial({color:0xff7a00,depthTest:false,transparent:true,opacity:0.97}));
+_edCone.rotation.x=Math.PI;_edCone.renderOrder=1000;
+var _edBall=new THREE.Mesh(new THREE.SphereGeometry(0.42,16,12),
+  new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}));
+_edBall.position.y=1.45;_edBall.renderOrder=1000;
+edMarker.add(_edCone);edMarker.add(_edBall);
+edMarker.visible=false;scene.add(edMarker);
+var edMarkerY=0;
+function edSelHeight(sel){
+  if(sel.type==='house')return 10.5;
+  if(sel.type==='road')return 1.6;
+  if(sel.type==='group'){
+    var k=sel.ref.userData.__edKindName||
+      (sel.ref.userData.__ed&&sel.ref.userData.__ed.kind)||'ped';
+    return {ped:9,railing:1.6,bench:1.5,light:6,road:1.2,
+      kacchi:1.2,phoolKyaari:1.3,ghaas:1.2}[k]||3.5;}
+  return {ped:9,ghar:10.5,jhaadi:2,phool:1.6,cheez:2.6}[sel.ref.__edKind]||3.5;
+}
 setInterval(function(){
   if(!edOn||!edSel)return;
-  var sc=edSel.r*(1+0.07*Math.sin(performance.now()/180));
+  var t=performance.now();
+  var sc=edSel.r*(1+0.09*Math.sin(t/170));
   edRing.scale.set(sc,sc,sc);edRing2.scale.set(sc,sc,sc);
-},90);
+  edDisc.scale.set(sc,sc,sc);
+  edRing.material.opacity=0.82+0.18*Math.sin(t/170);
+  edMarker.position.y=edMarkerY+0.55*Math.abs(Math.sin(t/260));
+  edMarker.rotation.y=t/420;
+},70);
 function edSelPos(sel){
   if(sel.type==='group')return [sel.ref.position.x,sel.ref.position.z];
   return [sel.ref.x,sel.ref.z];
@@ -33788,12 +33837,20 @@ function edSelect(sel){
     edRing.scale.set(sel.r,sel.r,sel.r);
     edRing2.scale.set(sel.r,sel.r,sel.r);
     edBeam.position.set(p[0],gy+8,p[1]);
+    edDisc.position.set(p[0],gy+0.16,p[1]);
+    edDisc.scale.set(sel.r,sel.r,sel.r);
+    edMarkerY=gy+edSelHeight(sel)+1.7;
+    edMarker.position.set(p[0],edMarkerY,p[1]);
+    var ms=Math.max(0.8,Math.min(1.9,sel.r/3.4));
+    edMarker.scale.set(ms,ms,ms);
     edRing.visible=edRing2.visible=edBeam.visible=true;
+    edDisc.visible=edMarker.visible=true;
     edSay(sel.type==='road'?
-      'Chuna: '+sel.label+' — neeche wale button se yahi railing ya road tukda lagao':
+      'Chuna: '+sel.label+' — 🗑 Hatao se ye tukda hat jayega, ya bayein se railing/road tukda lagao':
       'Chuna: '+sel.label+' — ghaseet kar jagah badlo, ⟲ ghumao, ＋ bada karo, ya 🗑 Hatao');
   }else{
     edRing.visible=edRing2.visible=edBeam.visible=false;
+    edDisc.visible=edMarker.visible=false;
   }
   edRefreshBar();
 }
@@ -33872,8 +33929,13 @@ function edImpostorUpdate(en,deleted){
 function edDeleteSel(record){
   if(!edSel)return false;
   if(edSel.type==='road'){
-    edSay('Asal sadak hatayi nahi ja sakti — yahan railing ya road tukda lagao, ya dusri cheez chuno');
-    return false;}
+    var rr=edSel.ref;
+    var gsel=edAddProp({id:edNewId(),kind:'ghaas',
+      name:'Hatayi road (ghaas)',x:rr.cx,z:rr.cz,
+      rot:Math.atan2(-rr.uz,rr.ux),s:1,wd:rr.w*2+2.6},false,false);
+    edMode='select';edSelect(gsel);
+    edSay('🗑 Road ka ye tukda hat gaya, save ho gaya — wapas chahiye to is ghaas ko 🗑 Hatao');
+    return true;}
   var sel=edSel,label=sel.label;
   if(sel.type==='house'){
     var sp=sel.ref;
@@ -34058,9 +34120,21 @@ function edCyl(g,r,h,c,x,y,z,seg,rough,metal){
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
   g.add(m);return m;
 }
-function edBuildProp(kind){
+function edBuildProp(kind,rec){
   var g=new THREE.Group(),i,x;
-  if(kind==='road'||kind==='kacchi'){
+  if(kind==='ghaas'){
+    /* ROAD HATANA (user order 28 Dec: "Htne ka option hi nhi hai"):
+       asal sadak network code se kata nahi ja sakta, isliye chune
+       tukde par ghaas ki parat lagti hai — dikhne me road gayab,
+       aur is ghaas ko Hatao to road wapas aa jati hai */
+    var gw=(rec&&rec.wd)||9.5;
+    edBox(g,13.5,1.6,gw,0x4c7a38,0,-0.72,0);
+    edBox(g,13.5,0.22,gw,0x5d9448,0,0.1,0,0,1);
+    for(i=0;i<14;i++){
+      var gx=-6+i*0.95,gz=(i%3-1)*(gw/3.4);
+      edBox(g,0.5,0.3,0.5,i%2?0x6fa855:0x548c40,gx,0.3,gz,i*0.7,1);
+    }
+  }else if(kind==='road'||kind==='kacchi'){
     var kacchi=kind==='kacchi';
     edBox(g,12.5,1.5,7.5,kacchi?0x6e4c2e:0x4a4f52,0,-0.78,0); /* neev skirt: dhalaan par hawa me nahi */
     edBox(g,12,0.24,7,kacchi?0x9a6b43:0x3a3f44,0,0.02,0,0,0.96);
@@ -34130,8 +34204,8 @@ function edBuildProp(kind){
   }
   return g;
 }
-var ED_PROP_R={road:6.5,kacchi:6.5,railing:4.5,bench:1.6,light:1.4,phoolKyaari:1.9};
-var ED_PROP_Y={road:0.04,kacchi:0.04,railing:-0.03,bench:-0.03,light:-0.03,phoolKyaari:-0.02};
+var ED_PROP_R={road:6.5,kacchi:6.5,railing:4.5,bench:1.6,light:1.4,phoolKyaari:1.9,ghaas:6.5};
+var ED_PROP_Y={road:0.04,kacchi:0.04,railing:-0.03,bench:-0.03,light:-0.03,phoolKyaari:-0.02,ghaas:0.14};
 function edPropCollider(kind,x,z,rot,s,gy){
   if(kind==='railing')
     return collideBox(x,z,4.25*s,0.24*s,rot,gy+1.18,gy-0.6);
@@ -34162,7 +34236,7 @@ function edAddHouseProp(rec,saved,skipRebuild){
 function edAddProp(rec,saved,skipRebuild){
   if(rec.kind==='house')return edAddHouseProp(rec,saved,skipRebuild);
   var gy=groundH(rec.x,rec.z);
-  var g=edBuildProp(rec.kind);
+  var g=edBuildProp(rec.kind,rec);
   g.position.set(rec.x,gy+(ED_PROP_Y[rec.kind]||0),rec.z);
   g.rotation.y=rec.rot;g.scale.setScalar(rec.s||1);
   scene.add(g);
@@ -34557,7 +34631,87 @@ function edSelForGroup(g){
     r:base*((g.userData.__ed&&g.userData.__ed.s)||1)*
       (g.userData.__edScaleF||1)};
 }
+
+/* SCREEN-SPACE CHUNAV (user order 28 Dec: "select ab bhi nhi ho rha,
+   kuch chize touch krne me kuch hota hi nhi, bolta hai kuch nhi
+   chua"): pehle tap ka hisaab ZAMEEN ke point se hota tha — ped ki
+   chhat/ghar ki chhat/railing par tap karo to ray zameen par cheez
+   ke bahut peeche girti thi, isliye "kuch nahi chuna" aata tha.
+   Ab har cheez ko screen par laakar tap se sabse paas wali pakdi
+   jaati hai: cheez ki khadi lakeer (neeche se upar tak) se doori,
+   chaudaai ki chhoot ke saath. Patli railing/bench/light bhi
+   paas tap karne se pakdi jayegi. */
+var _edV1=new THREE.Vector3(),_edV2=new THREE.Vector3(),
+    _edCamDir=new THREE.Vector3();
+function edSegDistPx(cx,cy,x,y,z,h){
+  var dx=x-camera.position.x,dy=y-camera.position.y,
+      dz=z-camera.position.z;
+  if(dx*_edCamDir.x+dy*_edCamDir.y+dz*_edCamDir.z<1.5)return 1e9;
+  _edV1.set(x,y,z).project(camera);
+  _edV2.set(x,y+h,z).project(camera);
+  var ax=(_edV1.x*0.5+0.5)*window.innerWidth,
+      ay=(-_edV1.y*0.5+0.5)*window.innerHeight,
+      bx=(_edV2.x*0.5+0.5)*window.innerWidth,
+      by=(-_edV2.y*0.5+0.5)*window.innerHeight;
+  var vx=bx-ax,vy=by-ay,len2=vx*vx+vy*vy,t=0;
+  if(len2>0.01)t=((cx-ax)*vx+(cy-ay)*vy)/len2;
+  t=t<0?0:t>1?1:t;
+  return Math.hypot(cx-(ax+vx*t),cy-(ay+vy*t));
+}
+function edScreenPick(cx,cy){
+  camera.getWorldDirection(_edCamDir);
+  var focal=(window.innerHeight/2)/
+    Math.tan((camera.fov||55)*Math.PI/360);
+  var best=null,bestScore=1e9;
+  function consider(sel,x,y,z,h,radW,camD){
+    var d=edSegDistPx(cx,cy,x,y,z,h);
+    if(d>320)return;
+    var allow=Math.min(78,radW*focal/Math.max(camD,4));
+    var score=Math.max(0,d-allow)+camD*0.03;
+    if(score<bestScore){bestScore=score;best=sel;}
+  }
+  window.__edItems.forEach(function(it){
+    if(it._edDeleted||typeof it.x!=='number')return;
+    var camD=Math.hypot(camera.position.x-it.x,
+      camera.position.z-it.z);
+    if(camD>200)return;
+    var s=it.s||1,k=it.__edKind;
+    if(k==='ghar')
+      consider(edSelForItem(it),it.x,it.y||groundH(it.x,it.z),it.z,
+        9.5,Math.max(it.w||8,it.d||8)/2,camD);
+    else if(k==='ped')
+      consider(edSelForItem(it),it.x,
+        (typeof it.y==='number'?it.y:groundH(it.x,it.z)),it.z,
+        8.5*s,2.7*s,camD);
+    else if(k==='jhaadi'||k==='phool')
+      consider(edSelForItem(it),it.x,
+        (typeof it.y==='number'?it.y:groundH(it.x,it.z)),it.z,
+        1.7*s,1.7*s,camD);
+    else
+      consider(edSelForItem(it),it.x,
+        (typeof it.y==='number'?it.y:groundH(it.x,it.z)),it.z,
+        2.2*s,1.5*s,camD);
+  });
+  window.__edGroups.forEach(function(g){
+    if(!g.parent||!g.visible||g.userData.__edDeleted)return;
+    var camD=Math.hypot(camera.position.x-g.position.x,
+      camera.position.z-g.position.z);
+    if(camD>200)return;
+    var kind=g.userData.__edKindName||
+      (g.userData.__ed&&g.userData.__ed.kind)||'ped';
+    var s=(g.userData.__ed&&g.userData.__ed.s)||1;
+    var h={ped:8.5,railing:1.25,bench:1.15,light:5.6,
+      road:0.5,kacchi:0.5,phoolKyaari:1,ghaas:0.6}[kind]||3;
+    var rad={ped:2.7,railing:4.3,bench:1.25,light:0.9,
+      road:6.2,kacchi:6.2,phoolKyaari:1.7,ghaas:6.2}[kind]||2;
+    consider(edSelForGroup(g),g.position.x,g.position.y,
+      g.position.z,h*s,rad*s,camD);
+  });
+  return best?{sel:best,score:bestScore}:null;
+}
 function edPick(cx,cy){
+  var near=edScreenPick(cx,cy);
+  if(near&&near.score<=66)return near.sel;
   var ndc=new THREE.Vector2((cx/window.innerWidth)*2-1,
     -(cy/window.innerHeight)*2+1);
   edRay.setFromCamera(ndc,camera);
@@ -34576,13 +34730,13 @@ function edPick(cx,cy){
   var groups=window.__edGroups.filter(function(g){
     return g.parent&&g.visible&&!g.userData.__edDeleted&&
       Math.hypot(camera.position.x-g.position.x,
-        camera.position.z-g.position.z)<115;
+        camera.position.z-g.position.z)<175;
   }).sort(function(a,b){
     return Math.hypot(camera.position.x-a.position.x,
       camera.position.z-a.position.z)-
       Math.hypot(camera.position.x-b.position.x,
       camera.position.z-b.position.z);
-  }).slice(0,26);
+  }).slice(0,60);
   var gh=edRay.intersectObjects(groups,true);
   for(var j=0;j<gh.length;j++){
     var o=gh[j].object;
@@ -34590,15 +34744,16 @@ function edPick(cx,cy){
     if(o&&!o.userData.__edDeleted)
       return edSelForGroup(o);
   }
+  if(near&&near.score<=185)return near.sel;
   var gp=edGroundPoint(cx,cy);
-  if(!gp)return null;
+  if(!gp)return near?near.sel:null;
   var best=null,bestScore=1e9;
   (window.__houseSpots||[]).forEach(function(sp){
     if(sp._edDeleted)return;
     var dx=gp[0]-sp.x,dz=gp[1]-sp.z;
     var cos=Math.cos(sp.ry||0),sin=Math.sin(sp.ry||0);
     var lx=dx*cos-dz*sin,lz=dx*sin+dz*cos;
-    if(Math.abs(lx)<sp.w/2+2.5&&Math.abs(lz)<sp.d/2+2.5){
+    if(Math.abs(lx)<sp.w/2+4.5&&Math.abs(lz)<sp.d/2+4.5){
       var score=Math.hypot(dx,dz)-Math.max(sp.w,sp.d)/2;
       if(score<bestScore){bestScore=score;best=edSelForItem(sp);}
     }
@@ -34606,13 +34761,13 @@ function edPick(cx,cy){
   window.__edItems.forEach(function(it){
     if(it._edDeleted||it.__edKind==='ghar')return;
     var d=Math.hypot(gp[0]-it.x,gp[1]-it.z);
-    var lim=(it.__edKind==='jhaadi'||it.__edKind==='phool')?5:7;
+    var lim=(it.__edKind==='jhaadi'||it.__edKind==='phool')?8:13;
     if(d<lim&&d<bestScore){bestScore=d;best=edSelForItem(it);}
   });
   window.__edGroups.forEach(function(g){
     if(!g.visible||g.userData.__edDeleted)return;
     var d=Math.hypot(gp[0]-g.position.x,gp[1]-g.position.z);
-    if(d<8&&d<bestScore){
+    if(d<15&&d<bestScore){
       bestScore=d;
       best=edSelForGroup(g);
     }
@@ -34624,7 +34779,7 @@ function edPick(cx,cy){
      jagah par railing/road tukda lag sakta hai. */
   var seg=(typeof nearestRoadSeg==='function')?
     nearestRoadSeg(gp[0],gp[1]):null;
-  if(seg&&seg.d<seg.w+1.6&&bestScore>3.2){
+  if(seg&&seg.d<seg.w+3.4&&bestScore>3.2){
     var edge=seg.d>seg.w-0.5;
     return {type:'road',
       ref:{x:gp[0],z:gp[1],cx:seg.x,cz:seg.z,ux:seg.ux,uz:seg.uz,
@@ -34633,7 +34788,7 @@ function edPick(cx,cy){
         (seg.t==='d'?'Kacchi road':'Pakki road'),
       r:seg.w+2.2};
   }
-  return best;
+  return best||(near?near.sel:null);
 }
 /* chuni cheez ko nayi jagah le jaana theek hai? Road/railing/bench
    sadak ke paas lag sakte hain, ghar/ped sadak se door rahenge. */
@@ -34669,7 +34824,7 @@ function edTap(cx,cy){
   if(sel)edSelect(sel);
   else{
     edSelect(null);
-    edSay('Kuch nahi chuna — ped, ghar ya cheez ke upar tap karo');
+    edSay('Paas me kuch nahi mila — cheez ke aur paas tap karo, ya khaali jagah ghaseet kar camera paas le jao');
   }
 }
 /* ---- save wale badlaav wapas lagao (GLB ped der se aate hain,
@@ -35066,7 +35221,11 @@ function edLiveMoveSel(nx,nz){
   }
   var gy=groundH(nx,nz);
   edRing.position.set(nx,gy+0.18,nz);
+  edRing2.position.set(nx,gy+0.2,nz);
+  edDisc.position.set(nx,gy+0.16,nz);
   edBeam.position.set(nx,gy+8,nz);
+  edMarkerY=gy+edSelHeight(edSel)+1.7;
+  edMarker.position.x=nx;edMarker.position.z=nz;
 }
 var edLayer=document.getElementById('editorLayer');
 var edPtr=null;
