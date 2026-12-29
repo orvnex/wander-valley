@@ -22113,9 +22113,8 @@ signBatch.build();
       var px=Math.cos(pl.ang),pz=-Math.sin(pl.ang);
       var reach=isBridge?1.05:1.3;
       d.position.set(pl.x-px*reach*pl.side,
-        pl.y+(isBridge?5.15:7.38),pl.z-pz*reach*pl.side);
-      d.quaternion.setFromEuler(new THREE.Euler(0,pl.ang,
-        pl.side*0.09,'YXZ'));
+        pl.y+(isBridge?5.32:7.52),pl.z-pz*reach*pl.side);
+      d.quaternion.setFromEuler(new THREE.Euler(0,pl.ang,0,'YXZ')); /* baanh seedhi, sir usi ke sire par chipka */
       d.scale.set(isBridge?0.82:1,1,1);
     },true,220,560);
   instancedChunked(new THREE.BoxGeometry(0.98,0.18,0.44),
@@ -23735,12 +23734,25 @@ barkBatch.buildTex(TEX.bark,0.98);
       transparent:true,opacity:0,blending:THREE.AdditiveBlending,
       depthWrite:false});
     window.__poolMats=[poolMat];
+    /* REALISTIC LIGHT: sirf sadak lamp nahi — har lamp/laltain/diya
+       aur neechi khidki ke neeche bhi zameen par garam glow pade,
+       jaise asal me roshni girti hai. Ek hi instanced mesh, draw
+       call wahi. */
+    var _allPools=window.__roadPools.slice();
+    lampPts.forEach(function(pt){
+      var gy2=groundH(pt.x,pt.z);
+      _allPools.push({x:pt.x,y:gy2+0.24,z:pt.z,r:2.2+(pt.h||3)*0.55});
+    });
+    winPts.forEach(function(pt){
+      if(pt.y!==undefined&&pt.y<5)
+        _allPools.push({x:pt.x,y:groundH(pt.x,pt.z)+0.24,z:pt.z,r:2.6});
+    });
     instancedChunked(new THREE.CircleGeometry(1,20),poolMat,
-      window.__roadPools,function(p,d){
+      _allPools,function(p,d){
         d.position.set(p.x,p.y,p.z);
         d.rotation.set(-Math.PI/2,0,0);
         d.quaternion.setFromEuler(d.rotation);
-        d.scale.set(p.r*0.72,p.r*0.72,1);
+        d.scale.set(p.r*0.98,p.r*0.98,1);
       },false,220,340);
   }
   /* vaadi/nadi par tairti dhund ki parat */
@@ -24560,7 +24572,7 @@ dynamicColliders.push(jeepCollider); /* jeep se bhi koi paar nahi hoga (overlay 
   headlight.target.position.set(0,0.2,20);jeep.add(headlight.target);
   window.__headCone=new THREE.Mesh(
     new THREE.CylinderGeometry(1.85,0.14,12.5,20,1,true),
-    beamMat(0xfff1d6,0.05,0.1,1,0)); /* halki kiran: tirchhi patti nahi lagegi */
+    beamMat(0xfff1d6,0.09,0.1,1,0)); /* halki kiran: tirchhi patti nahi lagegi */
   window.__headCone.rotation.x=Math.PI/2+0.05;
   window.__headCone.position.set(0,0.98,8.2);
   /* headlight ke dono gole: roshni kahan se aa rahi hai saaf dikhe */
@@ -24574,6 +24586,15 @@ dynamicColliders.push(jeepCollider); /* jeep se bhi koi paar nahi hoga (overlay 
   });
   window.__headCone.renderOrder=7;
   jeep.add(window.__headCone);
+  /* headlight ka zameen-glow: aage sadak par lamba garam gola */
+  window.__headPool=new THREE.Mesh(new THREE.CircleGeometry(1,24),
+    new THREE.MeshBasicMaterial({map:glowTex,color:0xffe9bb,transparent:true,
+      opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  window.__headPool.rotation.x=-Math.PI/2;
+  window.__headPool.scale.set(3.4,8.5,1);
+  window.__headPool.position.set(0,0.16,9.5);
+  window.__headPool.renderOrder=6;
+  jeep.add(window.__headPool);
   window.__jeepBack=true;
 })();
 /* spawn par bhi pahiye zameen par sahi (user order 28 Dec): chalte
@@ -27632,12 +27653,12 @@ function applyMode(m){
   /* REALISTIC LIGHT (user order): bada glow-gola band — halo chhota
      aur halka, sadak par roshni naram padegi, poora nazara dhula
      nahi hoga. Rasta ambient/moonlight se saaf dikhega. */
-  var _lampGlow=Math.min(0.3+(m.rain||0)*0.28,(m.glow*0.75+m.lamp*0.1)*(1+(m.rain||0)*1.9)); /* emissive bloom: baarish me halo tez */
+  var _lampGlow=Math.min(0.52+(m.rain||0)*0.25,(m.glow*1.15+m.lamp*0.17)*(1+(m.rain||0)*1.6)); /* emissive bloom: baarish me halo tez */
   if(window.__cityGlowMats)window.__cityGlowMats.forEach(function(gm){gm.opacity=_lampGlow;});
   if(window.__glowMats)window.__glowMats.forEach(function(gm,i){
-    gm.opacity=i?Math.min(0.2,m.glow*0.5+m.lamp*0.06):_lampGlow;});
+    gm.opacity=i?Math.min(0.34,m.glow*0.85+m.lamp*0.1):_lampGlow;});
   if(window.__poolMats)window.__poolMats.forEach(function(pm){
-    pm.opacity=Math.min(0.1+(m.rain||0)*0.3,(m.glow*0.3+m.lamp*0.045)*(1+(m.rain||0)*2.4));}); /* roshni-gola halka: tez peela pool nahi */
+    pm.opacity=Math.min(0.36+(m.rain||0)*0.22,(m.glow*0.95+m.lamp*0.17)*(1+(m.rain||0)*1.6));}); /* zameen par roshni saaf pade, kinara ghula hua */
   if(window.__mistPlanes)window.__mistPlanes.forEach(function(mp){
     mp.visible=false;mp.material.opacity=0; /* dhundh patti band (user: light ray sab hatao) */
     mp.material.color.copy(m._fog).lerp(new THREE.Color(0xffffff),0.35);
@@ -30229,7 +30250,7 @@ function updateLightPool(dt){
         slot.src=ns;
         if(ns){
           slot.light.color.copy(ns.light.color);
-          slot.light.distance=ns.light.distance;
+          slot.light.distance=ns.light.distance*1.2;
           slot.light.decay=ns.light.decay;
         }
       }
@@ -30239,7 +30260,7 @@ function updateLightPool(dt){
     var sl=lightPool[i];
     if(sl.src){
       sl.light.position.copy(sl.src.world);
-      sl.light.intensity=sl.src.light.intensity; /* flicker/mode intensity taaza */
+      sl.light.intensity=sl.src.light.intensity*1.45; /* paas ki roshni saaf pade */
     }else sl.light.intensity=0;
   }
 }
@@ -32560,7 +32581,8 @@ requestAnimationFrame(tick);
     updateJeepBtn();
     updateMinimap();
     var _hlOn=driving&&window.__lampMat.emissiveIntensity>0.8;
-    if(headlight)headlight.intensity=_hlOn?34:0; /* naram roshni: sadak dikhe, peela gola na bane; khadi gaadi ki light band */
+    if(headlight)headlight.intensity=_hlOn?58:0;
+    if(window.__headPool)window.__headPool.material.opacity+=((_hlOn?0.34:0)-window.__headPool.material.opacity)*Math.min(1,dt*6); /* naram roshni: sadak dikhe, peela gola na bane; khadi gaadi ki light band */
     if(window.__headGlow)window.__headGlow.forEach(function(gs){
       gs.material.opacity+=((_hlOn?0.55:0)-gs.material.opacity)*Math.min(1,dt*6);});
     updateEngineSound();
