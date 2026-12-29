@@ -6552,6 +6552,22 @@ function detailedTree(x,y,z,s,ry,pine,parent,forceKind){
      dono type ke ped mixed, har ped alag size/shape me */
   var heroKind=forceKind!==undefined?forceKind:
     (inSuraj?(_hm<2?'cherry':(_hm===2?'maple':null)):null);
+  /* SAKURA PED CAP (user 30 Dec: cherry+maple pure sheher me sirf 20,
+     hare ped bhi kam): editor ke lagaye ped (forceKind) is cap se bahar,
+     user save kabhi nahi katega. Hissa: main 12, terrace 5, purab 5,
+     kul 20. detailedTree se zyada se zyada 4. */
+  var _sakCM=window.__sakuraCM||(window.__sakuraCM={n:0,main:0,north:0,east:0,det:0,green:0});
+  var _inSak=!parent&&x>1230&&x<1800&&z>600&&z<1120;
+  if(heroKind&&forceKind===undefined&&_inSak){
+    var _zone=z<760?'north':((x>1600||z>990)?'east':'main');
+    var _zcap=_zone==='main'?12:5;
+    if(_sakCM.n>=20||_sakCM[_zone]>=_zcap||_sakCM.det>=4)
+      return new THREE.Group();
+    _sakCM.n++;_sakCM[_zone]++;_sakCM.det++;
+  }
+  /* hare/devdaar detailed ped bhi Sakura me patle: har teesra hi bache */
+  if(!heroKind&&forceKind===undefined&&_inSak&&_hm!==0)
+    return new THREE.Group();
   if(heroKind){
     var _h1=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1;
     var _h2=Math.abs(Math.sin(x*26.651+z*41.317)*28001.8384)%1;
@@ -19733,10 +19749,18 @@ signBatch.build();
     return {sx:0.8+h1*0.55,sy:0.76+h2*0.62,sz:0.8+h3*0.55,
       sf:0.84+((h1+h2)/2)*0.4};
   }
+  function _sakCMAllow(x,z){
+    if(!(x>1230&&x<1800&&z>600&&z<1120))return true;
+    var c=window.__sakuraCM||(window.__sakuraCM={n:0,main:0,north:0,east:0,det:0,green:0});
+    var zone=z<760?'north':((x>1600||z>990)?'east':'main');
+    if(c.n>=20||c[zone]>=(zone==='main'?12:5))return false;
+    c.n++;c[zone]++;return true;
+  }
   function cherryTree(x,z,s,force){
     if(x>1570&&x<1692&&Math.abs(z-962)<9.5)return false; /* sidhiyon ke beech ped nahi (user order) */
     if(!force&&canopyInHouse(x,z,2.7))return false;
     if(roadDist(x,z)<4.6)return false;
+    if(!_sakCMAllow(x,z))return false; /* kul 20 cherry+maple cap */
     var gy=groundH(x,z),sh=cherryShape(x,z);
     cherryQueue.push({x:x,y:gy,z:z,s:(s||1)*sh.sf,rot:x*0.37+z*0.11,
       sx:sh.sx,sy:sh.sy,sz:sh.sz});
@@ -19750,6 +19774,7 @@ signBatch.build();
     if(x>1570&&x<1692&&Math.abs(z-962)<9.5)return false; /* sidhiyon ke beech ped nahi */
     if(canopyInHouse(x,z,2.7))return false;
     if(roadDist(x,z)<4.6)return false; /* sadak beech ped nahi */
+    if(!_sakCMAllow(x,z))return false; /* kul 20 cherry+maple cap */
     var gy=groundH(x,z),sh=cherryShape(x+31,z-17);
     laneLeafQueue.push({x:x,y:gy-0.12,z:z,s:(s||1)*sh.sf,rot:ry||(x*0.37+z*0.11),
       sx:sh.sx,sy:sh.sy,sz:sh.sz});
@@ -19760,6 +19785,10 @@ signBatch.build();
     if(x>1570&&x<1692&&Math.abs(z-962)<9.5)return false; /* sidhiyon ke beech ped nahi */
     if(!force&&canopyInHouse(x,z,2.7))return false;
     if(roadDist(x,z)<4.6)return false;
+    if(x>1230&&x<1800&&z>600&&z<1120){ /* hare ped bhi kam: Sakura me 25 */
+      var _gc=window.__sakuraCM||(window.__sakuraCM={n:0,main:0,north:0,east:0,det:0,green:0});
+      if(_gc.green>=25)return false;_gc.green++;
+    }
     var gy=groundH(x,z);
     greenQueue.push({x:x,y:gy-0.12,z:z,s:s||1,rot:ry||(x*0.31+z*0.17)});
     collide(x,z,1.55*(s||1),gy+5); /* GOL PED: bada gola, character andar nahi */
@@ -21810,7 +21839,7 @@ signBatch.build();
       _streets.forEach(function(st,si){
         var len=Math.hypot(st[2]-st[0],st[3]-st[1]);
         var ux=(st[2]-st[0])/len,uz=(st[3]-st[1])/len;
-        for(var d=8;d<len-6;d+=22){ /* PED KAM (user 30 Dec): kataar aadhi, cherry phir bhi dikhe */
+        for(var d=8;d<len-6;d+=52){ /* PED BAHUT KAM (user 30 Dec): cherry+maple kul 20, hare bhi kam */
           [-1,1].forEach(function(sd){
             var x=st[0]+ux*d-uz*7.6*sd,z=st[1]+uz*d+ux*7.6*sd;
             if(!_freeSpot(x,z))return;
@@ -21824,7 +21853,7 @@ signBatch.build();
         }
       });
       /* mohalle ke andar khaali jagah me bhi ped-phool ghane */
-      for(var _try=0;_try<800&&_extraTrees<240;_try++){ /* PED KAM: mohalla jungle nahi */
+      for(var _try=0;_try<300&&_extraTrees<46;_try++){ /* PED BAHUT KAM: mohalla khula */
         var gx=1320+_sr()*300,gz=690+_sr()*300;
         if(!_freeSpot(gx,gz))continue;
         var gy2=groundH(gx,gz);if(gy2<1)continue;
@@ -21836,9 +21865,9 @@ signBatch.build();
           collide(gx,gz,0.5,gy2+6);}
       }
       /* baans jhund (reference photo baayein taraf) */
-      [[1360,880],[1388,928],[1568,872],[1540,940],[1470,716],[1408,752]]
+      [[1388,928],[1540,940],[1470,716]]
       .forEach(function(bp){
-        for(var bi=0;bi<14;bi++){
+        for(var bi=0;bi<6;bi++){ /* baans bhi kam (user: green ped kam) */
           var bx=bp[0]+(_sr()-0.5)*9,bz=bp[1]+(_sr()-0.5)*9;
           if(roadDist(bx,bz)<5.5)continue;
           var bg=groundH(bx,bz),bh=5.5+_sr()*3.5;
@@ -21913,17 +21942,13 @@ signBatch.build();
         if(roadDist(pxx,pzz)<3.4)continue;
         drapeDiscMesh(pxx,pzz,1.6+_sr()*2.2,0xf7b8d0,0.06);
       }
-      /* low-poly badal + peeche pahad (reference sunset aasmaan) */
-      for(var ci=0;ci<16;ci++){
-        var cx2=1280+_sr()*420,cz2=560+_sr()*520,cy2=95+_sr()*55;
-        for(var cj=0;cj<5;cj++)
-          b.sph(7+_sr()*9,cj%2?0xffffff:0xfde3ec,
-            cx2+(cj-2)*11,cy2+(_sr()-0.5)*4,cz2+(_sr()-0.5)*10,1.5,0.42,1);
-      }
+      /* BADAL HATAYE (user 30 Dec: 'Japanese saher me ye jo badal hai
+         upar hta do'): Sakura ke upar low-poly badal gole band,
+         aasmaan saaf dikhega */
       /* SAFED PAHAD HATAYA (user 30 Dec: 'Ye white pahad hta do'):
          shanku wale safed pahad poori tarah band — peeche asli hari
          pahadiyan aur khula aasmaan hi dikhega */
-      window.__sakuraTerrace={houses:hi2,trees:treeN+_extraTrees};
+      window.__sakuraTerrace={houses:hi2,trees:treeN+_extraTrees,cherryMaple:(window.__sakuraCM||{}).n,green:(window.__sakuraCM||{}).green};
     })();
     /* kataar wale ped instanced: ~90 mesh ki jagah kuch chunk call */
     [[TREE_GEO.cherryBranch,TREE_MAT.bark,cherryQueue,1],
@@ -21974,7 +21999,7 @@ signBatch.build();
     }
     return out;
   }
-  var deodar=scatter(100,9.5,true),leafy=scatter(65,9,true),grass=scatter(380,6.2); /* PED KAM */ /* PED KAM: 500 -> 280, woh bhi zyada pahad par */
+  var deodar=scatter(35,9.5,true),leafy=scatter(22,9,true),grass=scatter(380,6.2); /* hare/devdaar bahut kam (user 30 Dec) */ /* PED KAM */ /* PED KAM: 500 -> 280, woh bhi zyada pahad par */
   var rocks=scatter(110,8.5);
   [[TREE_GEO.pineBranch,TREE_MAT.bark,deodar],[TREE_GEO.pineCanopy,TREE_MAT.pine,deodar],
    [TREE_GEO.leafBranch,TREE_MAT.bark,leafy],[TREE_GEO.leafCanopy,TREE_MAT.leaf,leafy]
@@ -22820,7 +22845,7 @@ signBatch.build();
     var desert=zn[1]>=400&&zn[0]<0;
     /* PED KAM (27 Dec): sheher/Sakura ilaaka patla (105/80/80/55),
        jungle-pahad-barf ilaake (150) ghane hi rahe */
-    var n=desert?18:[70,100,100,100,55,55,38][zi]||100; /* PED KAM poora map */
+    var n=desert?18:[70,100,100,100,55,55,12][zi]||100; /* Sakura zone hare ped bahut kam (user 30 Dec) */
     for(var i=0;i<n;i++){
       var x=zn[0]+R()*(zn[2]-zn[0]),z=zn[1]+R()*(zn[3]-zn[1]);
       if(roadDist(x,z)<9)continue;
@@ -25546,7 +25571,7 @@ window.__poseDriver=poseDriver;
       [900,-730,285,275,90,'hill'],[880,715,280,280,42,'snow'],
       [-800,60,280,280,52,'green'],[0,-790,245,215,22,'city'], /* PED KAM (27 Dec) */
       [-980,-700,430,430,24,'city'],[0,735,310,245,26,'desert'],
-      [1520,880,330,310,8,'green'] /* Sakura ped aur kam (27 Dec) */
+      [1520,880,330,310,3,'green'] /* Sakura hare ped bahut kam (user 30 Dec) */
     ];
     var MIX={
       green:[['oak',.30],['birch',.22],['apple',.16],['acacia',.14],['willow',.08],['pine',.10]],
@@ -32898,6 +32923,14 @@ requestAnimationFrame(tick);
   }
   function put(q,x,z,s,margin){
     if(!clearOf(x,z,margin||5.1))return false;
+    if((q===cherryQ||q===mapleQ)&&x>1230&&x<1800&&z>600&&z<1120){
+      /* Sakura kul 20 cherry+maple cap (user 30 Dec) — ye kataar bhi
+         usi ginati me hai, alag se nahi badhegi */
+      var _c=window.__sakuraCM||(window.__sakuraCM={n:0,main:0,north:0,east:0,det:0,green:0});
+      var _zn=z<760?'north':((x>1600||z>990)?'east':'main');
+      if(_c.n>=20||_c[_zn]>=(_zn==='main'?12:5))return false;
+      _c.n++;_c[_zn]++;
+    }
     var gy=groundH(x,z);
     var it={x:x,y:gy-0.14,z:z,s:s,rot:R()*6.28};
     if(q===cherryQ||q===mapleQ){ /* har cherry/maple alag size/shape (user order) */
@@ -32983,9 +33016,8 @@ requestAnimationFrame(tick);
   bambooGrove(-112,-108,4.8,36);bambooGrove(64,-92,4.2,30);
   bambooGrove(-186,-24,4.0,28);bambooGrove(150,-66,4.4,32);
   /* Sakura Machi: nahar + Sakura Ike kinare baans-jhund */
-  bambooGrove(1380,1014,4.4,32);bambooGrove(1505,1052,4.2,30);
-  bambooGrove(1595,1005,4.6,34);bambooGrove(1335,1050,4.0,28);
-  bambooGrove(1620,930,4.2,30);
+  bambooGrove(1380,1014,4.4,8);bambooGrove(1595,1005,4.6,8);
+  /* Sakura baans bhi kam (user: green ped kam) */
   /* maple aur jagah: cabin chowk, jheel, town, cherry valley kinara */
   [[-24,-16],[30,-22],[-118,34],[-196,26],[238,-96],[272,-44],
    [-128,138],[-178,196],[96,128],[-88,-64]].forEach(function(p,i){
