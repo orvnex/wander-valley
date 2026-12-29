@@ -25009,7 +25009,7 @@ window.__poseDriver=poseDriver;
              uski sabse neechi zameen se 1.8m neeche tak jaati hai,
              upar chauda seedhi-daar chabutra retaining terrace jaisa. */
           var fg2=footprintGround(sp.x,sp.z,sp.w+4.6,sp.d+4.6,sp.ry);
-          var top2=sp.y+0.12,bot2=Math.min(fg2[0],sp.y)-1.8;
+          var top2=sp.y+0.12,bot2=Math.min(fg2[0],sp.y)-2.6;
           d.position.set(sp.x,(top2+bot2)/2,sp.z);
           d.rotation.set(0,sp.ry,0);
           d.scale.set(sp.w+2.4,Math.max(2.5,top2-bot2),sp.d+2.4);
@@ -25025,7 +25025,7 @@ window.__poseDriver=poseDriver;
         edRegisterMesh(m2,idxs.map(function(gi){return live[gi];}),
           function(sp,dd){
             var fg=footprintGround(sp.x,sp.z,sp.w+4.6,sp.d+4.6,sp.ry);
-            var top=sp.y-0.55,bot=Math.min(fg[0],sp.y)-1.8;
+            var top=sp.y-0.55,bot=Math.min(fg[0],sp.y)-2.6;
             dd.position.set(sp.x,(top+bot)/2,sp.z);
             dd.rotation.set(0,sp.ry,0);dd.quaternion.setFromEuler(dd.rotation);
             dd.scale.set(sp.w+4.4,Math.max(0.4,top-bot),sp.d+4.4);
@@ -25038,7 +25038,7 @@ window.__poseDriver=poseDriver;
         edRegisterMesh(m,idxs.map(function(gi){return live[gi];}),
           function(sp,dd){
             var fg=footprintGround(sp.x,sp.z,sp.w+4.6,sp.d+4.6,sp.ry);
-            var top=sp.y+0.12,bot=Math.min(fg[0],sp.y)-1.8;
+            var top=sp.y+0.12,bot=Math.min(fg[0],sp.y)-2.6;
             dd.position.set(sp.x,(top+bot)/2,sp.z);
             dd.rotation.set(0,sp.ry,0);dd.quaternion.setFromEuler(dd.rotation);
             dd.scale.set(sp.w+2.4,Math.max(2.5,top-bot),sp.d+2.4);
@@ -34829,6 +34829,7 @@ function edDeleteSel(record){
     var sp=sel.ref;
     sp._edDeleted=true;
     edColOff(edFindBox(sp));
+    if(sp.__edEntries)edUpdateItem(sp,true); /* neev bhi poori hate, aadha na bache */
     if(sp._group)edRemoveHouseGroup(sp); /* editor ghar: rebuild nahi */
     else if(window.__rebuildHouses)window.__rebuildHouses();
     if(sp.__edProp){
@@ -35397,6 +35398,16 @@ function edBuildHouseGroup(sp){
   }else{
     g.add(edBuildHouseMesh(sp));
     sp._bakuReal=false;sp._gyOff=0;sp._baseScale=[1,1,1];
+    /* NEEV PAKKI (user 30 Dec screenshot: ghar hawa me latka,
+       neeche ka part gayab): editor ghar ke neeche patthar neev
+       sabse neechi zameen se 2m neeche tak — ghar zameen par
+       poora baithega, khambon par nahi dikhega */
+    var B2=edParts();
+    var _fg2=footprintGround(sp.x,sp.z,sp.w+4.2,sp.d+4.2,sp.ry||0);
+    var _bot2=Math.min(_fg2[0],sp.y)-2.0-sp.y;
+    B2.bx(0xcac0ae,sp.w+2.6,0.3-_bot2,sp.d+2.6,0,(0.3+_bot2)/2,0);
+    B2.bx(0xb8a888,sp.w+3.6,0.55,sp.d+3.6,0,-0.25,0);
+    g.add(B2.mesh());
   }
   sp._bw=sp.w;sp._bd=sp.d;sp._group=g;
   g.userData.__edHouseSp=sp;
