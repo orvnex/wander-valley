@@ -18675,7 +18675,9 @@ yield; /* browser ko saans: paint + input */
       return null;
     }
     var checked=0,uncovered=0,runs=[];
-    ROUTES.forEach(function(route){
+    var allRoutes=ROUTES.concat((window.__roadConnectors||[]).map(function(cn){
+      return {t:cn.t,w:cn.w||3.35,pts:[[cn.ax,cn.az],[cn.bx,cn.bz]]};}));
+    allRoutes.forEach(function(route){
       var samples=resampleRoute(route.pts,2.6);
       var needs=samples.map(function(sm){checked++;var h=needH(sm,route);if(h!==null)uncovered++;return h;});
       var i=0;
@@ -18710,7 +18712,7 @@ yield; /* browser ko saans: paint + input */
     /* dobara scan: ab kitna kata hissa bacha (saboot, daawa nahi) */
     grid=buildGrid();
     var left=0;
-    ROUTES.forEach(function(route){
+    allRoutes.forEach(function(route){
       resampleRoute(route.pts,2.6).forEach(function(sm){
         if(needH(sm,route)!==null)left++;
       });
