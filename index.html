@@ -40474,7 +40474,15 @@ setInterval(function(){
 },700);
 function choose(i){
   dialog.style.display='none';
-  if(i===4){speak('Theek hai bhaiya, phir aana',0.92);askedAt=Date.now();return;}
+  if(i===4){
+    toast('🧑 Character: “Nahi chahiye”');
+    try{var _u=new SpeechSynthesisUtterance('Nahi chahiye');_u.lang='hi-IN';_u.rate=0.98;speechSynthesis.cancel();speechSynthesis.speak(_u);}catch(e){}
+    setTimeout(function(){
+      toast('🧑‍🔧 Pump wala: “Theek hai bhaiya”');
+      try{var _u2=new SpeechSynthesisUtterance('Theek hai bhaiya');_u2.lang='hi-IN';_u2.rate=0.92;_u2.pitch=0.85;speechSynthesis.speak(_u2);}catch(e){}
+    },1300);
+    askedAt=Date.now();return;
+  }
   var want=i===0?(CAP-getFuel()):[0,1,2,10][i];
   want=Math.min(want,CAP-getFuel());
   if(want<=0.05){toast('🧑‍🔧 Pump wala: “Bhaiya pehle se full hai”');speak('Bhaiya pehle se full hai',0.92);askedAt=Date.now();return;}
@@ -40558,6 +40566,23 @@ setInterval(function(){
   });
 },220);
 
+/* pump ke andar ghusna band: machine/khamba/chhat ke khambhe se dhakka bahar */
+setInterval(function(){
+  var st=G.state?G.state():{};var p=st.player;if(!p)return;
+  pumpList.forEach(function(pp){
+    if(Math.hypot(p[0]-pp.x,p[2]-pp.z)>26)return;
+    var ry=pp.att?pp.att.ry:0,cs=Math.cos(ry),sn=Math.sin(ry);
+    [[-3.6,2.8,1.25],[3.6,2.8,1.25],[-8,-5,0.75],[8,-5,0.75],[-8,5,0.75],[8,5,0.75],[10.5,6.5,0.75],[-6,-6.5,3.6]].forEach(function(o){
+      var wx=pp.x+o[0]*cs+o[1]*sn,wz=pp.z-o[0]*sn+o[1]*cs;
+      var dx=p[0]-wx,dz=p[2]-wz,d=Math.hypot(dx,dz),min=o[2]+(st.driving?1.15:0.55);
+      if(d>0.001&&d<min&&G.player){
+        G.player.position.x=wx+dx/d*min;
+        G.player.position.z=wz+dz/d*min;
+        p[0]=G.player.position.x;p[2]=G.player.position.z;
+      }
+    });
+  });
+},90);
 window.__petrol={pumps:pumpList,ballsHidden:ballsHidden,
   fuel:getFuel,coins:function(){return coins;}};
 console.log('[PETROL] '+pumpList.length+' pump, '+ballsHidden+' gend hati');
