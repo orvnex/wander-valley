@@ -7529,7 +7529,7 @@ function resampleRoute(pts,step){
        (kati kinari) reh jaati thi. Ab apron j.r+2.3: ribbon apron ke
        UPAR chadhkar milti hai, gap kabhi nahi, unchai wahi profile. */
     if(!j.cross&&!j.dead&&!elevated)return; /* ROADS V2: har sire par gol gola nahi, sirf chauraaha/band sira */
-    var r=Math.min(j.r+0.6,6.4),seg=34; /* bada gol gola kabhi nahi: apron seema me */ /* ribbon ke aakhiri sample (2.6m step) tak overlap: gap-ring band, disc phir bhi seema me */
+    var r=Math.min(j.r+1.5,8.2),seg=34; /* bada gol gola kabhi nahi: apron seema me */ /* ribbon ke aakhiri sample (2.6m step) tak overlap: gap-ring band, disc phir bhi seema me */
     if(elevated)r=Math.min(j.r+1.5,8.6); /* flyover merge apron deck se juda, latka nahi */
     if(r<2.2)return;
     var jProf=roadProfileH(j.x,j.z,undefined);
@@ -29350,7 +29350,7 @@ var mmPOI=[
  ['🛕',705,-705],['🛕',141,-74],['🎓',-700,30],['🏗',-772,85],['🏗',-830,-450],
  ['🏥',40,-760],['🌳',-120,-840],
  ['🍞',-126,-74],['🔥',-145,-105],['🐴',-15,10],['🏖',245,180],['🏖',858,266],['🏰',700,70],['🏭',-150,520],
- ['🏔',955,-95],['🏔',795,625],['🏔',-1330,-1030],['🏠',0,0],['🏙',0,-800],['🌄',1480,895],['🌲',1520,820]];
+ ['🏔',955,-95],['🏔',795,625],['🏔',-1330,-1030],['🏠',0,0],['🏙',0,-800],['🌄',1480,895],['🌲',1520,820],['⛽',850,238],['⛽',214,-24],['⛽',908,528],['⛽',88,-712],['⛽',292,-38],['⛽',-198,-148],['⛽',64,632],['⛽',42,-728],['⛽',-948,-668],['⛽',988,-58]];
 yield; /* browser ko saans: paint + input */
 /* ===== GULABI RAASTA: sadkon ka graph + Dijkstra shortest path ===== */
 /* NAV_EXTRA: sirf gulabi raaste ke liye sheher ki grid sadkein har
@@ -40092,5 +40092,341 @@ console.log('[NPC] '+npcs.length+' NPC taiyaar');
 })();
 
 </script>
+<script>
+/* ===== PETROL PUMP + GEND HATAO + SEAT FIX (user order 30 Dec 2026) ===== */
+(function(){
+'use strict';
+var tries=0;
+(function wait(){ if(window.__game&&window.__game.scene&&window.THREE)init();
+  else if(++tries<240)setTimeout(wait,300); })();
+function init(){
+if(window.__petrol)return;
+var G=window.__game,THREE=window.THREE,scene=G.scene;
+var groundH=G.groundH;
+
+/* ---- 1) GOL GOL COLOURFUL BALL HATAO, asal chapte phool ---- */
+var ballsHidden=0;
+scene.traverse(function(o){
+  if(o.isInstancedMesh&&o.geometry&&o.geometry.type==='SphereGeometry'){
+    var r=o.geometry.parameters?o.geometry.parameters.radius:9;
+    if(r<=0.22&&o.count>15){o.visible=false;ballsHidden+=o.count;}
+  }
+});
+/* chapta 5-pankhudi phool, gend bilkul nahi */
+(function flatFlowers(){
+  var shape=new THREE.Shape();
+  for(var i=0;i<10;i++){var a=i/10*Math.PI*2,rr=i%2?0.09:0.2;
+    var x=Math.cos(a)*rr,y=Math.sin(a)*rr;
+    if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);}
+  shape.closePath();
+  var geo=new THREE.ShapeGeometry(shape);
+  geo.rotateX(-Math.PI/2);
+  var zones=[[255,-70],[-235,-178],[28,96],[46,32],[-150,164],[245,180],[30,600],[0,-800],[-980,-700],[955,-92],[185,95]];
+  var pts=[];
+  zones.forEach(function(zn){
+    for(var i=0;i<90;i++){
+      var a=Math.random()*6.28,d=8+Math.random()*42;
+      var x=zn[0]+Math.cos(a)*d,z=zn[1]+Math.sin(a)*d;
+      if(groundH(x,z)<0.6)continue;
+      pts.push([x,z]);
+    }
+  });
+  var im=new THREE.InstancedMesh(geo,
+    new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),pts.length);
+  var dummy=new THREE.Object3D(),col=new THREE.Color();
+  var cols=[0xff5d8f,0xffc94d,0xffffff,0xc77dff,0xff7a59,0xff8fab];
+  pts.forEach(function(p,i){
+    dummy.position.set(p[0],groundH(p[0],p[1])+0.16,p[1]);
+    dummy.rotation.set(0,Math.random()*6.28,0);
+    var s=0.8+Math.random()*0.9;dummy.scale.set(s,1,s);
+    dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);
+    im.setColorAt(i,col.setHex(cols[(Math.random()*cols.length)|0]));
+  });
+  im.instanceMatrix.needsUpdate=true;
+  if(im.instanceColor)im.instanceColor.needsUpdate=true;
+  scene.add(im);
+})();
+
+/* ---- 2) SEAT FIX: har gaadi ke hisab se baithna ---- */
+function seatFix(){
+  (G.vehicles||[]).forEach(function(v){
+    if(v._seatFixed||!v.seat)return;v._seatFixed=1;
+    var t=(v.type||'')+' '+(v.name||'');
+    if(/auto/i.test(t)){v.seat[1]+=0.20;v.seat[2]-=0.04;if(v.eye)v.eye[1]+=0.12;}
+    else if(/jeep/i.test(t)){v.seat[1]+=0.07;}
+    else{v.seat[1]+=0.22;v.seat[2]-=0.03;if(v.eye)v.eye[1]+=0.10;}
+    v.scale=Math.min(v.scale||0.84,0.82);
+  });
+}
+seatFix();setInterval(seatFix,4000);
+
+/* ---- 3) PETROL PUMP: har sheher 1-2, realistic machine side me ---- */
+var PUMPS=[
+ [850,238,0.5,1],[214,-24,1.35,1],[908,528,0.2,1],[88,-712,0,1],[1452,928,0,1],
+ [292,-38,0.4,0],[-198,-148,0.9,0],[62,122,0.2,0],[64,632,0.5,0],[42,-728,0,0],
+ [-948,-668,0,0],[-668,62,0.3,0],[988,-58,0.4,0],[828,658,0.2,0],[932,-758,0.3,0],
+ [-118,192,0.6,0],[142,-38,0.8,0],[278,208,0.5,0],[-262,208,0.4,0],[700,300,0.3,0]
+];
+function mat(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.65:r});}
+function box(parent,w,h,d,c,x,y,z,ry){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+  m.position.set(x,y,z);if(ry)m.rotation.y=ry;
+  m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function boardTexture(){
+  var cv=document.createElement('canvas');cv.width=256;cv.height=160;
+  var g=cv.getContext('2d');
+  g.fillStyle='#0b6e4f';g.fillRect(0,0,256,160);
+  g.fillStyle='#fff';g.font='bold 44px system-ui';g.textAlign='center';
+  g.fillText('PETROL',128,58);
+  g.font='bold 40px system-ui';g.fillStyle='#ffd54d';
+  g.fillText('₹105 / L',128,116);
+  var t=new THREE.CanvasTexture(cv);return t;
+}
+var boardTex=boardTexture();
+var attendants=[];
+function buildPump(px,pz,ry,existing){
+  var gy=groundH(px,pz);
+  if(gy<0.4)return null;
+  var grp=new THREE.Group();grp.position.set(px,gy,pz);grp.rotation.y=ry;
+  scene.add(grp);
+  if(!existing){
+    /* zameen patti + chhat khambon par */
+    box(grp,24,0.18,17,0xa8a294,0,0.09,0);
+    [[-8,-5],[8,-5],[-8,5],[8,5]].forEach(function(o){
+      var p=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.38,5.6,10),mat(0xe8eef2));
+      p.position.set(o[0],2.8,o[1]);p.castShadow=true;grp.add(p);
+    });
+    box(grp,19,0.6,13,0xffffff,0,5.9,0);
+    box(grp,19.2,0.8,13.2,0x0b6e4f,0,5.4,0);
+    /* chhoti dukaan peeche */
+    box(grp,7,3.2,4.5,0xf3ead8,-6,1.6,-6.5);
+    box(grp,7.4,0.35,4.9,0x0b6e4f,-6,3.35,-6.5);
+    box(grp,4.6,1.5,0.15,0x22303c,-6,1.7,-4.2);
+  }
+  /* realistic machine side me: body, screen, meter, hose, nozzle */
+  [-3.6,3.6].forEach(function(ox){
+    var mg=new THREE.Group();mg.position.set(ox,0,2.8);grp.add(mg);
+    box(mg,1.25,0.18,0.95,0x37474f,0,0.09,0);
+    box(mg,1.1,1.85,0.72,0xd8433a,0,1.05,0);
+    box(mg,0.92,0.62,0.08,0x10222e,0,1.52,0.38);
+    box(mg,0.78,0.42,0.04,0x9be7c4,0,1.52,0.43);
+    box(mg,0.92,0.3,0.08,0xffffff,0,1.02,0.38);
+    box(mg,0.7,0.34,0.06,0xffd54d,0,0.62,0.38);
+    /* hose: ghumti hui kaali pipe side me */
+    var curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.56,1.7,0.1),new THREE.Vector3(0.95,1.35,0.25),
+      new THREE.Vector3(0.98,0.7,0.3),new THREE.Vector3(0.72,0.45,0.15),
+      new THREE.Vector3(0.58,1.05,0.05)]);
+    var hose=new THREE.Mesh(new THREE.TubeGeometry(curve,20,0.045,7),mat(0x1a1a1a,0.9));
+    hose.castShadow=true;mg.add(hose);
+    /* nozzle */
+    var nz=box(mg,0.12,0.42,0.16,0x22262b,0.62,1.18,0.05);
+    nz.rotation.z=0.25;
+    box(mg,0.07,0.3,0.07,0xb0bec5,0.72,1.42,0.05);
+  });
+  /* board khambha */
+  var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.26,8.4,9),mat(0x546e7a));
+  pole.position.set(10.5,4.2,6.5);pole.castShadow=true;grp.add(pole);
+  var board=new THREE.Mesh(new THREE.BoxGeometry(3.6,2.25,0.22),
+    new THREE.MeshStandardMaterial({map:boardTex,roughness:0.6}));
+  board.position.set(10.5,8.2,6.5);board.castShadow=true;grp.add(board);
+  /* pump wala NPC: khada, topi, uniform */
+  var npc=new THREE.Group();npc.position.set(1.8,0,4.6);grp.add(npc);
+  var legs=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.24,0.8,8),mat(0x37474f));
+  legs.position.y=0.4;npc.add(legs);
+  var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.28,0.75,9),mat(0x0b6e4f));
+  torso.position.y=1.15;npc.add(torso);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.21,12,10),mat(0xd99a6c,0.8));
+  head.position.y=1.78;npc.add(head);
+  var cap=new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.24,0.12,10),mat(0xffd54d));
+  cap.position.y=1.94;npc.add(cap);
+  [-0.34,0.34].forEach(function(ax){
+    var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.06,0.68,7),mat(0x0b6e4f));
+    arm.position.set(ax,1.12,0);arm.rotation.z=ax<0?0.18:-0.18;npc.add(arm);
+  });
+  npc.traverse(function(o){if(o.isMesh)o.castShadow=true;});
+  attendants.push({grp:grp,npc:npc,x:px,z:pz,ry:ry,gy:gy});
+  return grp;
+}
+var pumpList=[];
+PUMPS.forEach(function(p){
+  if(buildPump(p[0],p[1],p[2],p[3]))pumpList.push({x:p[0],z:p[1]});
+});
+
+/* ---- 4) PETROL SYSTEM: meter, lambi range, kam par chetaavni ---- */
+var CAP=40,PRICE=105;
+var coins=parseInt(localStorage.getItem('wv_coins')||'5000',10);
+var fuelByVeh={};
+function vehKey(){
+  var st=G.state?G.state():{};
+  return st.vehicle||'gaadi';
+}
+function getFuel(){var k=vehKey();if(fuelByVeh[k]===undefined)fuelByVeh[k]=28;return fuelByVeh[k];}
+function setFuel(v){fuelByVeh[vehKey()]=Math.max(0,Math.min(CAP,v));}
+var hud=document.createElement('div');
+hud.style.cssText='position:fixed;right:14px;bottom:118px;z-index:60;background:rgba(8,30,24,.82);color:#fff;'+
+ 'padding:8px 12px;border-radius:14px;font:700 14px system-ui;display:none;pointer-events:none;min-width:132px';
+hud.innerHTML='⛽ <span id="wvFuelL">28.0</span> L<div style="height:8px;background:#234;border-radius:5px;margin-top:5px;overflow:hidden">'+
+ '<div id="wvFuelBar" style="height:100%;width:70%;background:#37d67a;border-radius:5px"></div></div>'+
+ '<div id="wvCoin" style="font-size:12px;opacity:.9;margin-top:4px"></div>';
+document.body.appendChild(hud);
+var lastPos=null,warned=false;
+setInterval(function(){
+  var st=G.state?G.state():{};
+  if(!st.driving){hud.style.display='none';lastPos=null;return;}
+  hud.style.display='block';
+  var p=st.jeepPos||st.player;
+  if(lastPos&&p){
+    var d=Math.hypot(p[0]-lastPos[0],p[2]-lastPos[2]);
+    if(d<60&&Math.abs(st.jeepSpeed||0)>0.5){
+      /* 1 litre me ~900m: thodi door me khatm nahi hoga */
+      setFuel(getFuel()-d/900);
+    }
+  }
+  lastPos=p?p.slice():null;
+  var f=getFuel();
+  document.getElementById('wvFuelL').textContent=f.toFixed(1);
+  var bar=document.getElementById('wvFuelBar');
+  bar.style.width=(f/CAP*100)+'%';
+  bar.style.background=f<5?'#ff5252':(f<10?'#ffb03a':'#37d67a');
+  document.getElementById('wvCoin').textContent='🪙 '+coins;
+  if(f<5&&f>0&&!warned){warned=true;toast('⛽ Petrol kam hai! Map par ⛽ pump dekho');}
+  if(f>=5)warned=false;
+  if(f<=0&&G.setRemoteDrive){G.setRemoteDrive(st.jeepHeading||0,0,0);
+    toast('⛽ Petrol khatm! Pump tak dhakka ya dusri gaadi lo');}
+},350);
+function toast(msg){
+  var t=document.createElement('div');
+  t.textContent=msg;
+  t.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:90;'+
+   'background:rgba(8,30,24,.92);color:#fff;padding:12px 18px;border-radius:16px;'+
+   'font:700 16px system-ui;pointer-events:none;text-align:center';
+  document.body.appendChild(t);
+  setTimeout(function(){t.remove();},3200);
+}
+function speak(text,pitch){
+  try{
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang='hi-IN';u.rate=0.98;u.pitch=pitch||1;
+    var vs=speechSynthesis.getVoices().filter(function(v){return /hi/i.test(v.lang);});
+    if(vs.length)u.voice=vs[0];
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---- 5) PUMP PAR: NPC puche, option, baat, cutscene ---- */
+var dialog=document.createElement('div');
+dialog.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;'+
+ 'background:rgba(255,255,255,.97);color:#123;padding:16px 18px;border-radius:20px;'+
+ 'font:700 17px system-ui;display:none;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.4);max-width:92vw';
+document.body.appendChild(dialog);
+var cut=document.createElement('div');
+cut.style.cssText='position:fixed;inset:0;z-index:96;display:none;background:linear-gradient(#87ceeb 0%,#ffe0b2 55%,#8d6e63 56%,#6d4c41 100%);'+
+ 'font-family:system-ui;color:#123;text-align:center';
+cut.innerHTML='<div style="margin-top:7vh;font-size:34px;font-weight:900">⛽ Petrol Bhar Raha Hai</div>'+
+ '<div style="font-size:90px;margin-top:3vh">🚗💨</div>'+
+ '<div style="display:inline-block;background:#10222e;color:#9be7c4;padding:16px 30px;border-radius:16px;'+
+ 'font:900 42px monospace;margin-top:2vh"><span id="wvCutL">0.0</span> L</div>'+
+ '<div id="wvCutRs" style="font-size:24px;font-weight:800;margin-top:14px">₹0</div>'+
+ '<div style="font-size:19px;font-weight:700;margin-top:10px">Nozzle laga hai… meter chal raha hai…</div>';
+document.body.appendChild(cut);
+var busy=false,askedAt=0;
+function nearestPump(){
+  var st=G.state?G.state():{};
+  var p=st.jeepPos||st.player;if(!p)return null;
+  var best=null,bd=1e9;
+  pumpList.forEach(function(pp){
+    var d=Math.hypot(p[0]-pp.x,p[2]-pp.z);
+    if(d<bd){bd=d;best=pp;}
+  });
+  return bd<17?best:null;
+}
+setInterval(function(){
+  if(busy)return;
+  var st=G.state?G.state():{};
+  if(!st.driving||Math.abs(st.jeepSpeed||0)>2.5){dialog.style.display='none';return;}
+  var pp=nearestPump();
+  if(!pp){dialog.style.display='none';return;}
+  if(Date.now()-askedAt<15000)return;
+  askedAt=Date.now();
+  dialog.innerHTML='<div style="font-size:20px;margin-bottom:6px">🧑‍🔧 Pump wala: “Kitna daal du bhaiya?”</div>'+
+   '<div style="font-size:14px;opacity:.75;margin-bottom:12px">Tank me '+getFuel().toFixed(1)+' L hai · ₹105/L · 🪙 '+coins+'</div>'+
+   ['Full','1 litre','2 litre','10 litre','Nahi chahiye'].map(function(o,i){
+     return '<button data-i="'+i+'" style="margin:4px;padding:13px 18px;border:0;border-radius:14px;'+
+      'background:'+(i===4?'#eceff1':'#0b6e4f')+';color:'+(i===4?'#123':'#fff')+
+      ';font:800 17px system-ui;cursor:pointer">'+o+'</button>';
+   }).join('');
+  dialog.style.display='block';
+  speak('Kitna daal du bhaiya?',0.92);
+  dialog.querySelectorAll('button').forEach(function(b){
+    b.onclick=function(){choose(parseInt(b.dataset.i,10));};
+  });
+},700);
+function choose(i){
+  dialog.style.display='none';
+  if(i===4){speak('Theek hai bhaiya, phir aana',0.92);askedAt=Date.now();return;}
+  var want=i===0?(CAP-getFuel()):[0,1,2,10][i];
+  want=Math.min(want,CAP-getFuel());
+  if(want<=0.05){toast('⛽ Tank pehle se full hai');speak('Tank full hai bhaiya',0.92);return;}
+  var cost=Math.round(want*PRICE);
+  if(coins<cost){toast('🪙 Coin kam hain');speak('Bhaiya coin kam hain',0.92);return;}
+  busy=true;
+  var label=i===0?'Full kar do':(want+' litre daal do');
+  toast('🧑 Character: “'+label+'”');
+  speak(label,1.05);
+  setTimeout(function(){
+    toast('🧑‍🔧 Pump wala: “Theek hai bhaiya, '+(i===0?'full':'petrol')+' kar raha hoon”');
+    speak('Theek hai bhaiya, '+(i===0?'full':'petrol')+' kar raha hoon',0.92);
+  },1400);
+  setTimeout(function(){
+    cut.style.display='block';
+    var t0=Date.now(),dur=2600+want*160;
+    var iv=setInterval(function(){
+      var k=Math.min(1,(Date.now()-t0)/dur);
+      document.getElementById('wvCutL').textContent=(want*k).toFixed(1);
+      document.getElementById('wvCutRs').textContent='₹'+Math.round(cost*k);
+      if(k>=1){
+        clearInterval(iv);
+        setFuel(getFuel()+want);
+        coins-=cost;localStorage.setItem('wv_coins',String(coins));
+        setTimeout(function(){
+          cut.style.display='none';busy=false;askedAt=Date.now();
+          toast('⛽ Ho gaya bhaiya! Tank me '+getFuel().toFixed(1)+' L · 🪙 '+coins);
+          speak('Ho gaya bhaiya',0.92);
+        },650);
+      }
+    },60);
+  },2800);
+}
+
+/* ---- 6) MAP par pump nishan: minimap canvas ke upar ⛽ ---- */
+setInterval(function(){
+  var cv=document.getElementById('minimap');if(!cv)return;
+  var st=G.state?G.state():{};
+  var p=st.jeepPos||st.player;if(!p)return;
+  var g=cv.getContext('2d');
+  var viewR=st.driving?320:240,px=168/viewR;
+  var head=st.driving?(st.jeepHeading||0):(st.facing||0);
+  var rot=head+Math.PI,cosR=Math.cos(rot),sinR=Math.sin(rot);
+  pumpList.forEach(function(pp){
+    var dx=(pp.x-p[0])*px,dz=(pp.z-p[2])*px;
+    var x=180+dx*cosR-dz*sinR,y=180+dx*sinR+dz*cosR;
+    if(x<14||x>346||y<14||y>346)return;
+    g.fillStyle='rgba(11,110,79,.92)';
+    g.beginPath();g.arc(x,y,14,0,6.29);g.fill();
+    g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
+    g.font='15px system-ui';g.textAlign='center';
+    g.fillText('⛽',x,y+5);
+  });
+},220);
+
+window.__petrol={pumps:pumpList,ballsHidden:ballsHidden,
+  fuel:getFuel,coins:function(){return coins;}};
+console.log('[PETROL] '+pumpList.length+' pump, '+ballsHidden+' gend hati');
+}
+})();
+</script>
+
 </body>
 </html>
