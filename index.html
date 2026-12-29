@@ -40246,7 +40246,12 @@ function buildPump(px,pz,ry,existing){
   var grp=new THREE.Group();grp.position.set(px,gy,pz);grp.rotation.y=ry;
   scene.add(grp);
   if(true){ /* sab pump par poori chhat, door se dikhe */
-    box(grp,24,2.2,17,0x8d8676,0,-1.0,0); /* neev zameen tak */
+    /* sadak side samtal forecourt: chaudi chapti patti, kinara, entry */
+    box(grp,30,2.4,22,0x8d8676,0,-1.1,0); /* neev zameen tak */
+    box(grp,30,0.22,22,0xb9b2a2,0,0.11,0); /* samtal farsh */
+    box(grp,30,0.3,0.5,0x0b6e4f,0,0.15,11); /* sadak kinara hara */
+    box(grp,10,0.24,7,0x9d968a,0,0.12,14.2); /* sadak se entry apron */
+    [-11,11].forEach(function(kx){box(grp,0.5,0.5,22,0xe8e2d2,kx+ (kx<0?-3.5:3.5),0.25,0);});
     box(grp,24,0.18,17,0xa8a294,0,0.09,0);
     [[-8,-5],[8,-5],[-8,5],[8,5]].forEach(function(o){
       var p=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.38,5.6,10),mat(0xe8eef2));
