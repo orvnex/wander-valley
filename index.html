@@ -41115,7 +41115,7 @@ var SONGS=[
  {n:'Mehendi Rachaayi',f:'assets/radio/mehendi-rachaayi.mp3'},
  {n:'Tu Samajh Lai',f:'assets/radio/tu-samajh-lai.mp3'}
 ];
-var idx=0,on=false,audio=new Audio();audio.preload='none';audio.loop=false;audio.volume=0.55;
+var idx=0,on=false,loopOn=false,audio=new Audio();audio.preload='none';audio.loop=false;audio.volume=0.55;
 /* radio button BOTTOM MIDDLE (user 30 Dec photo nishan); click par songs panel uske UPAR,
    thodi der baad apne aap gayab (user 30 Dec) */
 var rbtn=document.createElement('button');
@@ -41136,25 +41136,26 @@ rbtn.addEventListener('click',function(){
   else showPanel();
 });
 function btn(t){var b=document.createElement('button');b.textContent=t;b.style.cssText='background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:999px;width:34px;height:34px;font-size:14px;cursor:pointer;flex:none';return b;}
-var prev=btn('⏮'),play=btn('▶'),next=btn('⏭');
+var prev=btn('⏮'),play=btn('▶'),next=btn('⏭'),loopBtn=btn('🔁');loopBtn.title='Loop: wahi gaana baar-baar';loopBtn.style.opacity='.55';
 var name=document.createElement('span');name.textContent='📻 Radio band hai';
 name.style.cssText='white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw';
-box.appendChild(prev);box.appendChild(play);box.appendChild(next);box.appendChild(name);
+box.appendChild(prev);box.appendChild(play);box.appendChild(next);box.appendChild(loopBtn);box.appendChild(name);
 document.body.appendChild(box);
-function load(){audio.loop=false;audio.src=SONGS[idx].f;try{audio.currentTime=0;}catch(e){}name.textContent='📻 '+SONGS[idx].n;}
+function load(){audio.loop=loopOn;audio.src=SONGS[idx].f;try{audio.currentTime=0;}catch(e){}name.textContent='📻 '+SONGS[idx].n;}
 function start(){if(audio.ended){idx=(idx+1)%SONGS.length;load();}if(!audio.src)load();on=true;play.textContent='⏸';name.textContent='📻 '+SONGS[idx].n;audio.play().catch(function(){});}
 function stop(){on=false;play.textContent='▶';audio.pause();}
 play.addEventListener('click',function(){on?stop():start();showPanel();});
+loopBtn.addEventListener('click',function(){loopOn=!loopOn;audio.loop=loopOn;loopBtn.style.background=loopOn?'rgba(11,180,110,.9)':'rgba(255,255,255,.14)';loopBtn.style.opacity=loopOn?'1':'.55';name.textContent='📻 '+SONGS[idx].n+(loopOn?' 🔁 Loop on':'');showPanel();});
 next.addEventListener('click',function(){idx=(idx+1)%SONGS.length;load();if(on)start();else name.textContent='📻 '+SONGS[idx].n;showPanel();});
 prev.addEventListener('click',function(){idx=(idx+SONGS.length-1)%SONGS.length;load();if(on)start();else name.textContent='📻 '+SONGS[idx].n;showPanel();});
-audio.addEventListener('ended',function(){idx=(idx+1)%SONGS.length;load();on=true;start();});
+audio.addEventListener('ended',function(){if(loopOn){audio.currentTime=0;audio.play().catch(function(){});return;}idx=(idx+1)%SONGS.length;load();on=true;start();});
 setInterval(function(){
   var driving=document.body.classList.contains('driving');
   rbtn.style.display=driving?'block':'none';
   rbtn.style.background=on?'rgba(11,110,79,.85)':'rgba(16,24,20,.62)';
   if(!driving){box.style.display='none';if(on)stop();}
 },300);
-window.__radio={songs:SONGS.length,names:SONGS.map(function(x){return x.n;}),loop:function(){return audio.loop;},on:function(){return on;},idx:function(){return idx;},panel:function(){return box.style.display;}};
+window.__radio={songs:SONGS.length,names:SONGS.map(function(x){return x.n;}),loop:function(){return loopOn;},on:function(){return on;},idx:function(){return idx;},panel:function(){return box.style.display;}};
 })();
 </script>
 </body>
