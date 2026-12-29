@@ -40240,7 +40240,9 @@ function boardTexture(){
 }
 var boardTex=boardTexture();
 var attendants=[];
+var pumpVariant=0;
 function buildPump(px,pz,ry,existing){
+  var VC=[0xff6a00,0x1450d8,0x0b6e4f,0xd81b60][pumpVariant++%4]; /* narangi/neela/hara/gulabi */
   var gy=groundH(px,pz);
   gy=Math.max(gy,0.35); /* har nishan par pump pakka, neechi zameen par bhi */
   var grp=new THREE.Group();grp.position.set(px,gy,pz);grp.rotation.y=ry;
@@ -40249,7 +40251,7 @@ function buildPump(px,pz,ry,existing){
     /* sadak side samtal forecourt: chaudi chapti patti, kinara, entry */
     box(grp,30,2.4,22,0x8d8676,0,-1.1,0); /* neev zameen tak */
     box(grp,30,0.22,22,0xb9b2a2,0,0.11,0); /* samtal farsh */
-    box(grp,30,0.3,0.5,0x0b6e4f,0,0.15,11); /* sadak kinara hara */
+    box(grp,30,0.3,0.5,VC,0,0.15,11); /* sadak kinara hara */
     box(grp,10,0.24,7,0x9d968a,0,0.12,14.2); /* sadak se entry apron */
     [-11,11].forEach(function(kx){box(grp,0.5,0.5,22,0xe8e2d2,kx+ (kx<0?-3.5:3.5),0.25,0);});
     box(grp,24,0.18,17,0xa8a294,0,0.09,0);
@@ -40258,7 +40260,25 @@ function buildPump(px,pz,ry,existing){
       p.position.set(o[0],2.8,o[1]);p.castShadow=true;grp.add(p);
     });
     box(grp,19,0.6,13,0xffffff,0,5.9,0);
-    box(grp,19.2,0.8,13.2,0x0b6e4f,0,5.4,0);
+    box(grp,19.2,0.8,13.2,VC,0,5.4,0);
+    /* chhat kinara chamakta strip + neeche light patti (raat andhera nahi) */
+    var stripMat=new THREE.MeshBasicMaterial({color:VC});
+    [[0,6.35,6.65,19.4,0.28,0.18],[0,6.35,-6.65,19.4,0.28,0.18],[-9.65,6.35,0,0.18,0.28,13.4],[9.65,6.35,0,0.18,0.28,13.4]].forEach(function(o){
+      var sm=new THREE.Mesh(new THREE.BoxGeometry(o[3],o[4],o[5]),stripMat);
+      sm.position.set(o[0],o[1],o[2]);grp.add(sm);});
+    var lampMat=new THREE.MeshBasicMaterial({color:0xfff6d8});
+    [-4.5,0,4.5].forEach(function(lz){
+      var lm=new THREE.Mesh(new THREE.BoxGeometry(16,0.08,0.35),lampMat);
+      lm.position.set(0,5.55,lz);grp.add(lm);});
+    /* zameen par roshni ka gola */
+    var glow=new THREE.Mesh(new THREE.CircleGeometry(14,28),
+      new THREE.MeshBasicMaterial({color:0xffe9b0,transparent:true,opacity:0.20,
+        blending:THREE.AdditiveBlending,depthWrite:false}));
+    glow.rotation.x=-Math.PI/2;glow.position.y=0.26;grp.add(glow);
+    var glow2=new THREE.Mesh(new THREE.CircleGeometry(8,24),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.16,
+        blending:THREE.AdditiveBlending,depthWrite:false}));
+    glow2.rotation.x=-Math.PI/2;glow2.position.y=0.28;grp.add(glow2);
     /* chhoti dukaan peeche */
     box(grp,7,3.2,4.5,0xf3ead8,-6,1.6,-6.5);
     box(grp,7.4,0.35,4.9,0x0b6e4f,-6,3.35,-6.5);
@@ -40268,7 +40288,7 @@ function buildPump(px,pz,ry,existing){
   [-3.6,3.6].forEach(function(ox){
     var mg=new THREE.Group();mg.position.set(ox,0,2.8);grp.add(mg);
     box(mg,1.25,0.18,0.95,0x37474f,0,0.09,0);
-    box(mg,1.1,1.85,0.72,0xd8433a,0,1.05,0);
+    box(mg,1.1,1.85,0.72,VC,0,1.05,0);
     box(mg,0.92,0.62,0.08,0x10222e,0,1.52,0.38);
     box(mg,0.78,0.42,0.04,0x9be7c4,0,1.52,0.43);
     box(mg,0.92,0.3,0.08,0xffffff,0,1.02,0.38);
@@ -40289,7 +40309,7 @@ function buildPump(px,pz,ry,existing){
   var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.26,8.4,9),mat(0x546e7a));
   pole.position.set(10.5,4.2,6.5);pole.castShadow=true;grp.add(pole);
   var board=new THREE.Mesh(new THREE.BoxGeometry(3.6,2.25,0.22),
-    new THREE.MeshStandardMaterial({map:boardTex,roughness:0.6}));
+    new THREE.MeshBasicMaterial({map:boardTex}));
   board.position.set(10.5,8.2,6.5);board.castShadow=true;grp.add(board);
   /* pump wala NPC: khada, topi, uniform */
   /* kursi: pump wala baitha rahega, gaadi aane par uth kar aayega */
