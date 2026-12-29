@@ -40421,12 +40421,22 @@ dialog.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50
  'font:700 17px system-ui;display:none;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.4);max-width:92vw';
 document.body.appendChild(dialog);
 var cut=document.createElement('div');
-cut.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:96;display:none;'+
- 'font-family:system-ui;color:#123;text-align:center;pointer-events:none';
-cut.innerHTML='<div style="display:inline-block;background:rgba(16,34,46,.94);color:#9be7c4;padding:14px 30px;border-radius:18px;'+
- 'font:900 42px monospace;box-shadow:0 12px 36px rgba(0,0,0,.45)"><span id="wvCutL">0.0</span> L</div>'+
- '<div id="wvCutRs" style="font-size:24px;font-weight:900;margin-top:10px;color:#fff;text-shadow:0 2px 8px #000">₹0</div>'+
- '<div style="font-size:18px;font-weight:800;margin-top:6px;color:#fff;text-shadow:0 2px 8px #000">⛽ Nozzle laga hai… meter chal raha hai…</div>';
+cut.style.cssText='position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:96;display:none;width:min(330px,88vw);'+
+  'font-family:system-ui;color:#123;text-align:center;pointer-events:none';
+cut.innerHTML='<style>@keyframes wvNoz{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}'+
+ '@keyframes wvBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}'+
+ '@keyframes wvFlow{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}</style>'+
+ '<div style="background:linear-gradient(165deg,#ffffff,#e6f6ec);border:2.5px solid #0b6e4f;border-radius:24px;padding:16px 14px;box-shadow:0 16px 44px rgba(0,0,0,.5)">'+
+ '<div style="font:900 17px system-ui;color:#0b6e4f;margin-bottom:8px">⛽ PETROL BHAR RAHA HAI</div>'+
+ '<div style="display:flex;align-items:flex-end;justify-content:center;gap:2px;font-size:52px;line-height:1.15">'+
+ '<span style="animation:wvBob 1.1s infinite" title="Character">🧑</span>'+
+ '<span style="font-size:40px">🚗</span>'+
+ '<span style="display:inline-block;animation:wvNoz .7s infinite;font-size:38px">⛽</span>'+
+ '<span style="animation:wvBob 1.1s .35s infinite" title="Pump wala">🧑‍🔧</span></div>'+
+ '<div style="font:800 13px system-ui;color:#345;margin:2px 0 10px">Character &nbsp;·&nbsp; Gaadi &nbsp;·&nbsp; Nozzle &nbsp;·&nbsp; Pump wala</div>'+
+ '<div style="display:inline-block;background:#10222e;color:#9be7c4;padding:12px 28px;border-radius:16px;font:900 40px monospace"><span id="wvCutL">0.0</span> L</div>'+
+ '<div id="wvCutRs" style="font-size:24px;font-weight:900;margin-top:8px;color:#0b6e4f">₹0</div>'+
+ '<div style="font-size:15px;font-weight:800;margin-top:4px;color:#456;animation:wvFlow 1s infinite">Nozzle laga hai… meter chal raha hai…</div></div>';
 document.body.appendChild(cut);
 var busy=false,askedAt=0;
 function nearestPump(){
