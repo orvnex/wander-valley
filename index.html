@@ -40311,6 +40311,13 @@ function buildPump(px,pz,ry,existing){
     arm.position.set(ax,1.12,0);arm.rotation.z=ax<0?0.18:-0.18;npc.add(arm);
   });
   npc.traverse(function(o){if(o.isMesh)o.castShadow=true;});
+  /* machine se overlap band: car/character dono rukenge */
+  if(G.colliders){
+    var _cs=Math.cos(ry),_sn=Math.sin(ry);
+    [[-3.6,2.8,1.05],[3.6,2.8,1.05],[-8,-5,0.55],[8,-5,0.55],[-8,5,0.55],[8,5,0.55],[10.5,6.5,0.55],[-6,-6.5,3.4]].forEach(function(o){
+      G.colliders.push({x:px+o[0]*_cs+o[1]*_sn,z:pz-o[0]*_sn+o[1]*_cs,r:o[2],h:gy+3});
+    });
+  }
   attendants.push({grp:grp,npc:npc,legs:legs,x:px,z:pz,ry:ry,gy:gy});
   return grp;
 }
@@ -40398,6 +40405,11 @@ function speak(text,pitch){
   if(/full kar raha/.test(text))return speakKey('pump_full');
   if(/petrol kar raha/.test(text))return speakKey('pump_10');
   if(/Ho gaya/.test(text))return speakKey('pump_done');
+  if(/pehle se full/.test(text)){
+    try{var u=new SpeechSynthesisUtterance('Bhaiya, pehle se full hai');
+      u.lang='hi-IN';u.rate=0.95;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}
+    return;
+  }
   if(/Tank full/.test(text)||/coin kam/.test(text)||/phir aana/.test(text))
     return speakKey('pump_done');
 }
@@ -40455,10 +40467,16 @@ function choose(i){
   if(i===4){speak('Theek hai bhaiya, phir aana',0.92);askedAt=Date.now();return;}
   var want=i===0?(CAP-getFuel()):[0,1,2,10][i];
   want=Math.min(want,CAP-getFuel());
-  if(want<=0.05){toast('⛽ Tank pehle se full hai');speak('Tank full hai bhaiya',0.92);return;}
+  if(want<=0.05){toast('🧑‍🔧 Pump wala: “Bhaiya pehle se full hai”');speak('Bhaiya pehle se full hai',0.92);askedAt=Date.now();return;}
   var cost=Math.round(want*PRICE);
   if(coins<cost){toast('🪙 Coin kam hain');speak('Bhaiya coin kam hain',0.92);return;}
   busy=true;
+  var _stopIv=setInterval(function(){
+    if(!busy){clearInterval(_stopIv);return;}
+    var _st=G.state?G.state():{};
+    if(G.setRemoteDrive)G.setRemoteDrive(_st.jeepHeading||0,0,0);
+    if(G.clearInputs)G.clearInputs();
+  },120);
   var label=i===0?'Full kar do':(want+' litre daal do');
   toast('🧑 Character: “'+label+'”');
   speak(label,1.05);
