@@ -152,7 +152,7 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
   #edBtnReplace{background:rgba(31,122,140,.85);display:none}
   #edBtnReplace.show{display:block}
   #edBtnCodeSave{background:#1d9e4b;border-color:#fff}
-  /* CODE ME SAVE sheet: password se seedha GitHub, ya file download */
+  /* CODE ME SAVE sheet: password se seedha GitHub */
   #edSaveSheet{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
     background:rgba(6,20,14,.62);padding:14px;
     padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px)}
@@ -187,7 +187,6 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
   #edSaveSheet.is-busy #edSaveClose{opacity:.45;pointer-events:none}
   #edSavePass:disabled{opacity:.55}
   #edSaveGithub{background:#1d9e4b;color:#fff}
-  #edSaveDownload{background:#ff8a00;color:#fff}
   #edSaveClose{background:rgba(255,255,255,.92);color:#123524}
   #edSaveStatus{display:none;margin:10px 0 2px;padding:11px 13px;border-radius:14px;font-weight:800;line-height:1.4}
   #edSaveStatus.show{display:block}
@@ -721,11 +720,9 @@ html,body{margin:0;padding:0;height:100%;background:linear-gradient(180deg,#7ec8
     <h2>💾 Badlaav code me save karo</h2>
     <p>Editor ke badlaav abhi <b>sirf is phone me</b> hain. Code me save karne se ye game ke <b>code ke andar ghus jayenge</b> — phir sabke phone par waisa hi dikhega, hamesha ke liye.</p>
     <p id="edSaveCount"></p>
-    <p><b>Tareeka 1 — Seedha GitHub (sabse asaan):</b><br>Password dalo aur neeche wala hara button dabao. Badlaav seedha GitHub ke code me save ho jayega aur website apne aap update ho jayegi (1–2 minute lagega).</p>
+    <p><b>Seedha GitHub save:</b><br>Password dalo aur neeche wala hara button dabao. Badlaav seedha GitHub ke code me save ho jayega aur website apne aap update ho jayegi (1–2 minute lagega).</p>
     <input id="edSavePass" type="password" autocomplete="current-password" placeholder="🔒 Password yahan dalo" aria-label="Password">
     <button class="edSaveBtn" id="edSaveGithub">🔒 GitHub par seedha save karo</button>
-    <p><b>Tareeka 2 — File download karke:</b><br>Nayi game file (<b>index.html</b>) download hogi, uske code me badlaav ghusa hoga. Woh file GitHub par <b>orvnex/wander-valley</b> me purani index.html se badal do — website apne aap update ho jayegi.</p>
-    <button class="edSaveBtn" id="edSaveDownload">⬇️ Nayi game file download karo</button>
     <div id="edSaveStatus" role="status"></div>
     <p class="edSaveSmall">Password sirf save wale server ko jata hai, is phone me save nahi hota. Code me save hue badlaav “↩ Sab wapas” se nahi hatenge — hatane hon to pehle Sab wapas karo, phir dobara Code me save karo.</p>
     <button class="edSaveBtn" id="edSaveClose">✖ Band karo</button>
@@ -37499,7 +37496,7 @@ document.getElementById('edBtnReset').addEventListener('click',function(){
   }
 });
 /* ===== CODE ME SAVE (user order 27 Dec: "GitHub par seedha save kro")
-   Tareeka 1: password + badlaav save-server ko jata hai; server
+   Password + badlaav save-server ko jata hai; server
    password jaanch kar GitHub (orvnex/wander-valley) ki index.html me
    ED_BAKED wali line badal kar commit karta hai — website apne aap
    update, badlaav sabke liye permanent. Password is phone me kahin
@@ -37512,8 +37509,7 @@ document.getElementById('edBtnReset').addEventListener('click',function(){
    kisi bhi browser se save karne par purana save gayab na ho.
    Server ko CORS
    header bhi dena hai, kyunki game dusri jagah se bhi khul sakta hai.
-   Tareeka 2 (server na chale to): yahi badlaav ghusa kar nayi
-   index.html file download — GitHub par purani file se badal do. */
+   */
 var ED_SAVE_URL='https://wander-valley.vercel.app/api/editor-save';
 var edSaveSheet=document.getElementById('edSaveSheet');
 var edSaveStatusEl=document.getElementById('edSaveStatus');
@@ -37638,11 +37634,10 @@ function edNothingToSave(c){
 /* Save button ke teen haal (28 Dec user order): dabate hi ghumta
    spinner + button band (dobara click se dusri request nahi jayegi),
    save ho jaye to tick mark, galti ho to button wapas chalu */
-var ED_SAVE_LABELS={edSaveGithub:'🔒 GitHub par seedha save karo',
-  edSaveDownload:'⬇️ Nayi game file download karo'};
+var ED_SAVE_LABELS={edSaveGithub:'🔒 GitHub par seedha save karo'};
 function edSaveBtn(id){return document.getElementById(id);}
 function edSaveResetButtons(){
-  ['edSaveGithub','edSaveDownload'].forEach(function(id){
+  ['edSaveGithub'].forEach(function(id){
     var b=edSaveBtn(id);
     b.disabled=false;b.classList.remove('is-busy','is-done');
     b.innerHTML=ED_SAVE_LABELS[id];
@@ -37655,7 +37650,7 @@ function edSaveStart(btnId,busyLabel){
   /* ek hi click, ek hi request: turant band karo, phir spinner ghumao */
   edSaveBusy=true;
   edSaveSheet.classList.add('is-busy');
-  ['edSaveGithub','edSaveDownload'].forEach(function(id){
+  ['edSaveGithub'].forEach(function(id){
     var b=edSaveBtn(id);b.disabled=true;
     if(id===btnId){
       b.classList.add('is-busy');
@@ -37673,7 +37668,7 @@ function edSaveFinish(btnId,ok,doneLabel){
   if(ok){
     /* tick mark aa gaya: ye button ab is baar aur click nahi hoga,
        dusra tareeka bhi band — save ho chuka, dobara request nahi */
-    ['edSaveGithub','edSaveDownload'].forEach(function(id){
+    ['edSaveGithub'].forEach(function(id){
       var b=edSaveBtn(id);b.disabled=true;b.classList.remove('is-busy');
       if(id===btnId){
         b.classList.add('is-done');
@@ -37748,76 +37743,23 @@ function edGithubSave(){
       edSaveSay('❌ Password galat hai — sahi password dal kar dobara try karo. Badlaav abhi code me nahi gaya.','err');
     }else if(r.status===404){
       edSaveFinish('edSaveGithub',false);
-      edSaveSay('❌ Save wala server abhi taiyaar nahi hai. Tab tak neeche se nayi file download karke GitHub par dal do — badlaav usi se code me chala jayega.','err');
+      edSaveSay('❌ Save wala server abhi taiyaar nahi hai. Thodi der baad dobara try karo.','err');
     }else{
       edSaveFinish('edSaveGithub',false);
       edSaveSay('❌ Save nahi hua (server ne mana kiya: '+
         ((r.data&&(r.data.error||r.data.message))||('HTTP '+r.status))+
-        '). Dobara try karo, ya neeche se file download karke GitHub par dal do.','err');
+        '). Dobara try karo.','err');
     }
   }).catch(function(err){
     if(timer)clearTimeout(timer);
     edSaveFinish('edSaveGithub',false);
     edSavePassEl.value='';
-    edSaveSay('❌ Server se baat nahi hui — internet check karke dobara try karo. '+
-      'Ya neeche se nayi file download karke GitHub par dal do, badlaav code me chala jayega.','err');
-  });
-}
-function edDownloadCodeFile(){
-  if(edSaveBusy||edSaveAlreadyDone('edSaveDownload'))return;
-  var c=edSaveCounts();
-  if(edNothingToSave(c)){
-    edSaveSay('❌ Koi badlaav nahi hai — pehle kuch edit karo, phir file download karo.','err');
-    return;
-  }
-  edSaveStart('edSaveDownload','File ban rahi hai…');
-  edSaveSay('Nayi game file ban rahi hai…','busy','spin');
-  /* asal file ka code lao, sirf ED_BAKED wali line badlo — baaki
-     poora game waisa ka waisa nayi file me jayega */
-  fetch('index.html',{cache:'no-store'}).then(function(res){
-    if(!res.ok)throw new Error('HTTP '+res.status);
-    return res.text();
-  }).then(function(src){
-    var startMark='/*ED_BAKED_'+'START*/',endMark='/*ED_BAKED_'+'END*/';
-    var a=src.indexOf(startMark),b=src.indexOf(endMark);
-    if(a<0||b<a||src.indexOf('<html')<0)
-      throw new Error('code nahi mila');
-    /* nayi file me us file ke purane baked badlaav bhi merge karo
-       (props samet) — sirf "Sab wapas" wala save purana hatayega */
-    var fetched=null;
-    try{
-      fetched=JSON.parse(src.slice(a+startMark.length,b)
-        .replace(/^var ED_BAKED=/,'').replace(/;$/,''));
-    }catch(e){}
-    var finalBaked=c.baked;
-    if(fetched&&!(c.baked.resetV&&fetched.v===c.baked.resetV))
-      finalBaked=edBakedUnion(fetched,c.baked);
-    var mergedTotal=finalBaked.edits.length+finalBaked.trees.length+
-      finalBaked.props.length;
-    var out=src.slice(0,a)+edBakedLine(finalBaked)+
-      src.slice(b+endMark.length);
-    var blob=new Blob([out],{type:'text/html'});
-    var url=URL.createObjectURL(blob);
-    var link=document.createElement('a');
-    link.href=url;link.download='index.html';
-    document.body.appendChild(link);link.click();link.remove();
-    setTimeout(function(){URL.revokeObjectURL(url);},4000);
-    edSaveFinish('edSaveDownload',true,'Download ho gaya');
-    edSaveSay('Nayi file download ho gayi (index.html) — iske code me kul '+
-      mergedTotal+' badlaav ghuse hain (purane save hue bhi). Ab GitHub par orvnex/wander-valley me '+
-      'purani index.html ko is file se badal do. Website apne aap update '+
-      'ho jayegi aur badlaav sabke liye permanent ho jayega.','ok','tick');
-    edSay('✅ Nayi code file download ho gayi');
-  }).catch(function(err){
-    edSaveFinish('edSaveDownload',false);
-    edSaveSay('❌ File nahi ban payi — yahan se game ka code nahi mil raha. '+
-      'Upar password dal kar “GitHub par seedha save” wala tareeka try karo.','err');
+    edSaveSay('❌ Server se baat nahi hui — internet check karke dobara try karo.','err');
   });
 }
 document.getElementById('edBtnCodeSave').addEventListener('click',edOpenSaveSheet);
 document.getElementById('edSaveClose').addEventListener('click',edCloseSaveSheet);
 document.getElementById('edSaveGithub').addEventListener('click',edGithubSave);
-document.getElementById('edSaveDownload').addEventListener('click',edDownloadCodeFile);
 edSavePassEl.addEventListener('keydown',function(e){
   if(e.key==='Enter'){e.preventDefault();edGithubSave();}
 });
