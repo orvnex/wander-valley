@@ -23,3 +23,13 @@ ye kuch bhi n aate iske baad se"
 - `api/editor-save.js` mat hatao/badlo bina merge niyam rakhe.
 - ED_BAKED khaali/chhota karke push mat karo. Sirf user ka khud ka
   "Sab wapas" (reset) save purana hata sakta hai.
+
+## HARD RULE (30 Dec 2026, user: "aage update me jo save kra hai htna nhi chahiye")
+- Kisi bhi update me ED_BAKED counts baseline se kam NAHI honge:
+  edits 84 / trees 40 / props 32 / treeDel 18 / propDel 102
+  (baseline sirf badhega, kabhi ghatega nahi).
+- Push se pehle `python3 tools/check-ed-baked.py` chalao; FAIL ho
+  to push mat karo, pehle union-merge karke save wapas lao.
+- Game ke andar "Sab wapas" reset band hai, reset nishan ignore
+  hota hai, aur server (api/editor-save.js) resetV par bhi purana
+  save kabhi nahi hatata — hamesha union.

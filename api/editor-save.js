@@ -2,8 +2,7 @@
 // POST {password, baked:{v,edits,trees,props,treeDel,propDel,resetV?}}
 // Save hamesha GitHub wale purane baked se MERGE hota hai (props
 // samet) — kisi bhi browser se save karo, purana save gayab nahi
-// hoga. Sirf "Sab wapas" wala save (resetV purane v ke barabar)
-// purana hatata hai.
+// hoga. HARD RULE: reset se bhi purana kabhi nahi hatata.
 // Password env EDITOR_PASSWORD se jaancha jata hai, GitHub token env
 // GITHUB_TOKEN se aata hai. Dono code me nahi likhe hain.
 const crypto = require('crypto');
@@ -182,8 +181,10 @@ module.exports = async (req, res) => {
           .replace(/^var ED_BAKED=/, '').replace(/;$/, '')
       );
     } catch (e) { /* purana baked nahi mila — sirf naya likho */ }
+    // HARD RULE (user 30 Dec): save kiya kabhi nahi hatega.
+    // resetV aaye bhi to ignore — hamesha purane se union.
     let finalBaked;
-    if (existing && !(incoming.resetV && existing.v === incoming.resetV)) {
+    if (existing) {
       finalBaked = bakedUnion(existing, incoming);
     } else {
       finalBaked = { ...incoming };
