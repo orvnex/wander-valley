@@ -2540,8 +2540,7 @@ var ROUTES=[
  {t:'a',pts:[[-625,8],[-620,26],[-620,44]]}     /* College main sadak -> plaza sadak */,
  {t:'a',w:2.9,pts:[[-42,46],[42,46]]}, /* Jungle Cabin colony galli */
  {t:'a',w:2.9,pts:[[0,46],[8,26],[14,10]]}, /* colony galli -> cabin sadak jod */
- {t:'a',w:2.9,pts:[[104,-112],[104,-74],[118,-74]]}, /* Dakshin Mandir paschim colony galli -> pul sadak */
- {t:'a',w:2.9,pts:[[104,-40],[104,-74]]}
+ /* user order 30 Dec: Dakshin Mandir ke AAGE (paschim dwar ke saamne) wala rasta/sadak poori hati — dwar ke saamne khula maidan hi rahega, koi sadak nahi */
 ];
 /* ===== MOD GOLAI: har sadak ke kone asal sadak jaise gol =====
    Pehle sirf Badal Nagar ke hairpin gol the, baaki har mod nukila tha —
@@ -2777,7 +2776,7 @@ function onPavedSurface(x,z){
     return true;
   }
   /* Dakshin Mandir parisar (bargad paas) + maidan: pakka, grass nahi */
-  if(x>96&&x<168&&z>-99&&z<-49)return true;
+  if(x>112&&x<168&&z>-99&&z<-49)return true; /* sirf parisar pakka, dwar ke aage maidan ghaas */
   /* College campus ke pakke hisse: gol driveway, parking, talab */
   if(x>-880&&x<-520&&z>-190&&z<300){
     if(Math.hypot((x+745)/66,(z-180)/48)<1.02)return true; /* talab + kinara */
@@ -6891,6 +6890,8 @@ ROUTES.forEach(function(route){
         }
       });
       if(!bq||best<3.5||best>36)return; /* ROAD GAP FIX (user 29 Dec): 36m tak ka jod bhi bharo */
+      var _mx=(pt[0]+bq[0])/2,_mz=(pt[1]+bq[1])/2; /* Dakshin Mandir dwar ke aage connector sadak nahi (user 30 Dec) */
+      if(_mx>84&&_mx<120&&_mz>-102&&_mz<-46)return;
       if(Math.abs(groundH(pt[0],pt[1])-groundH(bq[0],bq[1]))>2.8)return;
       /* NADI SADAK HATAO (user 30 Dec): paani ke upar connector kabhi
          nahi — nadi par latki sadak ke tukde yahi banate the. Sirf
@@ -15977,8 +15978,8 @@ yield; /* browser ko saans: paint + input */
     b.sph(0.16,0xffc94d,x,y+0.42,z,1,1.35,1);
   }
   /* ---------- zameen: saamne khula sookha maidan + raasta ---------- */
-  drapeRectMesh(48+DX,ZC+DZ,34,52,0xc9b18a,0.06);    /* saamne ka maidan, bargad chabutra ke paas */
-  drapeRectMesh(56+DX,ZC+DZ,16,7,0xa8906c,0.09);     /* dwar tak kachha raasta */
+  /* user order 30 Dec: dwar ke aage ret wala maidan bhi hata, ghaas rahegi */
+  /* user order 30 Dec: dwar tak kachha raasta bhi hata */
   /* ---------- aangan farsh (patthar) + seedhi/ramp ---------- */
   b.box(X1-X0+2,1.1,Z1-Z0+2,STONE2,(X0+X1)/2,fy-0.55,ZC,0);
   b.box(X1-X0,0.16,Z1-Z0,STONE,(X0+X1)/2,fy+0.02,ZC,0);
