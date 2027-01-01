@@ -24546,29 +24546,40 @@ yield; /* browser ko saans: paint + input */
   var glassM=new THREE.MeshStandardMaterial({color:0x9fd4de,roughness:0.12,metalness:0.05,transparent:true,opacity:0.34});
   function gl(w,h,d,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),glassM);
     m.position.set(-x,gy+y,z);scene.add(m);return m;}
-  /* SEEDHI FIX (screenshot 2 Jan: solid narangi block, pole sir me):
-     reel jaisi khuli lakdi seedhi, peeche panel deewar, patle
-     floating tread, stringer, kinare patli railing, tread ke
-     neeche warm LED */
-  nb(8.6,4.15,0.18,0x7a4a2c,21.65,2.08,37.14);
-  for(var wp=17.7;wp<=25.7;wp+=0.62)nb(0.09,4.15,0.06,0x5f3a22,wp,2.08,37.26);
-  var ledM=new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb45e,emissiveIntensity:1.7});
+  /* SEEDHI DOBARA SAAF DIKHE (user 2 Jan: "Garage me sidhiya hi
+     nhi hai"): pehle patle gehre tread gehre panel deewar par
+     ghul gaye the, dikhai hi nahi diye. Ab reel jaisi KHULI
+     seedhi: peeche panel deewar HATA di (open riser, paar dikhe),
+     chaude halke-lakdi tread cream kinare ke saath, dono taraf
+     stringer + kaali railing, har tread neeche tez warm LED,
+     neeche driveway se entry pad + 2 chhoti light, upar chaudi
+     landing seedha terrace par khulti hai. */
+  bx(2.6,0.14,2.9,conc,16.3,0.07,38.35); /* entry pad driveway kinare */
+  [37.15,39.55].forEach(function(lz){
+    bx(0.16,0.62,0.16,steel,16.15,0.31,lz);
+    var bl=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.14,0.2),
+      new THREE.MeshStandardMaterial({color:0xffe0b0,emissive:0xffbe6e,emissiveIntensity:2.2}));
+    bl.position.set(-16.15,gy+0.68,lz);scene.add(bl);
+  });
+  var ledM=new THREE.MeshStandardMaterial({color:0xffe2b0,emissive:0xffb45e,emissiveIntensity:2.4});
   for(var st=0;st<15;st++){
     var sx=17.6+st*0.62,sy=0.28+st*0.26;
-    nb(0.76,0.13,1.66,st%2?0x7c4f2e:0x86582f,sx,sy-0.065,38.1);
-    var led=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.045,1.5),ledM);
-    led.position.set(-(sx-0.35),gy+sy-0.17,38.1);scene.add(led);
+    bx(0.88,0.19,2.3,st%2?0xc98d54:0xba8046,sx,sy-0.095,38.35); /* chauda halka tread */
+    bx(0.1,0.2,2.3,0xf6ead2,sx-0.42,sy-0.095,38.35); /* cream kinara: har seedhi saaf gine */
+    var led=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.05,2.1),ledM);
+    led.position.set(-(sx-0.3),gy+sy-0.22,38.35);scene.add(led);
   }
-  [37.34,38.86].forEach(function(sz){
-    var str=nb(9.55,0.3,0.09,0x4a3220,21.94,1.92,sz);str.rotation.z=-0.398;
+  [37.28,39.42].forEach(function(sz){
+    var str=bx(9.8,0.44,0.12,0x3a2a1c,21.94,1.78,sz);str.rotation.z=-0.398; /* dono taraf stringer */
+    [0,2,4,6,8,10,12,14].forEach(function(rp){
+      bx(0.07,1.0,0.07,steel,17.6+rp*0.62,0.28+rp*0.26+0.5,sz);
+    });
+    var srail=bx(9.9,0.09,0.1,steel,21.94,3.12,sz);srail.rotation.z=-0.398;
+    var smid=bx(9.9,0.055,0.07,steel,21.94,2.64,sz);smid.rotation.z=-0.398;
   });
-  [0,3,6,9,12,14].forEach(function(rp){
-    nb(0.06,0.95,0.06,steel,17.6+rp*0.62,0.28+rp*0.26+0.48,38.98);
-  });
-  var srail=nb(9.65,0.07,0.08,steel,21.94,3.06,38.98);srail.rotation.z=-0.398;
-  var smid=nb(9.65,0.045,0.05,steel,21.94,2.6,38.98);smid.rotation.z=-0.398;
-  nb(1.5,0.14,1.7,0x7c4f2e,27.0,4.05,38.1);
-  deckRamps.push({x1:-17.2,z1:38.1,x2:-27.2,z2:38.1,w:1.8,h1:gy+0.15,h2:gy+4.12});
+  bx(1.7,0.17,2.7,0xc98d54,27.0,4.04,37.95); /* upar landing terrace se judi */
+  bx(0.1,0.18,2.7,0xf6ead2,26.18,4.04,37.95);
+  deckRamps.push({x1:-16.3,z1:38.35,x2:-27.4,z2:38.35,w:2.3,h1:gy+0.14,h2:gy+4.12});
   deckRamps.push({x1:-21,z1:GZ,x2:-29.8,z2:GZ,w:13.6,h1:gy+4.12,h2:gy+4.12});
   /* REEL KA POORA GHAR: garage upar balcony, peeche sheeshe
      wala living/kitchen, upar laal frame sheeshe bedroom */
