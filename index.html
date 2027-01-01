@@ -11462,13 +11462,18 @@ function normalHouse(o){
 yield; /* browser ko saans: paint + input */
 /* ===== 1) MOHALLA COLONY: gali ke dono taraf ghar + park + street light ===== */
 (function colony(){
-  normalHouse({x:15,z:66,ry:Math.PI/2,w:7.8,d:6.6,color:0xffffff,roofTex:'tile',yard:true,tree:true,chimney:true,shutters:true}); /* 1 safed laal tile aangan gate ped */
-  normalHouse({x:43,z:72,ry:-Math.PI/2,w:8.4,d:7,floors:2,color:0xf6e3ae,roof:'flat',balcony:true,tank:true,dish:true,mumty:true,yard:true}); /* 2 peela balcony tanki dish */
-  normalHouse({x:15,z:90,ry:Math.PI/2,w:6.8,d:6,color:0x7fb2d9,roofTex:'tin',roofColor:0x9fb4bc,rise:1.9,yard:true,grille:true}); /* 3 neela tin */
-  normalHouse({x:44,z:96,ry:-Math.PI/2,w:8,d:6.8,floors:2,color:0xf3c6d4,roofTex:'tile',roofColor:0xd8c8c0,balcony:true,stairs:true,tank:true,yard:true}); /* 6 gulabi seedhi balcony tanki */
-  normalHouse({x:15,z:114,ry:Math.PI/2,w:7.4,d:6.4,color:0x9ccb8e,roofTex:'tin',roofColor:0xb8c4c9,yard:true,tree:true,shutters:true,shutterColor:0x2e7d4f}); /* 5 hara aangan ped */
-  normalHouse({x:46,z:120,ry:-Math.PI/2,w:8.2,d:6.8,color:0xf59a4e,roof:'flat',shop:true,shelf:true,awning:0x2e9fd8,tank:true}); /* 10 narangi dukaan shade shelf */
-  normalHouse({x:16,z:134,ry:Math.PI/2-0.25,w:7.2,d:6.2,wall:'plank',color:0xd8b98f,roofTex:'tin',roofColor:0xa8b6ba,veranda:true,woodpile:true,yard:true}); /* 7 lakdi baramda lakdi dher */
+  /* REDESIGN (user 2 Jan screenshot: is jagah ke sab ghar redesign,
+     overlap bilkul nahi): har ghar ka alag rang/chhat/design, ped
+     apne plot ke andar (treeAt), aangan dusre ghar me nahi ghusta.
+     Paschim kataar x=15 (munh purab sadak ore), purab kataar
+     x=43-46 (munh paschim), kataar me 24m ka faasla pakka. */
+  normalHouse({x:15,z:66,ry:Math.PI/2,w:7.8,d:6.6,color:0xffffff,roofTex:'tile',roofColor:0xc73e2c,dormer:true,yard:true,tree:true,treeAt:[-3.1,5.4],chimney:true,shutters:true,shutterColor:0x2e7d6b,door:0x7a3b22}); /* safed laal tile dormer */
+  normalHouse({x:43,z:72,ry:-Math.PI/2,w:8.4,d:7,floors:2,color:0xf6e3ae,roof:'flat',balcony:true,tank:true,dish:true,mumty:true,yard:true,door:0x5d3a1e}); /* peela flat balcony tanki dish */
+  normalHouse({x:15,z:90,ry:Math.PI/2,w:6.8,d:6,color:0x7fb2d9,roofTex:'tin',roofColor:0x2e6fd8,rise:1.9,yard:true,grille:true,veranda:true,door:0x1d4e6e}); /* neela tin baramda */
+  normalHouse({x:44,z:96,ry:-Math.PI/2,w:8,d:6.8,floors:2,color:0xf3c6d4,roofTex:'tile',roofColor:0x8e4a6e,balcony:true,stairs:true,tank:true,yard:true,shutters:true,shutterColor:0xffffff,door:0x6e2a4a}); /* gulabi seedhi balcony */
+  normalHouse({x:15,z:114,ry:Math.PI/2,w:7.4,d:6.4,color:0x9ccb8e,roofTex:'tile',roofColor:0x3d7a44,yard:true,tree:true,treeAt:[3.1,5.4],shutters:true,shutterColor:0x2e7d4f,chimney:true,door:0x2e5d33}); /* hara tile aangan ped */
+  normalHouse({x:50,z:116,ry:-Math.PI/2,w:8.2,d:6.8,color:0xf59a4e,roof:'flat',shop:true,shelf:true,awning:0x2e9fd8,tank:true,door:0x7a3b12}); /* narangi dukaan shade shelf */
+  normalHouse({x:16,z:134,ry:Math.PI/2,w:7.2,d:6.2,wall:'plank',color:0xd8b98f,roofTex:'tin',roofColor:0x7a4a2c,veranda:true,woodpile:true,yard:true,door:0x4e2f16}); /* lakdi baramda, seedha munh sadak ore (tedha hata) */
   /* park */
   var b=new Batch();
   var lawn=new THREE.Mesh(new THREE.CircleGeometry(10.5,28),texMat(0x8fce72,TEX.ground,1));
@@ -11734,9 +11739,12 @@ yield; /* browser ko saans: paint + input */
   });
   b.build();
   /* --- naye ghar: bagiche ke kinare, sadak ki ore munh --- */
-  normalHouse({x:7,z:50,ry:Math.PI/2,w:7.6,d:6.4,color:0xffe3ec,roofTex:'tile',roofColor:0xe5537a,yard:true,tree:true,shutters:true});
-  normalHouse({x:3,z:86,ry:Math.PI/2-0.2,w:7.2,d:6.2,color:0xfff3c4,roofTex:'tin',roofColor:0xff8c1a,yard:true,veranda:true});
-  normalHouse({x:66,z:76,ry:-Math.PI/2+0.3,w:8,d:6.8,floors:2,color:0xd8f3dc,roof:'flat',balcony:true,tank:true,yard:true});
+  /* REDESIGN (2 Jan): gulabi ghar pehle colony kataar ke ghar me
+     ghusa tha (7,50), ab paschim saaf plot (-56,56) par akela;
+     peela ghar seedha munh, ped plot andar; hara ghar seedha. */
+  normalHouse({x:-56,z:56,ry:Math.PI/2,w:7.6,d:6.4,color:0xffe3ec,roofTex:'tile',roofColor:0xe5537a,dormer:true,yard:true,tree:true,treeAt:[-3.1,5.4],shutters:true,shutterColor:0xc23b6e,door:0x8e2a52});
+  normalHouse({x:2,z:86,ry:Math.PI/2,w:7.2,d:6.2,color:0xfff3c4,roofTex:'tin',roofColor:0xff8c1a,yard:true,veranda:true,tree:true,treeAt:[3.1,5.2],door:0x8a4a12});
+  normalHouse({x:66,z:76,ry:-Math.PI/2,w:8,d:6.8,floors:2,color:0xd8f3dc,roof:'flat',balcony:true,tank:true,dish:true,mumty:true,yard:true,door:0x2e6e4a});
   makeSign(19,58,1.3,'PHOOL NAGAR');
   makeSign(44,64,-1.2,'PHOOL BAGH');
 })();
@@ -16463,19 +16471,30 @@ yield; /* browser ko saans: paint + input */
    kataar me ghar, galli se jude, aangan-ped, lamp. Sab Batch merged
    (normalHouse oldStyle), collision pakka, draw call nahi badhega. */
 (function colonyBharo(){
-  var cols=[0xfdf3e0,0xf6cfa8,0xd8ecd2,0xffffff,0xf3c6c6,0xcfe4f2];
-  var roofs=[0xc73e2c,0x2e6fd8,0xe07b39,0x2e6fd8];
   var n=0;
-  function ch(x,z,ry){
+  function ch(x,z,ry,o){
     if(roadDist(x,z)<8.2)return;
-    normalHouse({x:x,z:z,ry:ry,w:7.8,d:6.6,floors:n%3===0?2:1,
-      color:cols[n%6],roofColor:roofs[n%4],roofTex:'tile',
-      yard:true,tree:true,shutters:true,oldStyle:true,balcony:n%3===0});
-    n++;
+    o=o||{};o.x=x;o.z=z;o.ry=ry;o.w=o.w||7.8;o.d=o.d||6.6;
+    o.oldStyle=true;o.yard=true;o.tree=true;o.treeAt=o.treeAt||[-3.1,5.4];
+    o.shutters=true;normalHouse(o);n++;
   }
-  /* Jungle Cabin colony: galli z=46 ke dakshin kataar, munh uttar */
-  [-34,-19,-4,11,26].forEach(function(x){ch(x,56,Math.PI);});
-  [-27,-12,3,18,33].forEach(function(x){ch(x,36,0);});
+  /* REDESIGN (user 2 Jan drone screenshot: is jagah ke sab ghar
+     redesign, overlap bilkul nahi): pehle uttar kataar ke 2 ghar
+     (-27,36)/(-12,36) reel garage ke andar ghuse the aur dakshin
+     kataar Phool Nagar ghar se takrati thi. Ab garage ilaaka
+     (x -34..-8, z 18..47) poora khaali, har ghar alag design,
+     kataar me 16m faasla, ped apne plot ke andar hi.
+     Uttar kataar z=35 munh galli (dakshin) ore: garage ke
+     paschim 1, purab sadak-jod se hatkar 2. */
+  ch(-47,35,0,{floors:2,color:0xfdf3e0,roofTex:'tile',roofColor:0xc73e2c,balcony:true,chimney:true,shutterColor:0x2e7d6b,door:0x7a3b22});
+  ch(34,35,0,{color:0xcfe4f2,roofTex:'tile',roofColor:0x2e6fd8,dormer:true,chimney:true,shutterColor:0xffffff,door:0x1d4e6e});
+  ch(50,35,0,{floors:2,color:0xf6cfa8,roof:'flat',balcony:true,tank:true,dish:true,mumty:true,door:0x8a4a12});
+  /* Dakshin kataar z=57 munh galli (uttar) ore, 16m faasla */
+  ch(-40,57,Math.PI,{color:0xd8ecd2,roofTex:'tile',roofColor:0x3d7a44,veranda:true,shutterColor:0x2e7d4f,door:0x2e5d33});
+  ch(-24,57,Math.PI,{floors:2,color:0xffffff,roofTex:'tile',roofColor:0xe07b39,balcony:true,chimney:true,shutterColor:0xc73e2c,door:0x6e2a1a,treeAt:[3.1,5.4]});
+  ch(-8,57,Math.PI,{color:0xf3c6c6,roofTex:'tin',roofColor:0x8e4a6e,grille:true,shutterColor:0xffffff,door:0x6e2a4a});
+  ch(6,57,Math.PI,{wall:'plank',color:0xd8b98f,roofTex:'tin',roofColor:0x7a4a2c,veranda:true,woodpile:true,door:0x4e2f16,treeAt:[3.1,5.4]});
+  ch(40,57,Math.PI,{floors:2,color:0xfff3c4,roofTex:'tile',roofColor:0x2e6fd8,balcony:true,stairs:true,tank:true,shutterColor:0x2e6fd8,door:0x274b73});
   makeSign(-46,46,1.57,'JUNGLE COLONY');
   /* Dakshin Mandir paschim colony: galli x=104 ke paschim kataar */
   [-102,-88,-60,-46].forEach(function(z){ch(93,z,Math.PI/2);});
