@@ -39906,6 +39906,7 @@ var DEFS=[
  {n:'Bansi',r:'kisan',z:'gaon',o:[-20,-14],act:'khet',c:0x7fb069,sex:'m',age:45},
  {n:'Guddi',r:'baccha',z:'gaon',o:[4,-16],act:'khel',c:0x4fb3d9,sex:'f',age:10,scale:0.7},
  {n:'Kaka',r:'buddha',z:'gaon',o:[16,-4],act:'baithi',c:0xf0ead6,sex:'m',age:68,hair:4,model:'kaka',h:1.68},
+ {n:'Dada Ji',r:'buddha',z:'gaon',o:[12,-8],act:'baithi',c:0x7fb3d9,sex:'m',age:74,hair:4,model:'dada',h:1.60},
  /* Colony */
  {n:'Anita',r:'jhaadu',z:'colony',o:[8,6],act:'jhaadu',c:0x16a085,sex:'f',age:33},
  {n:'Suresh',r:'dukaan',z:'colony',o:[-10,-6],act:'stand',c:0x34495e,sex:'m',age:44},
@@ -40366,8 +40367,8 @@ function applyRealCar(npc){
   npc.car.L=4.05;npc.car.W=1.8;
   npc.car.collider.hw=0.9;npc.car.collider.hd=2.0;npc.car.collider.r=1.55;
 }
-window.__NPC_FILES={dadi:'assets/char/dadi.glb',kaka:'assets/char/kaka.glb',teacher:'assets/char/teacher.glb',dost:'assets/char/dost.glb'};
-['man','manLong','woman','crowdM','crowdW','dadi','kaka','teacher','dost'].forEach(function(k){
+window.__NPC_FILES={dadi:'assets/char/dadi.glb',kaka:'assets/char/kaka.glb',teacher:'assets/char/teacher.glb',dost:'assets/char/dost.glb',dada:'assets/char/dada.glb'};
+['man','manLong','woman','crowdM','crowdW','dadi','kaka','teacher','dost','dada'].forEach(function(k){
   loadTpl(k,npcTpl,function(){npcs.forEach(applyRealNPC);});
 });
 ['sedan','hatch1','hatch2'].forEach(function(k){
