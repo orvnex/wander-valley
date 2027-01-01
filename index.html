@@ -24516,31 +24516,99 @@ yield; /* browser ko saans: paint + input */
     var mid=bx(len,0.05,0.06,steel,(x1+x2)/2,4.68,(z1+z2)/2);
     mid.rotation.y=-Math.atan2(z2-z1,x2-x1);
   }
-  rail(20.7,23.2,20.7,36.8);rail(20.7,23.2,29.9,23.2);rail(20.7,36.8,29.9,36.8);
-  /* side seedhi (dakshin) chhat tak + warm LED strip har step par */
-  var ledM=new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb45e,emissiveIntensity:1.6});
+  rail(20.7,23.2,20.7,36.8);rail(20.7,23.2,29.9,23.2);
+  rail(20.7,36.8,25.7,36.8);rail(27.9,36.8,29.9,36.8); /* seedhi landing ka munh khula */
+  function nb(w,h,d,c,x,y,z){var m=bx(w,h,d,c,x,y,z);m.castShadow=false;return m;}
+  var glassM=new THREE.MeshStandardMaterial({color:0x9fd4de,roughness:0.12,metalness:0.05,transparent:true,opacity:0.34});
+  function gl(w,h,d,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),glassM);
+    m.position.set(x,gy+y,z);scene.add(m);return m;}
+  /* SEEDHI FIX (screenshot 2 Jan: solid narangi block, pole sir me):
+     reel jaisi khuli lakdi seedhi, peeche panel deewar, patle
+     floating tread, stringer, kinare patli railing, tread ke
+     neeche warm LED */
+  nb(8.6,4.15,0.18,0x7a4a2c,21.65,2.08,37.14);
+  for(var wp=17.7;wp<=25.7;wp+=0.62)nb(0.09,4.15,0.06,0x5f3a22,wp,2.08,37.26);
+  var ledM=new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb45e,emissiveIntensity:1.7});
   for(var st=0;st<15;st++){
     var sx=17.6+st*0.62,sy=0.28+st*0.26;
-    bx(0.72,sy,1.7,wood,sx,sy/2,38.1);
-    var led=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.05,1.6),ledM);
-    led.position.set(sx-0.36,gy+sy+0.03,38.1);scene.add(led);
+    nb(0.76,0.13,1.66,st%2?0x7c4f2e:0x86582f,sx,sy-0.065,38.1);
+    var led=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.045,1.5),ledM);
+    led.position.set(sx-0.35,gy+sy-0.17,38.1);scene.add(led);
   }
-  for(var rp=0;rp<=6;rp++)bx(0.07,1.0,0.07,steel,17.6+rp*1.55,0.8+rp*0.65,38.95);
-  var srail=bx(10.4,0.08,0.09,steel,22.2,2.75,38.95);srail.rotation.z=0.4;
+  [37.34,38.86].forEach(function(sz){
+    var str=nb(9.55,0.3,0.09,0x4a3220,21.94,1.92,sz);str.rotation.z=0.398;
+  });
+  [0,3,6,9,12,14].forEach(function(rp){
+    nb(0.06,0.95,0.06,steel,17.6+rp*0.62,0.28+rp*0.26+0.48,38.98);
+  });
+  var srail=nb(9.65,0.07,0.08,steel,21.94,3.06,38.98);srail.rotation.z=0.398;
+  var smid=nb(9.65,0.045,0.05,steel,21.94,2.6,38.98);smid.rotation.z=0.398;
+  nb(1.5,0.14,1.7,0x7c4f2e,27.0,4.05,38.1);
   deckRamps.push({x1:17.2,z1:38.1,x2:27.2,z2:38.1,w:1.8,h1:gy+0.15,h2:gy+4.12});
   deckRamps.push({x1:21,z1:GZ,x2:29.8,z2:GZ,w:13.6,h1:gy+4.12,h2:gy+4.12});
-  /* terrace par 2 kursi + table (reel: dopahar ki dhoop wali jagah) */
-  [27.2,29.4].forEach(function(cz){
-    bx(0.85,0.14,0.8,0xf3ead8,23.2,4.55,cz);
-    bx(0.14,0.85,0.8,0xf3ead8,22.82,4.95,cz);
-    bx(0.7,0.45,0.65,0xd96f32,23.2,4.35,cz);
+  /* REEL KA POORA GHAR: garage upar balcony, peeche sheeshe
+     wala living/kitchen, upar laal frame sheeshe bedroom */
+  nb(0.35,3.1,12.4,0x8a5a34,29.55,5.67,GZ);
+  [24.0,36.0].forEach(function(wz){nb(4.3,3.1,0.35,0x8a5a34,27.55,5.67,wz);});
+  gl(0.08,2.7,9.8,25.45,5.55,28.9);gl(0.08,2.7,0.7,25.45,5.55,35.65);
+  for(var mz=24.2;mz<=36;mz+=1.48)nb(0.12,2.85,0.12,steel,25.45,5.55,mz);
+  nb(0.14,0.14,12.0,steel,25.45,7.02,GZ);nb(0.14,0.14,12.0,steel,25.45,4.2,GZ);
+  nb(5.4,0.22,13.0,0x22262b,27.4,7.34,GZ);
+  nb(5.4,0.16,0.18,0x6e4526,27.4,7.18,23.55);nb(5.4,0.16,0.18,0x6e4526,27.4,7.18,36.45);
+  nb(3.4,0.06,4.6,0x1f8a96,27.9,4.16,31.6);
+  nb(0.95,0.55,3.2,0xf3ead8,28.75,4.45,31.6);nb(0.25,0.95,3.2,0xf3ead8,29.15,4.85,31.6);
+  nb(0.5,0.42,0.5,0xd96f32,28.7,4.85,30.6);nb(0.5,0.42,0.5,0xe0a32e,28.7,4.85,32.6);
+  nb(0.1,1.25,2.2,0x14181d,29.32,5.75,31.6);
+  nb(1.7,0.09,1.0,0x8a5a34,27.6,4.95,26.8);
+  [[26.95,26.45],[28.25,26.45],[26.95,27.15],[28.25,27.15]].forEach(function(cp){
+    nb(0.5,0.5,0.5,0xf3ead8,cp[0],4.45,cp[1]);});
+  nb(0.75,0.95,3.4,0xe8e2d4,29.0,4.62,25.6);nb(0.8,0.08,3.4,0x3c4148,29.0,5.14,25.6);
+  nb(0.7,1.9,0.8,0xc9d2d9,29.0,5.1,34.9);
+  [27.2,29.0,30.8].forEach(function(az,i){
+    nb(0.07,0.85,0.85,[0xe0a32e,0x2e6fb7,0xd96f32][i],29.34,6.15,az);});
+  collideBox(29.55,GZ,0.2,6.2,0,gy+7.25,gy+4.12);
+  collideBox(25.45,28.9,0.08,4.9,0,gy+7.1,gy+4.12);
+  [24.0,36.0].forEach(function(wz){collideBox(27.55,wz,2.15,0.2,0,gy+7.25,gy+4.12);});
+  nb(1.9,0.1,1.05,0x9a6a44,22.7,4.92,27.4);
+  [[22.0,26.6],[23.4,26.6],[22.0,28.2],[23.4,28.2]].forEach(function(cp){
+    nb(0.52,0.52,0.52,0xf3ead8,cp[0],4.42,cp[1]);
+    nb(0.52,0.7,0.12,0xf3ead8,cp[0],4.95,cp[1]+(cp[1]<27.4?-0.28:0.28));});
+  nb(1.0,0.55,3.4,0xf6f1e3,23.9,4.45,33.4);nb(0.28,0.95,3.4,0xf6f1e3,24.3,4.85,33.4);
+  nb(0.52,0.42,0.52,0xd96f32,23.85,4.85,32.4);nb(0.52,0.42,0.52,0xe0a32e,23.85,4.85,34.4);
+  cyl(0.55,0.42,0.42,0x3a3f45,22.2,gy+4.35,33.4).castShadow=false;
+  cyl(0.06,0.34,0.75,0xf07a28,22.2,gy+4.9,33.4).castShadow=false;
+  cyl(0.03,0.2,0.55,0xffd166,22.2,gy+4.95,33.4).castShadow=false;
+  nb(0.85,0.75,0.65,0x22262b,24.7,4.55,30.6);
+  var red=0xc23a22;
+  nb(6.9,0.26,10.7,0x8a5a34,26.6,7.58,GZ);
+  [23.3,29.9].forEach(function(fx){
+    [25.0,27.5,30.0,32.5,35.0].forEach(function(fz){nb(0.16,2.75,0.16,red,fx,9.05,fz);});
+    nb(0.18,0.2,10.4,red,fx,10.42,GZ);nb(0.18,0.2,10.4,red,fx,7.78,GZ);
   });
-  bx(0.9,0.08,0.9,woodD,24.6,4.75,28.3);bx(0.12,0.65,0.12,steel,24.6,4.4,28.3);
-  /* aadhi terrace par pergola chhaon (peeche wala hissa) */
-  [[26.4,24],[29.6,24],[26.4,29.5],[29.6,29.5]].forEach(function(pp){
-    bx(0.18,2.3,0.18,woodD,pp[0],5.25,pp[1]);
+  [25.0,35.0].forEach(function(fz){
+    nb(6.8,0.2,0.18,red,26.6,10.42,fz);nb(6.8,0.2,0.18,red,26.6,7.78,fz);
   });
-  for(var sl=0;sl<7;sl++)bx(3.9,0.09,0.32,wood,28,6.45,23.9+sl*0.92);
+  [26.25,28.75,31.25,33.75].forEach(function(dz,i){
+    var diag=nb(0.13,3.55,0.13,red,23.3,9.1,dz);diag.rotation.x=(i%2?0.85:-0.85);
+  });
+  gl(0.07,2.55,9.9,23.3,9.1,GZ);gl(0.07,2.55,9.9,29.9,9.1,GZ);
+  gl(6.5,2.55,0.07,26.6,9.1,25.0);gl(6.5,2.55,0.07,26.6,9.1,35.0);
+  nb(0.22,2.6,9.9,0x7a4a2c,29.72,9.1,GZ);
+  nb(7.5,0.24,11.5,0x22262b,26.6,10.62,GZ);
+  nb(7.5,0.18,0.16,red,26.6,10.45,24.3);nb(7.5,0.18,0.16,red,26.6,10.45,35.7);
+  nb(3.6,0.06,4.4,0x1f8a96,27.4,7.74,30.2);
+  nb(2.5,0.5,3.1,0x6e4526,28.1,7.98,30.2);nb(2.4,0.34,3.0,0xf6f1e3,28.1,8.38,30.2);
+  nb(2.4,0.16,1.7,0xd96f32,28.1,8.5,30.85);
+  nb(0.75,0.22,0.55,0x2e8a96,27.55,8.62,29.35);nb(0.75,0.22,0.55,0x2e8a96,28.65,8.62,29.35);
+  nb(0.18,1.15,3.1,0x5f3a22,29.45,8.55,30.2);
+  [28.15,32.25].forEach(function(lz){
+    nb(0.55,0.55,0.55,0x8a5a34,29.25,8.0,lz);
+    cyl(0.16,0.22,0.34,0xffe0b0,29.25,gy+8.55,lz).castShadow=false;});
+  nb(1.25,0.18,10.7,0x9a6a44,22.65,7.62,GZ);
+  rail(22.1,25.0,22.1,35.0);
+  deckRamps.push({x1:22.2,z1:GZ,x2:29.8,z2:GZ,w:10.4,h1:gy+7.72,h2:gy+7.72});
+  collideBox(23.3,GZ,0.1,5.0,0,gy+10.45,gy+7.72);
+  collideBox(29.9,GZ,0.1,5.0,0,gy+10.45,gy+7.72);
   /* driveway par laal ped, square planter + hara-peela ghera (reel) */
   bx(2.0,0.35,2.0,0x9a6a44,15.8,0.3,35.2);
   cyl(0.16,0.22,2.2,0x5a3d26,15.8,gy+1.4,35.2);
@@ -24556,6 +24624,8 @@ yield; /* browser ko saans: paint + input */
   bx(10.6,0.55,2.6,conc,25,0.28,41.3);
   var pool=bx(10.0,0.12,2.0,0x2fb9c9,25,0.58,41.3);
   pool.material=new THREE.MeshStandardMaterial({color:0x2fb9c9,roughness:0.15,metalness:0.05,transparent:true,opacity:0.92});
+  nb(10.8,0.14,0.35,0x9a6a44,25,0.62,40.05);nb(10.8,0.14,0.35,0x9a6a44,25,0.62,42.55);
+  [20.6,21.1].forEach(function(lx){cyl(0.035,0.035,0.85,steel,lx,gy+0.85,40.35).castShadow=false;});
   cyl(0.06,0.06,2.3,steel,30.2,gy+1.15,41.3);
   bx(0.7,0.08,0.08,steel,29.9,2.32,41.3);
   cyl(0.17,0.2,0.1,0xc9d2d9,29.6,gy+2.26,41.3);
