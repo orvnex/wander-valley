@@ -11645,26 +11645,7 @@ yield; /* browser ko saans: paint + input */
       flower(cx+Math.cos(fa2)*5.2,cz+Math.sin(fa2)*5.2,fcols[fj%fcols.length],1.2);
     }
   })();
-  /* --- chhota talab + fawwara, khet ke uttar --- */
-  (function pond(){
-    var cx=-36,cz=44,gy=groundH(cx,cz);
-    var sand=new THREE.Mesh(new THREE.RingGeometry(6.4,8.6,30),texMat(0xffffff,TEX.sand,1));
-    sand.rotation.x=-Math.PI/2;sand.position.set(cx,gy+0.06,cz);sand.receiveShadow=true;scene.add(sand);
-    var water=new THREE.Mesh(scaleUV(new THREE.CircleGeometry(6.8,30),1.6,1.6),waterMat);
-    water.rotation.x=-Math.PI/2;water.position.set(cx,gy+0.16,cz);water.receiveShadow=true;scene.add(water);
-    b.cyl(0.32,0.55,1.5,0x8d8578,cx,gy+0.75,cz,10);
-    b.sph(0.62,0x9b958a,cx,gy+1.75,cz,1,0.7,1);
-    var spray=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xd8f4ff,
-      transparent:true,opacity:0.55,depthWrite:false}));
-    spray.position.set(cx,gy+2.6,cz);spray.scale.set(3.4,2.6,1);scene.add(spray);
-    window.__mists=window.__mists||[];window.__mists.push(spray);
-    collide(cx,cz,1.0,gy+2.2);
-    for(var i=0;i<10;i++){
-      var a=i/10*Math.PI*2+0.3,rx=cx+Math.cos(a)*7.6,rz=cz+Math.sin(a)*7.6;
-      if(roadDist(rx,rz)<6)continue;
-      b.rock(0.45+rnd()*0.5,0x8d8578,rx,groundH(rx,rz)+0.2,rz,1,0.65,1,rnd()*3);
-    }
-  })();
+  /* chhota talab hata diya (user 2 Jan: "Road ke upar jo talab hai usko hta do") — ret kinara, paani, fawwara, pathar sab gaya, road saaf */
   benchAt(HB.plain,-28,50,-2.4);benchAt(HB.plain,-44,50,2.4);
   /* --- phool mehraab (arch) pagdandi ke muhane par --- */
   (function arch(){
