@@ -24483,11 +24483,11 @@ yield; /* browser ko saans: paint + input */
   var GX=-25,GZ=30,gy=groundH(GX,GZ); /* DUSRI TARAF (user 2 Jan): spawn ke paschim, purab wala hata */
   var conc=0xd8d3c8,concD=0xb9b2a4,wood=0x8a5a34,woodD=0x6e4526,steel=0x22262b;
   function bx(w,h,d,c,x,y,z){return box(w,h,d,c,-x,gy+y,z);} /* mirror: x ulta = dusri taraf */
-  var _cyl=cyl,_sph=sph,_collide=collide,_collideBox=collideBox;
-  function cyl(rt,rb,h,c,x,y,z){return _cyl(rt,rb,h,c,-x,y,z);}
-  function sph(r,c,x,y,z){return _sph(r,c,-x,y,z);}
-  function collide(x,z,r,h){return _collide(-x,z,r,h);}
-  function collideBox(x,z,hw,hd,ry,top,bot){return _collideBox(-x,z,hw,hd,ry,top,bot);}
+  /* mirror wrapper naam alag: mcyl naam rakhne se khud ko bula raha tha (Maximum call stack, 2 Jan) */
+  function mcyl(rt,rb,h,c,x,y,z){return cyl(rt,rb,h,c,-x,y,z);}
+  function msph(r,c,x,y,z){return sph(r,c,-x,y,z);}
+  function mcollide(x,z,r,h){return collide(-x,z,r,h);}
+  function mcollideBox(x,z,hw,hd,ry,top,bot){return collideBox(-x,z,hw,hd,ry,top,bot);}
   /* concrete driveway + garage farsh (reel: halki concrete slab) */
   bx(19,0.16,14.6,conc,21,0.08,GZ);
   for(var jx=14;jx<=29;jx+=3)bx(0.07,0.02,14.4,concD,jx,0.17,GZ); /* slab jod */
@@ -24496,7 +24496,7 @@ yield; /* browser ko saans: paint + input */
   bx(0.55,3.9,14.2,concD,29.7,1.95,GZ);
   bx(0.7,0.35,14.4,0x9d968a,29.7,3.95,GZ);
   [25.2,30,34.8].forEach(function(pz){
-    var pipe=cyl(0.14,0.14,0.9,0x3a3f45,29.25,0.42,pz);
+    var pipe=mcyl(0.14,0.14,0.9,0x3a3f45,29.25,0.42,pz);
     pipe.rotation.z=Math.PI/2;
     bx(0.5,0.12,0.7,0x8f887c,29.15,0.2,pz); /* bajri wala drain munh */
   });
@@ -24571,18 +24571,18 @@ yield; /* browser ko saans: paint + input */
   nb(0.7,1.9,0.8,0xc9d2d9,29.0,5.1,34.9);
   [27.2,29.0,30.8].forEach(function(az,i){
     nb(0.07,0.85,0.85,[0xe0a32e,0x2e6fb7,0xd96f32][i],29.34,6.15,az);});
-  collideBox(29.55,GZ,0.2,6.2,0,gy+7.25,gy+4.12);
-  collideBox(25.45,28.9,0.08,4.9,0,gy+7.1,gy+4.12);
-  [24.0,36.0].forEach(function(wz){collideBox(27.55,wz,2.15,0.2,0,gy+7.25,gy+4.12);});
+  mcollideBox(29.55,GZ,0.2,6.2,0,gy+7.25,gy+4.12);
+  mcollideBox(25.45,28.9,0.08,4.9,0,gy+7.1,gy+4.12);
+  [24.0,36.0].forEach(function(wz){mcollideBox(27.55,wz,2.15,0.2,0,gy+7.25,gy+4.12);});
   nb(1.9,0.1,1.05,0x9a6a44,22.7,4.92,27.4);
   [[22.0,26.6],[23.4,26.6],[22.0,28.2],[23.4,28.2]].forEach(function(cp){
     nb(0.52,0.52,0.52,0xf3ead8,cp[0],4.42,cp[1]);
     nb(0.52,0.7,0.12,0xf3ead8,cp[0],4.95,cp[1]+(cp[1]<27.4?-0.28:0.28));});
   nb(1.0,0.55,3.4,0xf6f1e3,23.9,4.45,33.4);nb(0.28,0.95,3.4,0xf6f1e3,24.3,4.85,33.4);
   nb(0.52,0.42,0.52,0xd96f32,23.85,4.85,32.4);nb(0.52,0.42,0.52,0xe0a32e,23.85,4.85,34.4);
-  cyl(0.55,0.42,0.42,0x3a3f45,22.2,gy+4.35,33.4).castShadow=false;
-  cyl(0.06,0.34,0.75,0xf07a28,22.2,gy+4.9,33.4).castShadow=false;
-  cyl(0.03,0.2,0.55,0xffd166,22.2,gy+4.95,33.4).castShadow=false;
+  mcyl(0.55,0.42,0.42,0x3a3f45,22.2,gy+4.35,33.4).castShadow=false;
+  mcyl(0.06,0.34,0.75,0xf07a28,22.2,gy+4.9,33.4).castShadow=false;
+  mcyl(0.03,0.2,0.55,0xffd166,22.2,gy+4.95,33.4).castShadow=false;
   nb(0.85,0.75,0.65,0x22262b,24.7,4.55,30.6);
   var red=0xc23a22;
   nb(6.9,0.26,10.7,0x8a5a34,26.6,7.58,GZ);
@@ -24608,32 +24608,32 @@ yield; /* browser ko saans: paint + input */
   nb(0.18,1.15,3.1,0x5f3a22,29.45,8.55,30.2);
   [28.15,32.25].forEach(function(lz){
     nb(0.55,0.55,0.55,0x8a5a34,29.25,8.0,lz);
-    cyl(0.16,0.22,0.34,0xffe0b0,29.25,gy+8.55,lz).castShadow=false;});
+    mcyl(0.16,0.22,0.34,0xffe0b0,29.25,gy+8.55,lz).castShadow=false;});
   nb(1.25,0.18,10.7,0x9a6a44,22.65,7.62,GZ);
   rail(22.1,25.0,22.1,35.0);
   deckRamps.push({x1:-22.2,z1:GZ,x2:-29.8,z2:GZ,w:10.4,h1:gy+7.72,h2:gy+7.72});
-  collideBox(23.3,GZ,0.1,5.0,0,gy+10.45,gy+7.72);
-  collideBox(29.9,GZ,0.1,5.0,0,gy+10.45,gy+7.72);
+  mcollideBox(23.3,GZ,0.1,5.0,0,gy+10.45,gy+7.72);
+  mcollideBox(29.9,GZ,0.1,5.0,0,gy+10.45,gy+7.72);
   /* driveway par laal ped, square planter + hara-peela ghera (reel) */
   bx(2.0,0.35,2.0,0x9a6a44,15.8,0.3,35.2);
-  cyl(0.16,0.22,2.2,0x5a3d26,15.8,gy+1.4,35.2);
+  mcyl(0.16,0.22,2.2,0x5a3d26,15.8,gy+1.4,35.2);
   [[0,3.4,0,1.55],[0.9,3.0,0.5,1.15],[-0.9,3.05,-0.4,1.1],[0.3,3.9,-0.6,1.0],[-0.4,2.8,0.8,0.95]]
   .forEach(function(f,i){
-    sph(f[3],[0xd63c22,0xe85a24,0xc22e1e,0xf07a28,0xd63c22][i],15.8+f[0],gy+f[1],35.2+f[2]);
+    msph(f[3],[0xd63c22,0xe85a24,0xc22e1e,0xf07a28,0xd63c22][i],15.8+f[0],gy+f[1],35.2+f[2]);
   });
   for(var gi=0;gi<14;gi++){
     var ga=gi/14*Math.PI*2;
-    sph(0.17,gi%2?0x7fae3f:0xd9c84a,15.8+Math.cos(ga)*0.82,gy+0.52,35.2+Math.sin(ga)*0.82);
+    msph(0.17,gi%2?0x7fae3f:0xd9c84a,15.8+Math.cos(ga)*0.82,gy+0.52,35.2+Math.sin(ga)*0.82);
   }
   /* bagal me patla lap pool + outdoor shower (reel) */
   bx(10.6,0.55,2.6,conc,25,0.28,41.3);
   var pool=bx(10.0,0.12,2.0,0x2fb9c9,25,0.58,41.3);
   pool.material=new THREE.MeshStandardMaterial({color:0x2fb9c9,roughness:0.15,metalness:0.05,transparent:true,opacity:0.92});
   nb(10.8,0.14,0.35,0x9a6a44,25,0.62,40.05);nb(10.8,0.14,0.35,0x9a6a44,25,0.62,42.55);
-  [20.6,21.1].forEach(function(lx){cyl(0.035,0.035,0.85,steel,lx,gy+0.85,40.35).castShadow=false;});
-  cyl(0.06,0.06,2.3,steel,30.2,gy+1.15,41.3);
+  [20.6,21.1].forEach(function(lx){mcyl(0.035,0.035,0.85,steel,lx,gy+0.85,40.35).castShadow=false;});
+  mcyl(0.06,0.06,2.3,steel,30.2,gy+1.15,41.3);
   bx(0.7,0.08,0.08,steel,29.9,2.32,41.3);
-  cyl(0.17,0.2,0.1,0xc9d2d9,29.6,gy+2.26,41.3);
+  mcyl(0.17,0.2,0.1,0xc9d2d9,29.6,gy+2.26,41.3);
   /* GARAGE IMPROVE (user 2 Jan reel same pura): andar warm LED patti,
      parking lakeerein, peeche lakdi shelf + tyre stack + tool dabba,
      deewar par ghadi — sab halka, shadow band (calls/FPS bache) */
@@ -24660,12 +24660,12 @@ yield; /* browser ko saans: paint + input */
     new THREE.MeshStandardMaterial({color:0xf6f1e3,roughness:0.6}));
   clock.rotation.z=Math.PI/2;clock.position.set(-29.38,gy+3.15,GZ);scene.add(clock);
   /* takraav: deewar/pillar/pool solid, munh khula (gaadi andar-bahar) */
-  collideBox(29.7,GZ,0.3,7.1,0,gy+3.9,gy);
-  collideBox(25.2,23.1,4.6,0.25,0,gy+3.7,gy);
-  collideBox(25.2,36.9,4.6,0.25,0,gy+3.7,gy);
-  [23.4,36.6].forEach(function(pz){collide(20.9,pz,0.32,gy+3.7);});
-  collideBox(25,41.3,5.3,1.3,0,gy+0.6,gy);
-  collide(15.8,35.2,0.55,gy+2.6);
+  mcollideBox(29.7,GZ,0.3,7.1,0,gy+3.9,gy);
+  mcollideBox(25.2,23.1,4.6,0.25,0,gy+3.7,gy);
+  mcollideBox(25.2,36.9,4.6,0.25,0,gy+3.7,gy);
+  [23.4,36.6].forEach(function(pz){mcollide(20.9,pz,0.32,gy+3.7);});
+  mcollideBox(25,41.3,5.3,1.3,0,gy+0.6,gy);
+  mcollide(15.8,35.2,0.55,gy+2.6);
   window.__reelGarage={x:GX,z:GZ,y:gy};
 })();
 
