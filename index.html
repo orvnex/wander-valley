@@ -8451,7 +8451,7 @@ window.__cozyGroups=[];window.__cozySteam=[];window.__cozyBulbs=null;
     swag(g,-20.6,p1,29.8,-19,tentTopY,24,0.45);
     swag(g,-19,tentTopY,24,-12.6,p2,29.2,0.6);
     swag(g,-20.6,p1,29.8,-12.6,p2,29.2,0.7);
-    flowerPot(g,-20.6,28.6);flowerPot(g,-12.6,28);
+    flowerPot(g,-12.6,28); /* garage munh wala gamla hata (user 2 Jan: garage andar ped patthar sab hatao) */
     mergeStaticGroup(g,[steam]);
   })();
   /* saare bulb: ek InstancedMesh, garam rang, halki bloom chamak */
@@ -22928,6 +22928,7 @@ signBatch.build();
       if(Math.hypot(t.x+300,t.z-602)<44)return false; /* Ghaati gol chouraha: ped road par nahi (user order) */
       if(onPavedSurface(t.x,t.z))return false;
       if(t.x>=-1400&&t.x<=-560&&t.z>=-1140&&t.z<=-200)return false; /* Mega City gol ped saare hate */
+      if(t.x>-34&&t.x<-8&&t.z>18&&t.z<47)return false; /* garage andar ped nahi (user 2 Jan) */
       for(var i=0;i<boxColliders.length;i++){
         var b=boxColliders[i];
         if(b.hw<2||b.hd<2)continue;
@@ -22969,6 +22970,11 @@ signBatch.build();
   });
   bushPts.forEach(function(t){ /* gol ball band: vegetation pack */
     (window.__vegSpots=window.__vegSpots||[]).push({x:t.x,z:t.z,s:t.s});});
+  /* GARAGE ANDAR PATTHAR NAHI (user 2 Jan): cluster scatter ke
+     patthar garage farsh par aa gaye the — hatao, R kram waisa hi */
+  var _vrk=rockPts.length;
+  rockPts=rockPts.filter(function(t){return !(t.x>-34&&t.x<-8&&t.z>18&&t.z<47);});
+  for(var _vrr=0;_vrr<(_vrk-rockPts.length)*2;_vrr++)R();
   instancedChunked(new THREE.DodecahedronGeometry(0.85),texMat(0x9a938a,TEX.grain,1),
     rockPts,function(t,d){
       /* dhalaan par patthar hawa me na latke: sabse neechi zameen se bandha */
@@ -23968,6 +23974,17 @@ function clearOf(x,z){
     if(!clearOf(x,z))continue;
     (rnd()<0.55?pines:leafy).push({x:x,z:z,s:0.8+rnd()*0.9,rot:rnd()*6.28});
   }
+  /* GARAGE ANDAR PED NAHI (user 2 Jan screenshot: garage beech
+     bada ped Jeep/old car ke beech raasta rok raha tha):
+     scatter ke baad garage ilaake wale ped hatao. Generation
+     ka rnd kram waisa hi rakha hai (hataye har ped ke badle
+     4 rnd() kharch) taaki baaki pedon ki jagah aur editor
+     save key bilkul na badlein. */
+  function garageAndar(t){return t.x>-34&&t.x<-8&&t.z>18&&t.z<47;}
+  var _gp=pines.length,_gl=leafy.length;
+  pines=pines.filter(function(t){return !garageAndar(t);});
+  leafy=leafy.filter(function(t){return !garageAndar(t);});
+  for(var _gr=0;_gr<(_gp-pines.length+_gl-leafy.length)*4;_gr++)rnd();
   var d=new THREE.Object3D(),col=new THREE.Color();
   function inst(geo,material,list,fn,shadow,maxDist,noRecv){
     var chunks={},mapping=new Array(list.length);
@@ -24019,6 +24036,9 @@ function clearOf(x,z){
   bushes.forEach(function(t){rnd(); /* gol ball band: vegetation pack */
     (window.__vegSpots=window.__vegSpots||[]).push({x:t.x,z:t.z,s:t.s});});
   var rocks=scatter(190,8,378);
+  var _rk=rocks.length; /* garage farsh ke patthar hatao (user 2 Jan), collider bhi nahi lagega */
+  rocks=rocks.filter(function(t){return !garageAndar(t);});
+  for(var _rr2=0;_rr2<(_rk-rocks.length)*2;_rr2++)rnd();
   function jitterGeo(geo,amt){var pos=geo.attributes.position;
     for(var i=0;i<pos.count;i++){var x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
       var n=Math.sin(x*12.9+y*7.7+z*9.1)*amt;pos.setXYZ(i,x+n*0.6,y+n*0.35,z+n*0.6);}
@@ -24028,6 +24048,9 @@ function clearOf(x,z){
   },true,230);
   rocks.forEach(function(t){if(t.s>0.65)collide(t.x,t.z,0.72*t.s,groundH(t.x,t.z)+1.5*t.s);});
   var grass=scatter(700,3,368);
+  var _gk=grass.length; /* garage farsh par ghaas bhi nahi (user 2 Jan) */
+  grass=grass.filter(function(t){return !garageAndar(t);});
+  for(var _gr2=0;_gr2<(_gk-grass.length)*2;_gr2++)rnd();
   var gm=inst(TREE_GEO.grass,TREE_MAT.grass,grass,function(t){
     d.position.set(t.x,groundH(t.x,t.z)-0.08,t.z);d.scale.setScalar(t.s*1.15);d.rotation.set(0,t.rot,0);
   },false,140);
@@ -24526,14 +24549,42 @@ yield; /* browser ko saans: paint + input */
   });
   bx(1.7,0.17,2.7,0xc98d54,27.0,4.04,37.95); /* upar landing terrace se judi */
   bx(0.1,0.18,2.7,0xf6ead2,26.18,4.04,37.95);
-  deckRamps.push({x1:-16.3,z1:38.35,x2:-27.4,z2:38.35,w:2.3,h1:gy+0.14,h2:gy+4.12});
+  /* SEEDHI RAMP FIX (user 2 Jan video: sidhiyon ke andar ghus
+     raha hu): purana ek ramp tread se mel nahi khata tha —
+     neeche tread se upar, upar tread se neeche, pair andar
+     dhans raha tha. Ab ramp tread-top line par exact hai:
+     entry pad -> pehla tread -> aakhri tread -> landing. */
+  deckRamps.push({x1:-15.9,z1:38.35,x2:-17.6,z2:38.35,w:2.3,h1:gy+0.14,h2:gy+0.28});
+  deckRamps.push({x1:-17.6,z1:38.35,x2:-26.28,z2:38.35,w:2.3,h1:gy+0.28,h2:gy+3.92});
+  deckRamps.push({x1:-26.28,z1:38.35,x2:-27.6,z2:38.35,w:2.3,h1:gy+3.92,h2:gy+4.12});
   deckRamps.push({x1:-21,z1:GZ,x2:-29.8,z2:GZ,w:13.6,h1:gy+4.12,h2:gy+4.12});
+  /* SEEDHI END RAILING (user 2 Jan: end me railing lagao taki
+     niche na aaye, character seedhiyon ke andar na jaaye):
+     landing ke dakshin+paschim kinare railing, terrace nikalne
+     wala uttar munh khula. Seedhi dono side railing solid —
+     side se andar ghusna band, neeche se bhi andar nahi. */
+  rail(26.15,39.3,27.85,39.3,4.12); /* landing dakshin railing */
+  rail(27.85,36.9,27.85,39.3,4.12); /* landing paschim railing */
+  for(var _sx=17.9;_sx<=26.35;_sx+=0.55){
+    var _sh=gy+0.28+(_sx-17.6)*0.419+1.05;
+    if(_sx<=25.9)mcollide(_sx,37.28,0.05,_sh); /* uttar railing solid, landing munh khula */
+    mcollide(_sx,39.42,0.05,_sh); /* dakshin railing solid */
+  }
+  for(var _lx=26.3;_lx<=27.8;_lx+=0.5)mcollide(_lx,39.3,0.05,gy+5.17);
+  for(var _lz=37.1;_lz<=39.2;_lz+=0.5)mcollide(27.85,_lz,0.05,gy+5.17);
+  /* terrace railing solid: base terrace unchai par hai, isliye
+     neeche zameen par chalne wale ko nahi rokegi; landing wala
+     gap (x -25.7..-27.9) khula hai */
+  mcollideBox(23.2,36.8,2.18,-0.22,0,gy+5.12,gy+4.12);
+  mcollideBox(28.9,36.8,0.68,-0.22,0,gy+5.12,gy+4.12);
+  mcollideBox(20.7,30,-0.22,6.48,0,gy+5.12,gy+4.12);
+  mcollideBox(25.3,23.2,4.28,-0.22,0,gy+5.12,gy+4.12);
   /* REEL KA POORA GHAR: garage upar balcony, peeche sheeshe
      wala living/kitchen, upar laal frame sheeshe bedroom */
   nb(0.35,3.1,12.4,0x8a5a34,29.55,5.67,GZ);
-  [24.0,36.0].forEach(function(wz){nb(4.3,3.1,0.35,0x8a5a34,27.55,5.67,wz);});
-  gl(0.08,2.7,9.8,25.45,5.55,28.9);gl(0.08,2.7,0.7,25.45,5.55,35.65);
-  for(var mz=24.2;mz<=36;mz+=1.48)nb(0.12,2.85,0.12,steel,25.45,5.55,mz);
+  [24.0,34.4].forEach(function(wz){nb(4.3,3.1,0.35,0x8a5a34,27.55,5.67,wz);}); /* dakshin deewar peeche (user 2 Jan video: seedhi upar landing ke saamne deewar thi, upar ja hi nahi pa raha tha) — ab landing se terrace strip khuli hai */
+  gl(0.08,2.7,9.8,25.45,5.55,28.9);gl(0.08,2.7,0.6,25.45,5.55,34.1);
+  for(var mz=24.2;mz<=34.4;mz+=1.48)nb(0.12,2.85,0.12,steel,25.45,5.55,mz);
   nb(0.14,0.14,12.0,steel,25.45,7.02,GZ);nb(0.14,0.14,12.0,steel,25.45,4.2,GZ);
   nb(5.4,0.22,13.0,0x22262b,27.4,7.34,GZ);
   nb(5.4,0.16,0.18,0x6e4526,27.4,7.18,23.55);nb(5.4,0.16,0.18,0x6e4526,27.4,7.18,36.45);
@@ -24545,12 +24596,12 @@ yield; /* browser ko saans: paint + input */
   [[26.95,26.45],[28.25,26.45],[26.95,27.15],[28.25,27.15]].forEach(function(cp){
     nb(0.5,0.5,0.5,0xf3ead8,cp[0],4.45,cp[1]);});
   nb(0.75,0.95,3.4,0xe8e2d4,29.0,4.62,25.6);nb(0.8,0.08,3.4,0x3c4148,29.0,5.14,25.6);
-  nb(0.7,1.9,0.8,0xc9d2d9,29.0,5.1,34.9);
+  nb(0.7,1.9,0.8,0xc9d2d9,29.0,5.1,33.6); /* fridge nayi deewar ke andar */
   [27.2,29.0,30.8].forEach(function(az,i){
     nb(0.07,0.85,0.85,[0xe0a32e,0x2e6fb7,0xd96f32][i],29.34,6.15,az);});
   mcollideBox(29.55,GZ,0.2,6.2,0,gy+7.25,gy+4.12);
   mcollideBox(25.45,28.9,0.08,4.9,0,gy+7.1,gy+4.12);
-  [24.0,36.0].forEach(function(wz){mcollideBox(27.55,wz,2.15,0.2,0,gy+7.25,gy+4.12);});
+  [24.0,34.4].forEach(function(wz){mcollideBox(27.55,wz,2.15,0.2,0,gy+7.25,gy+4.12);});
   nb(1.9,0.1,1.05,0x9a6a44,24.0,4.92,27.4);
   [[23.3,26.6],[24.7,26.6],[23.3,28.2],[24.7,28.2]].forEach(function(cp){
     nb(0.52,0.52,0.52,0xf3ead8,cp[0],4.42,cp[1]);
@@ -24624,6 +24675,10 @@ yield; /* browser ko saans: paint + input */
   nb(0.16,0.18,1.46,red,23.3,10.36,26.65);
   deckRamps.push({x1:-21.9,z1:36.0,x2:-21.9,z2:27.2,w:1.75,h1:gy+4.12,h2:gy+7.72});
   deckRamps.push({x1:-21.9,z1:27.2,x2:-21.9,z2:25.4,w:2.3,h1:gy+7.72,h2:gy+7.72});
+  for(var _tz=35.0;_tz>=27.5;_tz-=0.55){ /* top seedhi side railing solid: andar nahi ghusega */
+    var _th=gy+4.12+(36.0-_tz)*0.409+1.05;
+    mcollide(21.08,_tz,0.05,_th);mcollide(22.72,_tz,0.05,_th);
+  }
   mcollideBox(23.3,25.5,0.1,0.48,0,gy+10.45,gy+7.72);
   mcollideBox(23.3,31.15,0.1,3.83,0,gy+10.45,gy+7.72); /* darwaza khula */
   mcollideBox(29.9,GZ,0.1,5.0,0,gy+10.45,gy+7.72);
@@ -24638,15 +24693,10 @@ yield; /* browser ko saans: paint + input */
     var ga=gi/14*Math.PI*2;
     msph(0.17,gi%2?0x7fae3f:0xd9c84a,15.8+Math.cos(ga)*0.82,gy+0.52,35.2+Math.sin(ga)*0.82);
   }
-  /* bagal me patla lap pool + outdoor shower (reel) */
-  bx(10.6,0.55,2.6,conc,25,0.28,41.3);
-  var pool=bx(10.0,0.12,2.0,0x2fb9c9,25,0.58,41.3);
-  pool.material=new THREE.MeshStandardMaterial({color:0x2fb9c9,roughness:0.15,metalness:0.05,transparent:true,opacity:0.92});
-  nb(10.8,0.14,0.35,0x9a6a44,25,0.62,40.05);nb(10.8,0.14,0.35,0x9a6a44,25,0.62,42.55);
-  [20.6,21.1].forEach(function(lx){mcyl(0.035,0.035,0.85,steel,lx,gy+0.85,40.35).castShadow=false;});
-  mcyl(0.06,0.06,2.3,steel,30.2,gy+1.15,41.3);
-  bx(0.7,0.08,0.08,steel,29.9,2.32,41.3);
-  mcyl(0.17,0.2,0.1,0xc9d2d9,29.6,gy+2.26,41.3);
+  /* POOL HATA (user 2 Jan: side se swimming pool hata do): paani,
+     kinara, deck, pool seedhi, shower sab gaya — saaf ghaas patti,
+     koi collider nahi, dobara spawn nahi hoga */
+  bx(10.6,0.3,2.6,0x77b255,25,-0.02,41.3).castShadow=false;
   /* GARAGE IMPROVE (user 2 Jan reel same pura): andar warm LED patti,
      parking lakeerein, peeche lakdi shelf + tyre stack + tool dabba,
      deewar par ghadi — sab halka, shadow band (calls/FPS bache) */
@@ -24672,12 +24722,11 @@ yield; /* browser ko saans: paint + input */
   var clock=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.07,20),
     new THREE.MeshStandardMaterial({color:0xf6f1e3,roughness:0.6}));
   clock.rotation.z=Math.PI/2;clock.position.set(-29.38,gy+3.15,GZ);scene.add(clock);
-  /* takraav: deewar/pillar/pool solid, munh khula (gaadi andar-bahar) */
+  /* takraav: deewar/pillar solid, munh khula (gaadi andar-bahar) */
   mcollideBox(29.7,GZ,0.3,7.1,0,gy+3.9,gy);
   mcollideBox(25.2,23.1,4.6,0.25,0,gy+3.7,gy);
   mcollideBox(25.2,36.9,4.6,0.25,0,gy+3.7,gy);
   [23.4,36.6].forEach(function(pz){mcollide(20.9,pz,0.32,gy+3.7);});
-  mcollideBox(25,41.3,5.3,1.3,0,gy+0.6,gy);
   mcollide(15.8,35.2,0.55,gy+2.6);
   window.__reelGarage={x:GX,z:GZ,y:gy};
 })();
